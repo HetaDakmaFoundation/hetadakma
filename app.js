@@ -516,7 +516,7 @@ function viewMembers() {
   const roleOrder = Object.keys(LABELS.role);
   const memberCards = () => {
     const q = F.members.trim().toLowerCase();
-    const l = D.Members.filter((m) => !q || [m.name, L('role', m.role), m.phone].join(' ').toLowerCase().includes(q))
+    const l = D.Members.filter((m) => !q || [m.name, L('role', m.role), m.phone, m.whatsapp].join(' ').toLowerCase().includes(q))
       .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) || String(a.name).localeCompare(String(b.name)));
     return l.length ? l.map((m) => h('div', { class: 'card', onclick: () => go('#/Members/' + m.id) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar' }, initials(m.name)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, m.name), h('div', { class: 'meta' }, h('span', null, L('role', m.role || 'member')), m.phone ? h('span', null, m.phone) : null)), m.status === 'inactive' ? statusBadge('memberStatus', 'inactive') : null))) : [emptyBox()];
@@ -543,7 +543,7 @@ function detailView(type, id) {
     head = [h('div', { class: 'row' }, statusBadge('taskStatus', x.status), x.priority === 'high' ? h('span', { class: 'badge red' }, L('priority', 'high')) : null, isLate(x) ? h('span', { class: 'badge red' }, t('overdue')) : null), h('h1', null, x.title),
       kv([[t('owner'), x.owner], [t('due'), prettyDate(x.dueDate)], [t('created_by'), x.createdBy], [t('completed'), x.completedAt ? ago(x.completedAt) : '']])];
     body = [h('div', { class: 'toolbar' }, h('button', { class: 'btn ' + (done ? 'ghost' : 'primary'), onclick: () => save('Tasks', Object.assign({}, x, { status: done ? 'todo' : 'done' })) }, done ? t('reopen') : '✓ ' + t('mark_done')), editBtn),
-      (x.owner && !isUser(x.owner) && !done) ? (() => { const m = memberOf(x.owner), tel = ((m && m.phone) || '').replace(/[^0-9+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
+      (x.owner && !isUser(x.owner) && !done) ? (() => { const m = memberOf(x.owner), tel = ((m && (m.whatsapp || m.phone)) || '').replace(/[^0-9+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
         const msg = t('remind_msg', x.owner.split(' ').slice(-2)[0], x.title, x.dueDate ? prettyDate(x.dueDate) : '-');
         return h('div', { class: 'block' }, h('h4', null, t('not_app_user')), h('div', { class: 'meta', style: 'margin:-4px 0 10px;font-size:12.5px' }, t('not_app_user_d')),
           h('a', { class: 'btn ghost', style: 'width:100%;text-align:center', href: 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, I('send'), ' ' + t('remind_wa'))); })() : null,
@@ -570,11 +570,11 @@ function detailView(type, id) {
       kv([[t('date'), prettyDate(x.date)], [t('category'), L('finCat', x.category)], [t('member'), x.member], [t('receipt'), x.receipt], [t('created_by'), x.recordedBy]])];
     body = [h('div', { class: 'toolbar' }, editBtn)];
   } else if (type === 'Members') {
-    const tel = String(x.phone || '').replace(/[^\d+]/g, ''), wa = tel.replace(/^0/, '94').replace(/^\+/, '');
+    const tel = String(x.phone || '').replace(/[^\d+]/g, ''), wa = String(x.whatsapp || x.phone || '').replace(/[^\d+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
     head = [h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar lg' }, initials(x.name)), h('div', { class: 'grow' }, h('h1', { style: 'margin:0' }, x.name), h('div', { class: 'meta' }, L('role', x.role)))),
-      kv([[t('phone'), x.phone], [t('email'), x.email], [t('joined'), prettyDate(x.joinedDate)], [t('status'), L('memberStatus', x.status)]])];
+      kv([[t('phone'), x.phone], [t('whatsapp'), x.whatsapp && x.whatsapp !== x.phone ? x.whatsapp : ''], [t('email'), x.email], [t('joined'), prettyDate(x.joinedDate)], [t('status'), L('memberStatus', x.status)]])];
     body = [h('div', { class: 'toolbar' }, tel ? h('a', { class: 'btn primary', href: 'tel:' + tel, style: 'text-align:center' }, I('phone'), t('call')) : null,
-      tel ? h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp') : null, editBtn), block(t('notes'), x.notes), feeHistory(x.name)];
+      wa ? h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp') : null, editBtn), block(t('notes'), x.notes), feeHistory(x.name)];
   }
   const withExtras = type !== 'Members';
   return h('div', null, h('div', { class: 'detail-head' }, head), body, withExtras ? filesBlock(type, x.id) : null, withExtras ? commentsBlock(type, x.id) : null);
@@ -662,7 +662,7 @@ const FORMS = {
     ['agenda', t('agenda'), 'area'], ['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']], req: ['title', 'date'] },
   Finance: { title: 'qa_finance', fields: () => [['type', t('type'), 'sel', opts('finType')], ['amount', t('amount') + ' *', 'number'], ['date', t('date') + ' *', 'date'], ['category', t('category'), 'sel', opts('finCat')],
     ['description', t('description'), 'text'], ['member', t('member'), 'list', people()], ['forMonth', t('for_month'), 'month'], ['receipt', t('receipt'), 'text']], req: ['amount', 'date'] },
-  Members: { title: 'qa_member', fields: () => [['name', t('name') + ' *', 'text'], ['nameEn', t('name_en'), 'text'], ['role', t('role'), 'sel', opts('role')], ['phone', t('phone'), 'tel'], ['email', t('email'), 'email'],
+  Members: { title: 'qa_member', fields: () => [['name', t('name') + ' *', 'text'], ['nameEn', t('name_en'), 'text'], ['role', t('role'), 'sel', opts('role')], ['phone', t('phone'), 'tel'], ['whatsapp', t('whatsapp'), 'tel'], ['email', t('email'), 'email'],
     ['joinedDate', t('joined'), 'date'], ['status', t('status'), 'sel', opts('memberStatus')], ['notes', t('notes'), 'area']], req: ['name'] },
   Projects: { title: 'qa_project', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('projStatus')], ['budget', t('budget'), 'number'],
     ['owner', t('owner'), 'person'], ['startDate', t('start_date'), 'date'], ['targetDate', t('target_date'), 'date'], ['description', t('description'), 'area'], ['why', t('why'), 'area'], ['notes', t('notes'), 'area']], req: ['title'] },
