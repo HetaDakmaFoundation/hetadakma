@@ -1,0 +1,21 @@
+{
+  "name": "හෙට දැක්ම පදනම – Heta Dakma Foundation",
+  "short_name": "හෙට දැක්ම",
+  "description": "හෙට දැක්ම පදනමේ නිලධාරී App එක – Heta Dakma Foundation officials app",
+  "lang": "si",
+  "start_url": "./index.html#/home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#102F82",
+  "theme_color": "#102F82",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "කාර්ය / Tasks", "url": "./index.html#/Tasks", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "නව කාර්යයක් / New task", "url": "./index.html#/new/Tasks", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
