@@ -8,7 +8,7 @@ self.APP_CONFIG = {
   version: '1.4.0',
 
   // Apps Script Web app URL (Deploy → New deployment → Web app → URL)
-  apiUrl: 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE',
+  apiUrl: 'https://script.google.com/macros/s/AKfycbyS41TSoC40_VoRbWIJB70FJEkkqBrTCIrr9TCxmhcDAFo5vzkzRZwV2wITB1r0hQ/exec',
 
   // Phone notifications (විකල්ප / optional). Firebase console → Project settings → Your apps → Web app config
   firebase: null,
