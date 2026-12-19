@@ -219,9 +219,27 @@ function render() {
   } catch (e) { console.error(e); view = h('div', { class: 'empty' }, String(e.message || e)); }
   const tab = tabFor(r.a);
   root.replaceChildren(sideRail(r.a), h('div', { class: 'shell' }, topBar(isMain, r.a === 'home' ? t('appName') : title), ...banners(), h('main', { class: 'page-enter' }, view)), tabBar(tab));
+  polish(isMain);
   ls.set(KEY.filters, JSON.stringify(F));
 }
 
+/* v1.6: one title per page (large title in the page, small title in the bar once it scrolls away)
+   and quiet zeros, so the numbers that matter stand out */
+let titleIO = null;
+function polish(isMain) {
+  if (titleIO) { titleIO.disconnect(); titleIO = null; }
+  const ph = root.querySelector('main .pagehead h1'), tb = root.querySelector('.top .ttl b');
+  if (ph && tb && 'IntersectionObserver' in window) {
+    const pageT = ph.textContent, restT = isMain ? t('appName') : '';
+    const top = root.querySelector('.top .ttl'); top.classList.add('lt'); tb.textContent = restT || pageT;
+    if (!restT) top.classList.add('hide');
+    titleIO = new IntersectionObserver(([en]) => { const away = !en.isIntersecting; tb.textContent = away ? pageT : (restT || pageT); top.classList.toggle('hide', !away && !restT); top.classList.toggle('away', away); }, { rootMargin: '-64px 0px 0px 0px' });
+    titleIO.observe(ph);
+  }
+  root.querySelectorAll('.stat b, .tstat b, .tiles b, .money-hero .split b, .money-hero .big, .balance-strip b').forEach((b) => {
+    if (/^(Rs\.?\s*)?0(\.00)?%?$/.test(b.textContent.trim())) b.classList.add('zero');
+  });
+}
 function topBar(isMain, title) {
   const left = isMain ? h('img', { class: 'logo', src: 'icons/logo.png', alt: '' }) : h('button', { class: 'iconbtn', 'aria-label': t('back'), onclick: () => (history.length > 1 ? history.back() : go('#/home')) }, I('back'));
   return h('header', { class: 'top' + (isMain ? '' : ' sub') }, h('div', { class: 'bar' }, left,
@@ -284,6 +302,7 @@ function setLang(code) { lang = code; ls.set(KEY.lang, code); render(); if (D &&
 function logout() { ls.del(KEY.code); ls.del(KEY.data); D = null; go('#/home'); render(); }
 
 /* ------------------------------------------------------------------ cards */
+const who = (v) => (v === 'Archive' ? t('from_records') : v);
 function emptyBox(msg) { return h('div', { class: 'empty' }, I('inbox'), msg || t('empty')); }
 function taskCard(x) {
   const late = isLate(x), done = x.status === 'done';
@@ -339,7 +358,7 @@ function viewHome() {
   const lastMin = minutesList()[0];
   const first = (me().split(' ')[0]) || '';
   const stat = (n, label, hash, warn) => h('div', { class: 'stat' + (warn && n ? ' warn' : ''), onclick: () => go(hash) }, h('b', null, n), h('span', null, label));
-  const tiles = NAV().flatMap((g) => g.items).filter((x) => ['Voice', 'Tasks', 'Topics', 'Meetings', 'Minutes', 'Members', 'Fees', 'Finance'].includes(x[0]));
+  const tiles = NAV().flatMap((g) => g.items).filter((x) => ['Voice', 'Topics', 'Minutes', 'Members'].includes(x[0]));
   return h('div', null,
     installEvt ? h('div', { class: 'card install', onclick: doInstall }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'qa-ic' }, I('download')), h('div', { class: 'grow' }, h('div', { class: 't' }, t('install')), h('div', { class: 'meta' }, t('install_help'))))) : null,
     h('div', { class: 'hero' }, h('small', null, greeting() + ' · ' + prettyDate(today())), h('h1', null, first || t('hello')),
@@ -361,7 +380,7 @@ function viewMenu() {
   const subFor = (k, n, key) => k === 'Finance' ? money(balance()) : (n != null ? n + ' · ' + t(key) : t(key));
   return h('div', null,
     h('div', { class: 'profile-card', onclick: () => go('#/Settings') }, h('span', { class: 'avatar lg' }, initials(me())), h('div', { class: 'grow' }, h('b', null, me()), h('small', null, L('role', D.me.role))), I('chev', 'chev')),
-    NAV().map((grp) => [h('div', { class: 'menu-g' }, t(grp.g)), h('div', { class: 'menu' }, grp.items.map(([k, icon, label, n, key], i) => item(k, icon, t(label), subFor(k, n, key), (i % 2) === 1)))]),
+    NAV().map((grp) => [h('div', { class: 'menu-g' }, t(grp.g)), h('div', { class: 'menu' }, grp.items.map(([k, icon, label, n, key], i) => item(k, icon, t(label), subFor(k, n, key), false)))]),
     h('div', { class: 'menu-g' }, t('recent')), activityFeed(25));
 }
 /* ------------------------------------------------------------------ minutes library */
@@ -508,10 +527,11 @@ function viewFinance() {
   const tot = totals(), list = D.Finance.slice().sort(desc('date')), groups = {};
   list.forEach((f) => { const k = (f.date || '').slice(0, 7); (groups[k] = groups[k] || []).push(f); });
   return h('div', null, pageHead(t('finance'), 'Finance', { date: today(), type: 'income', category: 'contributions' }),
+    !D.Finance.length ? h('div', { class: 'quiet-empty' }, I('wallet'), h('b', null, t('fin_empty_t')), h('p', null, t('fin_empty_d')), h('button', { class: 'btn primary', onclick: () => openForm('Finance', { date: today(), type: 'income', category: 'contributions' }) }, I('plus'), ' ' + t('fin_empty_btn'))) :
     h('div', { class: 'money-hero' }, h('small', null, t('current_balance')), h('div', { class: 'big' }, money(balance())),
       h('div', { class: 'split' }, h('div', null, h('span', null, t('income')), h('b', null, money(tot.inc))), h('div', null, h('span', null, t('expense')), h('b', null, money(tot.exp))))),
     D.Finance.length ? barChart() : null,
-    Object.keys(groups).length ? Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h2', { class: 'sec' }, monthName(k), h('span', { style: 'font-size:12px;color:var(--muted);font-weight:600' }, '+' + money(s.inc) + '  −' + money(s.exp))), groups[k].map(financeCard)]; }) : emptyBox());
+    Object.keys(groups).length ? Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h2', { class: 'sec' }, monthName(k), h('span', { style: 'font-size:12px;color:var(--muted);font-weight:600' }, '+' + money(s.inc) + '  −' + money(s.exp))), groups[k].map(financeCard)]; }) : null);
 }
 function viewMembers() {
   const roleOrder = Object.keys(LABELS.role);
@@ -542,7 +562,7 @@ function detailView(type, id) {
   if (type === 'Tasks') {
     const topic = x.topicId && findItem('Topics', x.topicId), done = x.status === 'done';
     head = [h('div', { class: 'row' }, statusBadge('taskStatus', x.status), x.priority === 'high' ? h('span', { class: 'badge red' }, L('priority', 'high')) : null, isLate(x) ? h('span', { class: 'badge red' }, t('overdue')) : null), h('h1', null, x.title),
-      kv([[t('owner'), x.owner], [t('due'), prettyDate(x.dueDate)], [t('created_by'), x.createdBy], [t('completed'), x.completedAt ? ago(x.completedAt) : '']])];
+      kv([[t('owner'), x.owner], [t('due'), prettyDate(x.dueDate)], [t('created_by'), who(x.createdBy)], [t('completed'), x.completedAt ? ago(x.completedAt) : '']])];
     body = [h('div', { class: 'toolbar' }, h('button', { class: 'btn ' + (done ? 'ghost' : 'primary'), onclick: () => save('Tasks', Object.assign({}, x, { status: done ? 'todo' : 'done' })) }, done ? t('reopen') : '✓ ' + t('mark_done')), editBtn),
       (x.owner && !isUser(x.owner) && !done) ? (() => { const m = memberOf(x.owner), tel = ((m && (m.whatsapp || m.phone)) || '').replace(/[^0-9+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
         const msg = t('remind_msg', x.owner.split(' ').slice(-2)[0], x.title, x.dueDate ? prettyDate(x.dueDate) : '-');
@@ -563,7 +583,7 @@ function detailView(type, id) {
       linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', () => openForm('Topics', { meetingId: x.id, status: 'decided' })),
       linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), () => openForm('Tasks', { meetingId: x.id }))];
   } else if (type === 'Polls') {
-    head = [p_status(x), h('h1', null, x.question), kv([[t('created_by'), x.createdBy], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
+    head = [p_status(x), h('h1', null, x.question), kv([[t('created_by'), who(x.createdBy)], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
     body = [pollBlock(x), h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
   } else if (type === 'Finance') {
     const out = x.type === 'expense';
