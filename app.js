@@ -414,7 +414,7 @@ function minutesReader(id) {
       h('h2', null, t('minutes')), h('div', { class: 'rd-txt' }, m.minutes || '—'),
       dec.length ? [h('h2', null, t('decisions')), h('ol', { class: 'rd-list' }, dec.map((x) => h('li', null, h('b', null, x.title + ': '), x.decision)))] : null,
       tasks.length ? [h('h2', null, t('tasks')), h('ol', { class: 'rd-list' }, tasks.map((x) => h('li', null, x.title, h('span', { class: 'rd-own' }, ' — ' + (x.owner || '-') + (x.dueDate ? ' · ' + prettyDate(x.dueDate) : '')))))] : null,
-      files.length ? [h('h2', null, t('official_files')), files.map((f) => h('a', { class: 'rd-file', href: f.url, target: '_blank', rel: 'noopener' }, I('file'), h('span', { class: 'grow' }, f.name), I('download')))] : null));
+      files.length ? [h('h2', null, t('official_files')), files.map((f) => h('a', { class: 'rd-file', href: '#', onclick: (e) => openFile(f, e) }, I('file'), h('span', { class: 'grow' }, f.name), I('download')))] : null));
 }
 /* ------------------------------------------------------------------ search */
 function viewSearch() {
@@ -638,6 +638,36 @@ function commentsBlock(type, id) {
 }
 
 /* --- files --- */
+/* v1.6.1: files are private to the society's Google account. The app fetches each one through the API
+   (after the personal-code check) and shows it inside the app, so a forwarded link opens nothing. */
+const TRANSPARENT = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const FILE_CACHE = {};
+function fileBlob(f, thumb) {
+  const k = f.driveId + (thumb ? ':t' : '');
+  if (!FILE_CACHE[k]) {
+    FILE_CACHE[k] = api('fileData', { driveId: f.driveId, thumb: !!thumb }).then((d) => {
+      const bin = atob(d.base64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([u8], { type: d.mime || f.mime || 'application/octet-stream' }));
+    });
+    FILE_CACHE[k].catch(() => { delete FILE_CACHE[k]; });
+  }
+  return FILE_CACHE[k];
+}
+function openFile(f, e) {
+  if (e) e.preventDefault();
+  const isImg = /^image\//.test(f.mime), body = h('div', { class: 'fv-body' }, h('div', { class: 'skel', style: 'height:180px' }));
+  openSheet(h('div', null, h('h3', { class: 'sheet-title fv-title' }, f.name), body, h('p', { class: 'paste-note' }, I('lock'), ' ', t('file_private'))));
+  const show = (url) => {
+    body.replaceChildren(
+      isImg ? h('img', { class: 'paste-img', src: url, alt: f.name }) : h('div', { class: 'paste-file' }, I('file'), h('span', null, f.name)),
+      h('div', { class: 'actions' },
+        h('a', { class: 'btn ghost', href: url, target: '_blank', rel: 'noopener' }, t('file_open')),
+        h('a', { class: 'btn primary', href: url, download: f.name }, I('download'), ' ' + t('file_download'))));
+  };
+  if (!f.driveId) { if (f.thumb) show(f.thumb); else if (f.url && f.url !== '#') show(f.url); else body.replaceChildren(emptyBox(t('empty'))); return; }
+  fileBlob(f).then(show).catch((err) => body.replaceChildren(h('div', { class: 'empty' }, errMsg(err))));
+}
 let PASTE_TO = null; // the files block currently on screen, for Ctrl+V
 const clipName = (mime) => { const d = new Date(), p = (n) => String(n).padStart(2, '0');
   return 'Clipboard_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ((mime || 'image/png').split('/')[1] || 'png').replace('jpeg', 'jpg'); };
@@ -669,8 +699,12 @@ function filesBlock(type, id) {
   const input = h('input', { type: 'file', accept: 'image/*,application/pdf,.doc,.docx,.xls,.xlsx', multiple: true, style: 'display:none', onchange: (e) => upload(type, id, [...e.target.files]) });
   const tile = (f) => {
     const isImg = /^image\//.test(f.mime);
-    return h('a', { class: 'file', href: f.url, target: '_blank', rel: 'noopener' },
-      isImg ? h('img', { src: f.thumb || 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.driveId) + '&sz=w400', alt: f.name, loading: 'lazy', referrerpolicy: 'no-referrer' }) : [I('file'), h('div', { class: 'nm' }, f.name)]);
+    let img = null;
+    if (isImg) {
+      img = h('img', { alt: f.name, src: f.thumb || TRANSPARENT });
+      if (!f.thumb && f.driveId) fileBlob(f, true).then((u) => { img.src = u; }).catch(() => { img.replaceWith(I('file')); });
+    }
+    return h('a', { class: 'file', href: '#', onclick: (e) => openFile(f, e) }, isImg ? img : [I('file'), h('div', { class: 'nm' }, f.name)]);
   };
   const block = h('div', { class: 'block',
     ondragover: (e) => { e.preventDefault(); block.classList.add('drop'); },

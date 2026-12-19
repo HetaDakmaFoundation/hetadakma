@@ -641,3 +641,9 @@ h2.sec { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: 0
 .pill-btn { white-space: nowrap; flex: none; }
 .pagehead { gap: 12px; align-items: flex-start; }
 .pagehead .pill-btn { margin-top: 6px; }
+/* v1.6.1 · private file viewer */
+.fv-title { word-break: break-word; font-size: 17px; }
+.fv-body { margin: 6px 0 4px; }
+.fv-body .actions a { text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.paste-note svg { width: 14px; height: 14px; vertical-align: -2px; color: var(--muted); }
+.file img[src^="data:image/gif"] { background: var(--soft); }
