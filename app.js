@@ -835,7 +835,7 @@ function timelineEvents() {
   D.Members.filter((m) => m.joinedDate).forEach((m) => ev.push({ date: m.joinedDate, kind: 'members', icon: 'users', color: 'var(--brand-2)', label: t('tl_member'), title: m.name, sub: L('role', m.role), hash: '#/Members/' + m.id }));
   return ev.filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date));
 }
-const J_COL = { start: '#1F4E8C', meeting: '#0E7C66', decision: '#B8860B', registration: '#6A4C93', project: '#C0532B', school: '#2E7D32', upcoming: '#8A8F98' };
+const J_COL = {};
 const jKey = (d) => { d = String(d || ''); return d.length === 7 ? d + '-15' : d; };
 const jDate = (d) => !d ? '' : String(d).length <= 7 ? monthName(d) : prettyDate(d);
 function journeyPublicUrl() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'journey.html'; }
@@ -848,8 +848,8 @@ function viewJourney(allCount) {
     h('div', { class: 'block', style: 'margin-bottom:12px' }, h('div', { class: 'meta', style: 'font-size:13px;line-height:1.6' }, t('j_intro')),
       h('div', { class: 'row', style: 'margin-top:10px;gap:8px;flex-wrap:wrap' }, share, h('button', { class: 'pill-btn', onclick: () => openForm('Journey', { date: today(), category: 'decision', public: 'yes' }) }, I('plus'), ' ' + t('j_add')))),
     list.length ? months.map((mo) => h('div', { class: 'tl-month' }, h('div', { class: 'tl-mh' }, h('b', null, monthName(mo))),
-      h('div', { class: 'tl' }, list.filter((e) => String(e.date).startsWith(mo)).map((e) => { n++; const col = J_COL[e.category] || '#1F4E8C';
-        return h('div', { class: 'tl-item', onclick: () => openForm('Journey', e) }, h('span', { class: 'tl-dot', style: 'background:' + col + ';color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center' }, String(n)),
+      h('div', { class: 'tl' }, list.filter((e) => String(e.date).startsWith(mo)).map((e) => { n++; const col = 'var(--brand-2)', next = e.category === 'upcoming';
+        return h('div', { class: 'tl-item', onclick: () => openForm('Journey', e) }, h('span', { class: 'tl-dot', style: (next ? 'background:var(--bg);border:1.5px dashed var(--gold);color:var(--gold-2)' : 'background:var(--gold-soft);color:var(--brand)') + ';font-family:\'Noto Serif\',serif;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center' }, String(n).padStart(2, '0')),
           h('div', { class: 'tl-card' },
             h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl', style: 'color:' + col }, L('jCat', e.category)), h('span', { class: 'tl-date' }, jDate(e.date))),
             h('div', { class: 't', style: 'font-size:15px' }, e.title),

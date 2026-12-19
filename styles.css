@@ -415,3 +415,115 @@ h2.sec.warn { color: var(--red); }
 }
 @media (max-width: 640px) { .paper { padding: 20px 16px; margin: 10px 8px; width: auto; overflow-x: auto; } .paper .tiles { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 700px) { .sheet { border-radius: 24px; margin-bottom: 30px; } .overlay { align-items: center; } }
+
+/* =====================================================================
+   v1.5 · "හෙට දැක්ම" premium theme
+   One visual language with the members' journey page: emblem indigo +
+   sunrise gold, a serif for headings, hairlines instead of heavy shadows.
+   ===================================================================== */
+:root {
+  --brand: #13275A; --brand-2: #1C3876; --brand-deep: #0D1C44; --ink: #172033;
+  --gold: #D2A33A; --gold-2: #A97F1E; --gold-soft: #F5EBCF;
+  --bg: #F4F6FA; --card: #FFFFFF; --text: #1B2436; --muted: #5E687B; --line: #E1E6EE; --soft: #EDF1F8;
+  --r: 14px;
+  --shadow: 0 1px 2px rgba(19,39,90,.05);
+  --shadow-lg: 0 16px 48px rgba(13,28,68,.18);
+  --serif: 'Noto Serif Sinhala', 'Noto Serif', 'Iskoola Pota', serif;
+}
+html, body { font-size: 15px; line-height: 1.55; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* headings carry the foundation's voice */
+.pagehead h1, .hero h1, .detail-head h1, .sheet h3, .login h1, .login .card2 h2, .tl-mh b, .rail-brand b, .top .ttl b { font-family: var(--serif); letter-spacing: 0; }
+.pagehead h1 { font-size: 24px; font-weight: 700; }
+.detail-head h1 { font-size: 21px; font-weight: 600; line-height: 1.45; }
+.sheet h3 { font-size: 19px; font-weight: 600; }
+h2.sec { font-size: 15px; font-weight: 600; margin-top: 26px; }
+.block h4 { font-size: 14.5px; font-weight: 600; }
+
+/* top bar: solid emblem indigo with a single gold horizon line */
+.top { background: var(--brand); box-shadow: none; border-bottom: 1px solid rgba(210,163,58,.55); }
+.top img.logo { box-shadow: none; }
+.iconbtn { background: rgba(255,255,255,.09); border-radius: 50%; }
+.iconbtn:hover { background: rgba(255,255,255,.16); }
+
+/* desktop rail */
+.rail { background: #fff; }
+.rail-brand img { box-shadow: none; }
+.rail-g { font-weight: 600; color: #8A93A5; letter-spacing: 0; }
+.rl { border-radius: 10px; position: relative; }
+.rl.on { background: var(--soft); color: var(--brand); font-weight: 600; }
+.rl.on::before { content: ''; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--gold); }
+
+/* home hero: the sunrise */
+.hero { background: var(--brand); border-radius: 20px; box-shadow: none; padding: 20px 18px 16px; }
+.hero::after { right: -46px; top: -70px; bottom: auto; width: 190px; height: 190px; border: 0; background: radial-gradient(circle at 50% 50%, rgba(210,163,58,.85) 0 36%, rgba(210,163,58,.16) 37% 50%, transparent 51%); opacity: .75; }
+.hero > * { position: relative; z-index: 1; }
+.hero h1 { font-size: 23px; font-weight: 700; }
+.hero .stat { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; }
+.hero .stat b { font-family: 'Noto Serif', var(--serif); font-weight: 600; }
+.balance-strip { background: rgba(210,163,58,.12); border-color: rgba(210,163,58,.4); }
+
+/* cards and surfaces: hairlines, quiet depth */
+.card, .block, .detail-head, .menu, .tl-card { border: 1px solid var(--line); box-shadow: var(--shadow); }
+.card { border-radius: var(--r); transition: border-color .15s ease, background .15s ease; }
+.card:hover { border-color: #C9D2E1; }
+.card:active { transform: none; background: #FBFCFE; }
+.card .t { font-weight: 600; }
+.card .decision { background: var(--gold-soft); border-left-color: var(--gold); }
+.detail-head { border-radius: 16px; }
+.block { border-radius: 16px; }
+.kv div { background: var(--bg); border: 1px solid transparent; }
+.empty { border-color: var(--line); }
+
+/* chips, segments, badges */
+.chip { border-color: var(--line); color: var(--text); }
+.chip.on { background: var(--brand); border-color: var(--brand); }
+.seg { background: var(--soft); }
+.seg button.on { box-shadow: 0 1px 2px rgba(19,39,90,.12); }
+.badge { font-weight: 600; }
+.badge.gold { background: var(--gold-soft); color: var(--gold-2); }
+.avatar { background: var(--soft); color: var(--brand); font-weight: 600; }
+
+/* buttons */
+.pill-btn { background: var(--brand); box-shadow: none; }
+.pill-btn:hover { background: var(--brand-2); }
+.btn { border-radius: 12px; font-weight: 600; }
+.btn.primary { background: var(--brand); box-shadow: none; }
+.btn.primary:hover { background: var(--brand-2); }
+.btn.ghost { background: var(--soft); }
+.btn.gold, .fab { background: var(--gold); color: var(--brand-deep); }
+.fab { box-shadow: 0 6px 18px rgba(169,127,30,.35), 0 0 0 5px #fff; }
+
+/* forms */
+.field input, .field select, .field textarea, .composer textarea { border-width: 1px; border-radius: 10px; background: #fff; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(28,56,118,.12); }
+.field label { color: #4F5A6E; }
+
+/* bottom navigation: a gold mark over the active tab */
+.tabbar { background: rgba(255,255,255,.97); }
+.tab.on { color: var(--brand); font-weight: 600; }
+.tab.on::before { content: ''; position: absolute; top: 0; left: 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 0 0 3px 3px; background: var(--gold); }
+
+/* sheets */
+.overlay { background: rgba(13,28,68,.45); }
+.sheet { border-radius: 22px 22px 0 0; }
+.qa { border-radius: 14px; }
+.qa .ic, .menu .ic { border-radius: 50%; }
+
+/* timeline */
+.tl::before { background: var(--line); width: 1px; left: 16px; }
+.tl-dot { box-shadow: 0 0 0 4px var(--bg); }
+.tl-mh b { font-size: 18px; font-weight: 600; color: var(--brand); }
+
+/* login: the sunrise over the horizon */
+.login { background: var(--brand); position: relative; overflow: hidden; }
+.login::after { content: ''; position: absolute; left: 50%; bottom: -205px; width: 340px; height: 340px; margin-left: -170px; border-radius: 50%; background: radial-gradient(circle, rgba(210,163,58,.9) 0 38%, rgba(210,163,58,.14) 39% 50%, transparent 51%); pointer-events: none; }
+.login > * { position: relative; z-index: 1; }
+.login img { box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 18px 40px rgba(0,0,0,.3); }
+.login h1 { font-size: 26px; font-weight: 700; }
+.login .card2 { border-radius: 18px; }
+.login .code { border-width: 1px; border-radius: 12px; color: var(--brand); font-family: 'Noto Serif', var(--serif); }
+.login .code:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(28,56,118,.12); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -5,7 +5,7 @@
 self.APP_CONFIG = {
   // App version – App එක update කරන සෑම වාරයකම මෙම අංකය වැඩි කරන්න (උදා: 1.0.1 → 1.0.2).
   // Increase this every time you upload a new version, so phones pick up the update.
-  version: '1.4.2',
+  version: '1.5.0',
 
   // Apps Script Web app URL (Deploy → New deployment → Web app → URL)
   apiUrl: 'https://script.google.com/macros/s/AKfycbyS41TSoC40_VoRbWIJB70FJEkkqBrTCIrr9TCxmhcDAFo5vzkzRZwV2wITB1r0hQ/exec',
