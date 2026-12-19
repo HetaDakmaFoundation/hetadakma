@@ -26,7 +26,7 @@ const I18N = {
     question: 'ප්‍රශ්නය', options: 'විකල්ප', option: 'විකල්පය', add_option: '+ විකල්පයක්', closes_on: 'අවසන් වන දිනය',
     created_by: 'සෑදුවේ', completed: 'අවසන් කළේ',
     // detail
-    comments: 'අදහස්', write_comment: 'අදහසක් ලියන්න…', send: 'යවන්න', files: 'ගොනු සහ photos', upload: 'Photo / ගොනුවක් එක් කරන්න',
+    comments: 'අදහස්', write_comment: 'අදහසක් ලියන්න…', send: 'යවන්න', files: 'ගොනු සහ photos', upload: 'Photo / ගොනුවක් එක් කරන්න', paste_btn: 'Copy කළ photo එක paste කරන්න', paste_title: 'මේ photo එක එකතු කරන්නද?', paste_title_n: 'මේ ගොනු {0} එකතු කරන්නද?', paste_hint: 'මේ තියෙන්නේ ඔබ copy කරපු දේ. හරි එකද කියලා බලලා upload කරන්න.', paste_upload: 'Upload කරන්න', paste_none: 'Clipboard එකේ photo එකක් නැහැ. මුලින්ම photo එකක් copy කරන්න.', paste_key: 'මේ browser එකේ button එක වැඩ කරන්නේ නැහැ. Ctrl+V (Mac එකේ ⌘V) ඔබන්න.', paste_tip: 'පරිගණකයේ Ctrl+V ඔබලා copy කළ photo එකක්, නැත්නම් ගොනුවක් මෙතනට ඇදලා දාලත් එකතු කරන්න පුළුවන්.',
     uploading: 'Upload වෙමින්…', uploaded: 'Upload වුණා ✓', open_file: 'විවෘත කරන්න', related_tasks: 'අදාළ කාර්ය', related_polls: 'අදාළ ඡන්ද විමසීම්',
     new_task_for: '+ කාර්යයක් එක් කරන්න', new_poll_for: '+ ඡන්ද විමසීමක්', mark_done: 'අවසන් ලෙස සලකුණු කරන්න', reopen: 'නැවත විවෘත කරන්න',
     votes: 'ඡන්ද', voted: 'ඔබ ඡන්දය දුන්නා', your_vote: 'ඔබේ ඡන්දය', close_poll: 'ඡන්ද විමසීම අවසන් කරන්න', reopen_poll: 'නැවත විවෘත කරන්න',
@@ -133,7 +133,7 @@ const I18N = {
     type: 'Type', category: 'Category', description: 'Description', amount: 'Amount (Rs.)', member: 'Member', receipt: 'Receipt / bill no.',
     question: 'Question', options: 'Options', option: 'Option', add_option: '+ Add option', closes_on: 'Closes on',
     created_by: 'Created by', completed: 'Completed',
-    comments: 'Comments', write_comment: 'Write a comment…', send: 'Send', files: 'Files & photos', upload: 'Add a photo / file',
+    comments: 'Comments', write_comment: 'Write a comment…', send: 'Send', files: 'Files & photos', upload: 'Add a photo / file', paste_btn: 'Paste a copied photo', paste_title: 'Add this photo?', paste_title_n: 'Add these {0} files?', paste_hint: 'This is what you copied. Check it before uploading.', paste_upload: 'Upload', paste_none: 'There is no photo on the clipboard. Copy a photo first.', paste_key: 'This browser cannot paste from the button. Press Ctrl+V (⌘V on a Mac).', paste_tip: 'On a computer you can also press Ctrl+V to add a copied photo, or drag a file here.',
     uploading: 'Uploading…', uploaded: 'Uploaded ✓', open_file: 'Open', related_tasks: 'Related tasks', related_polls: 'Related polls',
     new_task_for: '+ Add a task', new_poll_for: '+ Start a poll', mark_done: 'Mark as done', reopen: 'Reopen',
     votes: 'votes', voted: 'You voted', your_vote: 'Your vote', close_poll: 'Close poll', reopen_poll: 'Reopen poll',

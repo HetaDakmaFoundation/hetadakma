@@ -52,6 +52,7 @@ const P = {
   poll: 'M18 20V10M12 20V4M6 20v-6', back: 'M15 18l-6-6 6-6', refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
   chev: 'M9 18l6-6-6-6', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   pin: 'M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', chat: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l2-5.2a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z',
+  paste: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM9 13h6M9 17h4',
   clip: 'M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z', file: 'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7',
   phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z',
   bell: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0', globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
@@ -617,6 +618,32 @@ function commentsBlock(type, id) {
 }
 
 /* --- files --- */
+let PASTE_TO = null; // the files block currently on screen, for Ctrl+V
+const clipName = (mime) => { const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return 'Clipboard_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ((mime || 'image/png').split('/')[1] || 'png').replace('jpeg', 'jpg'); };
+const asFile = (blob) => (blob instanceof File && blob.name && !/^image\.\w+$/.test(blob.name)) ? blob : new File([blob], clipName(blob.type), { type: blob.type || 'image/png' });
+function confirmPaste(type, id, files) {
+  const prev = files.map((f) => /^image\//.test(f.type) ? h('img', { class: 'paste-img', src: URL.createObjectURL(f), alt: f.name }) : h('div', { class: 'paste-file' }, I('file'), h('span', null, f.name)));
+  openSheet(h('div', null, h('h3', { class: 'sheet-title' }, files.length > 1 ? t('paste_title_n', files.length) : t('paste_title')),
+    h('div', { class: 'paste-prev' }, prev), h('p', { class: 'paste-note' }, t('paste_hint')),
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeSheet }, t('cancel')),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { closeSheet(); upload(type, id, files); } }, t('paste_upload')))));
+}
+async function pasteFromButton(type, id) {
+  if (!navigator.clipboard || !navigator.clipboard.read) return toast(t('paste_key'), 5000);
+  try {
+    const items = await navigator.clipboard.read(), files = [];
+    for (const it of items) { const ty = it.types.find((x) => /^image\//.test(x)); if (ty) files.push(asFile(await it.getType(ty))); }
+    if (!files.length) return toast(t('paste_none'), 5000);
+    confirmPaste(type, id, files);
+  } catch (e) { toast(t('paste_key'), 5000); }
+}
+document.addEventListener('paste', (e) => {
+  if (!PASTE_TO || !document.body.contains(PASTE_TO.el) || sheetEl) return;
+  const files = [...((e.clipboardData && e.clipboardData.files) || [])];
+  if (!files.length) return; // plain text paste keeps working as usual
+  e.preventDefault(); confirmPaste(PASTE_TO.type, PASTE_TO.id, files.map(asFile));
+});
 function filesBlock(type, id) {
   const list = filesOf(id);
   const input = h('input', { type: 'file', accept: 'image/*,application/pdf,.doc,.docx,.xls,.xlsx', multiple: true, style: 'display:none', onchange: (e) => upload(type, id, [...e.target.files]) });
@@ -625,8 +652,17 @@ function filesBlock(type, id) {
     return h('a', { class: 'file', href: f.url, target: '_blank', rel: 'noopener' },
       isImg ? h('img', { src: f.thumb || 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.driveId) + '&sz=w400', alt: f.name, loading: 'lazy', referrerpolicy: 'no-referrer' }) : [I('file'), h('div', { class: 'nm' }, f.name)]);
   };
-  return h('div', { class: 'block' }, h('h4', null, t('files') + (list.length ? ' (' + list.length + ')' : '')),
-    h('div', { class: 'files' }, list.map(tile), h('div', { class: 'file add', onclick: () => input.click() }, I('clip'), t('upload'))), input);
+  const block = h('div', { class: 'block',
+    ondragover: (e) => { e.preventDefault(); block.classList.add('drop'); },
+    ondragleave: (e) => { if (!block.contains(e.relatedTarget)) block.classList.remove('drop'); },
+    ondrop: (e) => { e.preventDefault(); block.classList.remove('drop'); const fs = [...e.dataTransfer.files]; if (fs.length) upload(type, id, fs); } },
+    h('h4', null, t('files') + (list.length ? ' (' + list.length + ')' : '')),
+    h('div', { class: 'files' }, list.map(tile),
+      h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => input.click() }, I('clip'), t('upload')),
+      h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => pasteFromButton(type, id) }, I('paste'), t('paste_btn'))),
+    h('div', { class: 'files-hint' }, t('paste_tip')), input);
+  PASTE_TO = { type, id, el: block };
+  return block;
 }
 function compressImage(file, maxSide) {
   return new Promise((res) => {

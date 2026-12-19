@@ -527,3 +527,15 @@ h2.sec { font-size: 15px; font-weight: 600; margin-top: 26px; }
 .login .code:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(28,56,118,.12); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* v1.5.2 · paste / drop photos */
+.block.drop { outline: 2px dashed var(--gold, #D2A33A); outline-offset: 3px; background: #FFFBF0; }
+.files-hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.paste-prev { display: grid; gap: 8px; margin: 8px 0 6px; max-height: 50vh; overflow: auto; }
+.paste-img { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.paste-file { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; word-break: break-all; }
+.paste-file svg { width: 22px; height: 22px; color: var(--brand); flex: none; }
+.paste-note { font-size: 13px; color: var(--muted); margin: 4px 0 12px; }
+.sheet-title { margin: 4px 0 6px; font-size: 18px; }
+.file.add:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (hover: none) { .files-hint { display: none; } }
