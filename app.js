@@ -715,7 +715,9 @@ function openForm(type, item) {
     if (type === 'Polls' && out.options.length < 2) miss.push('options');
     if (miss.length) { toast(t('required')); return; }
     const btn = form.querySelector('.btn.primary'); btn.disabled = true; btn.textContent = t('loading');
+    const fromIdea = out._fromIdea; delete out._fromIdea;
     const r = await save(type, out);
+    if (r && fromIdea) { const idea = H().Ideas.find((i) => i.id === fromIdea); if (idea) await save('Ideas', Object.assign({}, idea, { status: 'used' }), t('idea_promoted')); }
     if (!r) { btn.disabled = false; btn.textContent = t('save'); }
     else if (!isEdit && DETAIL[type] && type !== 'Finance' && type !== 'Members') go('#/' + type + '/' + r.id);
   };
@@ -999,7 +1001,9 @@ function viewProjects() {
     h('div', { class: 'tboard' }, h('div', { class: 'tstats', style: 'grid-template-columns:repeat(4,1fr)' }, ['active', 'planned', 'postponed', 'done'].map((s) => h('button', { class: 'tstat' + (f === s ? ' on' : ''), onclick: () => { F.proj = f === s ? 'all' : s; render(); } }, h('b', null, all.filter((p) => p.status === s).length), h('span', null, L('projStatus', s))))),
       total ? h('div', { class: 'tsub' }, t('planned_budget') + ': ' + money(total)) : null),
     chips('proj', [['all', t('f_all'), all.length]].concat(order.map((s) => [s, L('projStatus', s), all.filter((p) => p.status === s).length]).filter((x) => x[2]))),
-    list.length ? list.map(projectCard) : emptyBox());
+    list.length ? list.map(projectCard) : emptyBox(),
+    (() => { const open = H().Ideas.filter((i) => !['used', 'dropped'].includes(i.status)).length; return open ? h('button', { class: 'card', style: 'width:100%;text-align:left;display:flex;align-items:center;gap:12px;margin-top:6px;background:var(--gold-soft);border-color:rgba(210,163,58,.45)', onclick: () => go('#/Ideas') },
+      h('span', { class: 'avatar', style: 'background:#fff;color:var(--gold-2)' }, I('bulb')), h('div', { class: 'grow' }, h('div', { class: 't' }, t('ideas_more', open)), h('div', { class: 'meta' }, t('ideas_more_d')))) : null; })());
 }
 const RSTAT = { done: ['var(--green)', 'check'], pending: ['var(--gold-2)', 'clock'], blocked: ['var(--red)', 'alert'], info: ['var(--brand)', 'info'] };
 function regCard(x) { return h('div', { class: 'card', onclick: () => regSheet(x) }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : ''))); }
@@ -1035,7 +1039,17 @@ function viewContacts() {
   return h('div', null, pageHead(t('contacts'), 'Contacts'), all.length ? Object.keys(orgs).sort().map((o) => [h('h2', { class: 'sec' }, o, h('span', { class: 'meta' }, orgs[o].length)), orgs[o].map(contactCard)]) : emptyBox());
 }
 const ISTAT_C = { new: '', shortlisted: 'gold', used: 'green', dropped: 'gray' };
-function ideaCard(x) { return h('div', { class: 'card', onclick: () => infoSheet('Ideas', x, x.title, [kv([[t('category'), L('projCat', x.category)], [t('status'), L('ideaStatus', x.status)], [t('proposed_by'), x.proposedBy], [t('date'), x.date ? prettyDate(x.date) : ''], [t('budget'), x.estCost ? money(x.estCost) : '']]), para(t('details'), x.details)]) },
+function ideaToProject(x) {
+  closeSheet();
+  setTimeout(() => openForm('Projects', { title: x.title, category: x.category, status: 'planned', budget: x.estCost || '', description: x.details || '', notes: (x.proposedBy ? t('proposed_by') + ': ' + x.proposedBy + (x.date ? ' (' + x.date + ')' : '') : ''), _fromIdea: x.id }), 60);
+}
+function ideaSheet(x) {
+  const canPromote = !['used', 'dropped'].includes(x.status);
+  openSheet([h('h3', null, x.title), kv([[t('category'), L('projCat', x.category)], [t('status'), L('ideaStatus', x.status)], [t('proposed_by'), x.proposedBy], [t('date'), x.date ? prettyDate(x.date) : ''], [t('budget'), x.estCost ? money(x.estCost) : '']]), para(t('details'), x.details),
+    canPromote ? h('button', { class: 'btn gold', style: 'width:100%;margin-top:14px', onclick: () => ideaToProject(x) }, I('flag'), ' ' + t('idea_to_project')) : null,
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')), h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openForm('Ideas', x), 60); } }, t('edit')))].filter(Boolean));
+}
+function ideaCard(x) { return h('div', { class: 'card', onclick: () => ideaSheet(x) },
   h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), x.details ? h('div', { class: 'meta clamp' }, x.details) : null), h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
 function viewIdeas() {
   const all = H().Ideas, f = F.idea || 'all';
