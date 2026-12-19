@@ -669,6 +669,7 @@ const FORMS = {
   Registration: { title: 'qa_reg', fields: () => [['date', t('date') + ' *', 'date'], ['title', t('title') + ' *', 'text'], ['org', t('org'), 'text'], ['status', t('status'), 'sel', opts('regStatus')], ['details', t('details'), 'area'], ['why', t('why'), 'area'], ['nextAction', t('next_action'), 'area']], req: ['date', 'title'] },
   Officers: { title: 'qa_officer', fields: () => [['name', t('name') + ' *', 'list', people()], ['position', t('position'), 'sel', opts('position')], ['fromDate', t('from_date') + ' *', 'date'], ['toDate', t('to_date'), 'date'], ['meetingRef', t('appointed_at'), 'text'], ['notes', t('notes'), 'area']], req: ['name', 'fromDate'] },
   Contacts: { title: 'qa_contact', fields: () => [['name', t('name') + ' *', 'text'], ['org', t('org'), 'text'], ['role', t('position'), 'text'], ['phone', t('phone'), 'tel'], ['email', t('email'), 'email'], ['lastContact', t('last_contact'), 'date'], ['stance', t('stance'), 'area'], ['notes', t('notes'), 'area']], req: ['name'] },
+  Journey: { title: 'qa_journey', fields: () => [['date', t('j_date_hint') + ' *', 'text'], ['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('jCat')], ['body', t('j_body'), 'area'], ['why', t('j_why'), 'area'], ['result', t('j_result'), 'area'], ['public', t('j_visible'), 'sel', opts('jPublic')]], req: ['date', 'title'] },
   Ideas: { title: 'qa_idea', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('ideaStatus')], ['proposedBy', t('proposed_by'), 'text'], ['date', t('date'), 'date'], ['estCost', t('budget'), 'number'], ['details', t('details'), 'area']], req: ['title'] },
   Polls: { title: 'qa_poll', fields: () => [['question', t('question') + ' *', 'text'], ['options', t('options') + ' *', 'options'], ['closesOn', t('closes_on'), 'date'],
     ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.slice().sort(desc('date')).map((x) => [x.id, x.title]))]], req: ['question'] },
@@ -834,14 +835,37 @@ function timelineEvents() {
   D.Members.filter((m) => m.joinedDate).forEach((m) => ev.push({ date: m.joinedDate, kind: 'members', icon: 'users', color: 'var(--brand-2)', label: t('tl_member'), title: m.name, sub: L('role', m.role), hash: '#/Members/' + m.id }));
   return ev.filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date));
 }
+const J_COL = { start: '#1F4E8C', meeting: '#0E7C66', decision: '#B8860B', registration: '#6A4C93', project: '#C0532B', school: '#2E7D32', upcoming: '#8A8F98' };
+const jKey = (d) => { d = String(d || ''); return d.length === 7 ? d + '-15' : d; };
+const jDate = (d) => !d ? '' : String(d).length <= 7 ? monthName(d) : prettyDate(d);
+function journeyPublicUrl() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'journey.html'; }
+function viewJourney(allCount) {
+  const list = H().Journey.slice().sort((a, b) => jKey(a.date).localeCompare(jKey(b.date)) || String(a.id).localeCompare(String(b.id)));
+  const months = [...new Set(list.map((e) => String(e.date).slice(0, 7)))];
+  let n = 0;
+  const share = h('button', { class: 'pill-btn', onclick: async () => { try { await navigator.clipboard.writeText(journeyPublicUrl()); toast(t('j_copied'), 3500); } catch (e) { prompt('', journeyPublicUrl()); } } }, I('share'), ' ' + t('j_share'));
+  return h('div', null,
+    h('div', { class: 'block', style: 'margin-bottom:12px' }, h('div', { class: 'meta', style: 'font-size:13px;line-height:1.6' }, t('j_intro')),
+      h('div', { class: 'row', style: 'margin-top:10px;gap:8px;flex-wrap:wrap' }, share, h('button', { class: 'pill-btn', onclick: () => openForm('Journey', { date: today(), category: 'decision', public: 'yes' }) }, I('plus'), ' ' + t('j_add')))),
+    list.length ? months.map((mo) => h('div', { class: 'tl-month' }, h('div', { class: 'tl-mh' }, h('b', null, monthName(mo))),
+      h('div', { class: 'tl' }, list.filter((e) => String(e.date).startsWith(mo)).map((e) => { n++; const col = J_COL[e.category] || '#1F4E8C';
+        return h('div', { class: 'tl-item', onclick: () => openForm('Journey', e) }, h('span', { class: 'tl-dot', style: 'background:' + col + ';color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center' }, String(n)),
+          h('div', { class: 'tl-card' },
+            h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl', style: 'color:' + col }, L('jCat', e.category)), h('span', { class: 'tl-date' }, jDate(e.date))),
+            h('div', { class: 't', style: 'font-size:15px' }, e.title),
+            e.body ? h('div', { class: 'tl-sub', style: 'max-height:none;font-size:13.5px;color:var(--ink);line-height:1.65;margin-top:4px' }, e.body) : null,
+            e.why ? h('div', { class: 'tl-sub', style: 'max-height:none;font-size:13px;margin-top:6px;line-height:1.6' }, h('b', null, t('j_why') + ' '), e.why) : null,
+            e.result ? h('div', { class: 'tl-sub', style: 'max-height:none;font-size:13px;margin-top:4px;line-height:1.6' }, h('b', null, t('j_result') + ': '), e.result) : null,
+            e.public === 'no' ? h('span', { class: 'badge gray', style: 'margin-top:6px;display:inline-block' }, L('jPublic', 'no')) : null)); })))) : emptyBox());
+}
 function viewTimeline() {
-  F.tl = F.tl || 'all';
+  F.tl = F.tl || 'journey';
   const all = timelineEvents(), list = F.tl === 'all' ? all : all.filter((e) => e.kind === F.tl);
   const months = [...new Set(list.map((e) => e.date.slice(0, 7)))];
   const cnt = (k) => all.filter((e) => e.kind === k).length;
   return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('timeline')), h('button', { class: 'pill-btn', onclick: () => openReport('timeline', { from: (all[all.length - 1] || {}).date || today(), to: today() }) }, I('print'), 'PDF')),
-    chips('tl', [['all', t('tl_all'), all.length], ['tasks', t('tasks'), cnt('tasks')], ['decisions', t('decisions'), cnt('decisions')], ['meetings', t('meetings'), cnt('meetings')], ['finance', t('finance'), cnt('finance')]]),
-    months.length ? months.map((mo) => { const items = list.filter((e) => e.date.startsWith(mo));
+    chips('tl', [['journey', t('tl_journey'), H().Journey.length], ['all', t('tl_activity'), all.length], ['tasks', t('tasks'), cnt('tasks')], ['decisions', t('decisions'), cnt('decisions')], ['meetings', t('meetings'), cnt('meetings')], ['finance', t('finance'), cnt('finance')]]),
+    F.tl === 'journey' ? viewJourney() : months.length ? months.map((mo) => { const items = list.filter((e) => e.date.startsWith(mo));
       return h('div', { class: 'tl-month' }, h('div', { class: 'tl-mh' }, h('b', null, monthName(mo)), h('span', null, t('tl_items', items.length))),
         h('div', { class: 'tl' }, items.map((e) => h('div', { class: 'tl-item', onclick: () => go(e.hash) }, h('span', { class: 'tl-dot', style: 'background:' + e.color }, I(e.icon)),
           h('div', { class: 'tl-card' }, h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl', style: 'color:' + e.color }, e.label), h('span', { class: 'tl-date' }, prettyDate(e.date))),
@@ -948,7 +972,7 @@ function aiReview(m) {
 
 
 /* ------------------------------------------------------------------ society history & knowledge (v1.4) */
-const H = () => ({ Projects: D.Projects || [], Registration: D.Registration || [], Officers: D.Officers || [], Contacts: D.Contacts || [], Ideas: D.Ideas || [], Pages: D.Pages || [] });
+const H = () => ({ Projects: D.Projects || [], Registration: D.Registration || [], Officers: D.Officers || [], Contacts: D.Contacts || [], Ideas: D.Ideas || [], Pages: D.Pages || [], Journey: D.Journey || [] });
 const kv = (rows) => h('div', { class: 'kv', style: 'margin-top:0' }, rows.filter(([, v]) => v).map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v))));
 const para = (title, text) => text ? h('div', { class: 'block' }, h('h4', null, title), h('div', { class: 'pre' }, text)) : null;
 function infoSheet(type, x, head, body) {

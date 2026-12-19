@@ -69,7 +69,7 @@ const I18N = {
     ai_off: 'AI තවම සකසා නැත (Setup උපදෙස් – කොටස H)', ai_audio_big: 'Audio ගොනුව 50MB ට වඩා විශාලයි. කොටස් වලට කපා දෙන්න.',
     timeline: 'කාලරේඛාව', timeline_d: 'මාසයෙන් මාසයට අප කළ වැඩ', tl_all: 'සියල්ල', tl_print: 'කාලරේඛාව PDF',
     tl_task_done: 'කාර්යය අවසන් කළා', tl_decision: 'තීරණය', tl_meeting: 'රැස්වීම', tl_poll: 'ඡන්ද විමසීම', tl_income: 'ආදායම', tl_expense: 'වියදම', tl_member: 'නව සාමාජිකයෙක්', tl_file: 'ගොනු',
-    tl_items: 'සිදුවීම් {0}', r_timeline: 'කාලරේඛා වාර්තාව', r_timeline_d: 'තෝරාගත් කාලයේ කළ සියලු වැඩ කාලානුක්‍රමිකව',
+    tl_items: 'සිදුවීම් {0}', tl_journey: 'සමිතියේ ගමන', tl_activity: 'වැඩ ලැයිස්තුව', j_intro: 'මුල සිට අද දක්වා සමිතියේ ගමන, පියවරෙන් පියවර. සාමාජිකයින්ට පේන්නේ මේ කොටස ("සාමාජිකයින්ට පේනවා" ලෙස සලකුණු කළ පියවර).', j_why: 'ඇයි?', j_result: 'ප්‍රතිඵලය', j_step: 'පියවර {0}', j_share: 'සාමාජිකයින්ගේ link එක copy කරන්න', j_copied: 'Link එක copy කළා – WhatsApp group එකට paste කරන්න', j_add: 'පියවරක් එකතු කරන්න', qa_journey: 'සමිතියේ ගමනට පියවරක්', j_body: 'සිදු වුණේ මොකක්ද?', j_date_hint: 'දිනය (YYYY-MM-DD, දිනය නොදන්නවා නම් YYYY-MM)', j_visible: 'කාටද පේන්නේ', j_upcoming: 'ඉදිරියට', r_timeline: 'කාලරේඛා වාර්තාව', r_timeline_d: 'තෝරාගත් කාලයේ කළ සියලු වැඩ කාලානුක්‍රමිකව',
 
     nav_meetings: 'රැස්වීම්', nav_menu: 'මෙනුව', menu: 'මෙනුව', quick_access: 'ඉක්මන් ප්‍රවේශය',
     grp_work: 'වැඩ', grp_meet: 'රැස්වීම්', grp_society: 'සමිතිය', grp_insights: 'වාර්තා සහ විශ්ලේෂණ', grp_app: 'App',
@@ -172,7 +172,7 @@ const I18N = {
     ai_off: 'AI is not set up yet (setup guide – part H)', ai_audio_big: 'The audio file is larger than 50MB. Split it into parts.',
     timeline: 'Timeline', timeline_d: 'What we did, month by month', tl_all: 'All', tl_print: 'Timeline PDF',
     tl_task_done: 'Task completed', tl_decision: 'Decision', tl_meeting: 'Meeting', tl_poll: 'Poll', tl_income: 'Income', tl_expense: 'Expense', tl_member: 'New member', tl_file: 'Files',
-    tl_items: '{0} items', r_timeline: 'Timeline report', r_timeline_d: 'Everything we did in the period, in order',
+    tl_items: '{0} items', tl_journey: 'Our journey', tl_activity: 'Activity list', j_intro: 'The society\'s journey from the start to today, step by step. Members see this part (steps marked "Visible to members").', j_why: 'Why?', j_result: 'Result', j_step: 'Step {0}', j_share: 'Copy the members\' link', j_copied: 'Link copied – paste it in the WhatsApp group', j_add: 'Add a step', qa_journey: 'A step in our journey', j_body: 'What happened?', j_date_hint: 'Date (YYYY-MM-DD, or YYYY-MM if the day is unknown)', j_visible: 'Who can see it', j_upcoming: 'Coming up', r_timeline: 'Timeline report', r_timeline_d: 'Everything we did in the period, in order',
 
     nav_meetings: 'Meetings', nav_menu: 'Menu', menu: 'Menu', quick_access: 'Quick access',
     grp_work: 'Work', grp_meet: 'Meetings', grp_society: 'Society', grp_insights: 'Reports & insights', grp_app: 'App',
@@ -225,6 +225,8 @@ const LABELS = {
   projStatus: { idea: ['අදහසක්', 'Idea'], planned: ['සැලසුම්', 'Planned'], active: ['ක්‍රියාත්මකයි', 'Active'], postponed: ['කල් දැමූ', 'Postponed'], done: ['අවසන්', 'Done'], cancelled: ['අත්හැරියා', 'Dropped'] },
   projCat: { school: ['පාසල', 'School'], health: ['සෞඛ්‍ය / ලේ දන්දීම', 'Health / blood'], social: ['සමාජ සුබසාධන', 'Social welfare'], environment: ['පරිසරය', 'Environment'], education: ['අධ්‍යාපනය', 'Education'], income: ['ආදායම් ව්‍යාපෘති', 'Income projects'], admin: ['පරිපාලන', 'Admin'] },
   regStatus: { done: ['අවසන්', 'Done'], pending: ['බලාපොරොත්තුවෙන්', 'Pending'], blocked: ['බාධාවක්', 'Blocked'], info: ['තොරතුරු', 'Info'] },
+  jCat: { start: ['ආරම්භය', 'Beginning'], meeting: ['රැස්වීම', 'Meeting'], decision: ['තීරණය', 'Decision'], registration: ['ලියාපදිංචිය', 'Registration'], project: ['ව්‍යාපෘතිය', 'Project'], school: ['පාසල', 'School'], upcoming: ['ඉදිරියට', 'Coming up'] },
+  jPublic: { yes: ['සාමාජිකයින්ට පේනවා', 'Visible to members'], no: ['නිලධාරීන්ට පමණයි', 'Officials only'] },
   ideaStatus: { new: ['අලුත්', 'New'], shortlisted: ['තෝරාගත්', 'Shortlisted'], used: ['ව්‍යාපෘතියක් වුණා', 'Became a project'], dropped: ['අත්හැරියා', 'Dropped'] },
   position: { patron: ['අනුශාසක', 'Patron'], chair: ['සභාපති', 'Chairperson'], vicechair: ['උප සභාපති', 'Vice Chairperson'], secretary: ['ලේකම්', 'Secretary'], deputysecretary: ['උප ලේකම්', 'Deputy Secretary'],
     treasurer: ['භාණ්ඩාගාරික', 'Treasurer'], deputytreasurer: ['උප භාණ්ඩාගාරික', 'Deputy Treasurer'], coordinator: ['සම්බන්ධීකාරක', 'Coordinator'], committee: ['කාරක සභික', 'Committee member'], legal: ['නීති උපදේශක', 'Legal advisor'] },

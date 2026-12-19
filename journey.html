@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>හෙට දැක්ම පදනම – අපේ ගමන</title>
+<meta name="description" content="හෙට දැක්ම පදනම – මුල සිට අද දක්වා, පියවරෙන් පියවර">
+<meta name="theme-color" content="#0F2A5C">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --navy: #0F2A5C; --navy-2: #1F4E8C; --gold: #C9A44C; --gold-soft: #F6EFD9; --ink: #1B2433; --muted: #5F6B7A; --line: #E3E8EF; --bg: #F5F7FA; --card: #fff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: 'Noto Sans Sinhala', 'Iskoola Pota', 'Nirmala UI', system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.65; }
+  header { background: linear-gradient(160deg, var(--navy), var(--navy-2)); color: #fff; text-align: center; padding: 32px 20px 56px; }
+  header img { width: 92px; height: 92px; border-radius: 50%; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  header h1 { margin: 14px 0 4px; font-size: 24px; letter-spacing: .2px; }
+  header .en { opacity: .75; font-size: 13px; letter-spacing: .5px; }
+  header p { max-width: 560px; margin: 14px auto 0; font-size: 14.5px; opacity: .92; }
+  main { max-width: 720px; margin: -36px auto 0; padding: 0 14px 40px; }
+  .intro { background: var(--card); border-radius: 16px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(15,42,92,.08); font-size: 14px; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 12.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .month { margin-top: 26px; }
+  .month h2 { font-size: 15px; color: var(--navy); margin: 0 0 10px 4px; display: flex; align-items: center; gap: 8px; }
+  .month h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .steps { position: relative; padding-left: 44px; }
+  .steps::before { content: ''; position: absolute; left: 17px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .step { position: relative; margin-bottom: 14px; }
+  .num { position: absolute; left: -44px; top: 10px; width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--bg); }
+  .card { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 6px rgba(15,42,92,.07); border-left: 4px solid var(--c, var(--navy-2)); }
+  .top { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+  .cat { font-weight: 700; color: var(--c, var(--navy-2)); }
+  .date { color: var(--muted); white-space: nowrap; }
+  .card h3 { margin: 4px 0 6px; font-size: 16.5px; line-height: 1.45; }
+  .card p { margin: 0 0 6px; font-size: 14.5px; white-space: pre-wrap; }
+  .card .why, .card .res { font-size: 14px; color: #36404D; background: #F7F9FC; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .card .res { background: var(--gold-soft); }
+  .card b.l { color: var(--navy); }
+  .step.upcoming .card { border-left-style: dashed; background: #FBFCFE; }
+  .state { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 14px; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 10px 16px 40px; }
+  footer a { color: var(--navy-2); }
+  @media print { header { padding: 16px; } main { margin-top: 0; } .step { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/logo.png" alt="හෙට දැක්ම පදනම">
+  <h1>හෙට දැක්ම පදනම – අපේ ගමන</h1>
+  <div class="en">HETA DAKMA FOUNDATION · OUR JOURNEY</div>
+  <p>2026 ජූනි මාසයේ batch get-together එකක ආපු අදහසක සිට අද දක්වා අපි ආපු ගමන, පියවරෙන් පියවර. සිදු වුණේ මොකක්ද, ඇයි ඒ තීරණය ගත්තේ, ඒකෙන් මොකද වුණේ කියලා හැම පියවරකම තියෙනවා.</p>
+</header>
+<main>
+  <div class="intro">
+    අලුත් දෙයක් සිදු වුණාම නිලධාරීන් මේ පිටුව යාවත්කාලීන කරනවා. ප්‍රශ්නයක් තියෙනවා නම් හෝ යමක් වැරදියි කියලා පේනවා නම් ලේකම්ට හෝ සමිතියේ නිල අංකයට (077 151 8780) කියන්න.
+    <div class="legend" id="legend"></div>
+  </div>
+  <div id="list"><div class="state">පූරණය වෙමින්…</div></div>
+</main>
+<footer id="foot">හෙට දැක්ම පදනම · Heta Dakma Foundation</footer>
+<script src="config.js"></script>
+<script>
+(function () {
+  var CAT = {
+    start: ['ආරම්භය', '#1F4E8C'], meeting: ['රැස්වීම', '#0E7C66'], decision: ['තීරණය', '#B8860B'], registration: ['ලියාපදිංචිය', '#6A4C93'],
+    project: ['ව්‍යාපෘතිය', '#C0532B'], school: ['පාසල', '#2E7D32'], upcoming: ['ඉදිරියට', '#8A8F98']
+  };
+  var M = ['ජනවාරි', 'පෙබරවාරි', 'මාර්තු', 'අප්‍රේල්', 'මැයි', 'ජූනි', 'ජූලි', 'අගෝස්තු', 'සැප්තැම්බර්', 'ඔක්තෝබර්', 'නොවැම්බර්', 'දෙසැම්බර්'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function month(ym) { var p = String(ym).split('-'); return p[0] + ' ' + (M[Number(p[1]) - 1] || ''); }
+  function date(d) { d = String(d || ''); if (d.length <= 7) return month(d); var p = d.split('-'); return p[0] + ' ' + (M[Number(p[1]) - 1] || '') + ' ' + Number(p[2]); }
+  document.getElementById('legend').innerHTML = Object.keys(CAT).map(function (k) { return '<span><i style="background:' + CAT[k][1] + '"></i>' + CAT[k][0] + '</span>'; }).join('');
+  var api = (self.APP_CONFIG && self.APP_CONFIG.apiUrl) || '';
+  var box = document.getElementById('list');
+  if (!api || /PASTE_/.test(api)) { box.innerHTML = '<div class="state">මේ පිටුව තවම සකසා නැහැ.</div>'; return; }
+  fetch(api + '?journey=1').then(function (r) { return r.json(); }).then(function (res) {
+    if (!res || !res.ok) throw new Error('bad');
+    function key(d) { d = String(d || ''); return d.length === 7 ? d + '-15' : d; }
+    var items = (res.items || []).slice().sort(function (a, b) { return key(a.date).localeCompare(key(b.date)); });
+    if (!items.length) { box.innerHTML = '<div class="state">තවම පියවර එකතු කර නැහැ.</div>'; return; }
+    var months = [], n = 0;
+    items.forEach(function (e) { var m = String(e.date).slice(0, 7); if (months.indexOf(m) < 0) months.push(m); });
+    box.innerHTML = months.map(function (m) {
+      return '<section class="month"><h2>' + esc(month(m)) + '</h2><div class="steps">' + items.filter(function (e) { return String(e.date).slice(0, 7) === m; }).map(function (e) {
+        n++; var c = CAT[e.category] || CAT.start;
+        return '<div class="step' + (e.category === 'upcoming' ? ' upcoming' : '') + '" style="--c:' + c[1] + '"><div class="num" style="background:' + c[1] + '">' + n + '</div><div class="card">' +
+          '<div class="top"><span class="cat">' + esc(c[0]) + '</span><span class="date">' + esc(date(e.date)) + '</span></div>' +
+          '<h3>' + esc(e.title) + '</h3>' + (e.body ? '<p>' + esc(e.body) + '</p>' : '') +
+          (e.why ? '<div class="why"><b class="l">ඇයි? </b>' + esc(e.why) + '</div>' : '') +
+          (e.result ? '<div class="res"><b class="l">ප්‍රතිඵලය: </b>' + esc(e.result) + '</div>' : '') + '</div></div>';
+      }).join('') + '</div></section>';
+    }).join('');
+    if (res.updated) document.getElementById('foot').innerHTML = 'හෙට දැක්ම පදනම · Heta Dakma Foundation<br>අවසන් වරට බැලුවේ: ' + esc(date(String(res.updated).slice(0, 10)));
+  }).catch(function () { box.innerHTML = '<div class="state">පූරණය කරන්න බැරි වුණා. ටික වෙලාවකින් නැවත උත්සාහ කරන්න.</div>'; });
+})();
+</script>
+</body>
+</html>
