@@ -1,5 +1,10 @@
 /* භාෂා / Languages – සිංහල (si) සහ English (en) */
 const I18N = {
+  /* v1.6.2: until the official bank account is open, member money is voluntary – see config.js feesMode */
+  vol: {
+    si: { fees: 'ස්වේච්ඡා දායකත්ව', fees_d: 'මාසයෙන් මාසයට දායක වූ අය', monthly_fee: 'මාසික දායකත්වය', f_payers: 'දායක වූ අය', paid_months: 'දායක වූ මාස', record_payment: 'දායකත්වයක් සටහන් කරන්න', months_to_pay: 'අදාළ මාස', paid_on: 'ලැබුණු දිනය', undo_payment: 'මෙම සටහන ඉවත් කරන්න', payment_saved: 'දායකත්වය සටහන් කළා ✓', fee_history: 'ස්වේච්ඡා දායකත්ව', total_paid: 'මුළු දායකත්වය', r_fees: 'ස්වේච්ඡා දායකත්ව වාර්තාව', r_fees_d: 'මාසයෙන් මාසයට දායක වූ අයගේ ලැයිස්තුව', tl_contrib: 'ස්වේච්ඡා දායකත්ව', fees_note: 'මේවා ස්වේච්ඡා දායකත්ව මිස නිල සාමාජික ගාස්තු නොවේ (ව්‍යවස්ථාව 7.2 – නිල බැංකු ගිණුම විවෘත කළ පසු). නිලධාරීන් 5 දෙනාට පමණක් පෙනේ; සාමාජික සමූහයට බෙදා නොහරින්න.', vol_months: 'දායකත්ව මාස' },
+    en: { fees: 'Voluntary contributions', fees_d: 'Who contributed, month by month', monthly_fee: 'Monthly contribution', f_payers: 'Contributors', paid_months: 'Months contributed', record_payment: 'Record a contribution', months_to_pay: 'Months', paid_on: 'Received on', undo_payment: 'Remove this record', payment_saved: 'Contribution recorded ✓', fee_history: 'Voluntary contributions', total_paid: 'Total contributed', r_fees: 'Voluntary contributions report', r_fees_d: 'Who contributed in each month', tl_contrib: 'Voluntary contributions', fees_note: 'These are voluntary contributions, not official membership fees (constitution 7.2 – after the official bank account opens). Visible to the 5 officials only; do not share with the member group.', vol_months: 'Months contributed' },
+  },
   si: {
     appName: 'හෙට දැක්ම පදනම', appSub: 'නිලධාරී App',
     login_title: 'ආයුබෝවන්', login_sub: 'ඔබේ පුද්ගලික කේතය ඇතුළත් කරන්න', login_code: 'පුද්ගලික කේතය', login_btn: 'ඇතුළු වන්න',

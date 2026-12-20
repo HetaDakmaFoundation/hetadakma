@@ -18,7 +18,11 @@ const root = document.getElementById('root');
 
 /* ------------------------------------------------------------------ i18n */
 const fmtStr = (s, p) => String(s).replace(/\{(\d)\}/g, (_, i) => p[i] ?? '');
-const t = (k, ...p) => fmtStr((I18N[lang] && I18N[lang][k]) ?? I18N.si[k] ?? k, p);
+/* v1.6.2: proper short month names (not cut-off words) */
+const MON_SHORT = { si: ['ජන', 'පෙබ', 'මාර්තු', 'අප්‍රේල්', 'මැයි', 'ජුනි', 'ජූලි', 'අගෝ', 'සැප්', 'ඔක්', 'නොවැ', 'දෙසැ'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+const monShort = (ym) => (MON_SHORT[lang] || MON_SHORT.si)[Number(String(ym).slice(5, 7)) - 1] || '';
+const VOLUNTARY = (self.APP_CONFIG && self.APP_CONFIG.feesMode || 'voluntary') !== 'official';
+const t = (k, ...p) => fmtStr((VOLUNTARY && I18N.vol[lang] && I18N.vol[lang][k]) ?? (I18N[lang] && I18N[lang][k]) ?? I18N.si[k] ?? k, p);
 const L = (g, code) => { const e = LABELS[g] && LABELS[g][code]; return e ? e[lang === 'en' ? 1 : 0] : (code || '—'); };
 const opts = (g) => Object.keys(LABELS[g]).map((k) => [k, L(g, k)]);
 const money = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -519,7 +523,7 @@ function barChart() {
     const cx = gap * i + gap / 2, hi = (v.inc / max) * (H - 10), he = (v.exp / max) * (H - 10);
     add('rect', { x: cx - bw - 1, y: H - hi, width: bw, height: Math.max(hi, 1), rx: 4, fill: '#102F82' });
     add('rect', { x: cx + 1, y: H - he, width: bw, height: Math.max(he, 1), rx: 4, fill: '#DFB25E' });
-    add('text', { x: cx, y: H + 15, 'text-anchor': 'middle', 'font-size': 10, fill: '#6A7489' }, MONTHS[lang][Number(months[i].slice(5)) - 1].slice(0, lang === 'en' ? 3 : 4));
+    add('text', { x: cx, y: H + 15, 'text-anchor': 'middle', 'font-size': 10, fill: '#6A7489' }, monShort(months[i]));
   });
   return h('div', { class: 'chart' }, h('h4', null, t('last6'), h('span', { class: 'legend' }, h('span', null, h('i', { style: 'background:#102F82' }), t('income')), h('span', null, h('i', { style: 'background:#DFB25E' }), t('expense')))), svg);
 }
@@ -890,12 +894,14 @@ function openReport(kind, p) {
       h('h3', null, t('tasks_open')), table([t('task'), t('owner'), t('due'), t('status')], openTasks().sort(byDue).map((x) => [x.title, x.owner || '-', prettyDate(x.dueDate) + (isLate(x) ? ' ⚠' : ''), L('taskStatus', x.status)])), foot);
   }
   if (kind === 'fees') {
-    const g = feeGrid('payers'), rate = D.settings.monthlyFee || 500;
-    const rows = g.people.map((n) => [n].concat(g.months.map((mo) => g.paid(n, mo) ? '✓' : '–'), [String(g.count(n)), money(g.count(n) * rate), money((g.months.length - g.count(n)) * rate)]));
-    rows.push([t('total')].concat(g.months.map((mo) => String(g.people.filter((n) => g.paid(n, mo)).length)), [String(g.totalCount), money(g.received), money(g.expected - g.received)]));
-    paper.append(...[head(t('r_fees'), monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]) + ' · ' + t('monthly_fee') + ' ' + money(rate)),
-      h('div', { class: 'tiles' }, [[t('expected'), money(g.expected)], [t('received'), money(g.received)], [t('outstanding'), money(g.expected - g.received)], [t('rate_pct'), (g.expected ? Math.round(g.received / g.expected * 100) : 0) + '%']].map(([x, y]) => h('div', null, h('small', null, x), h('b', null, y)))),
-      h('h3', null, t('fees')), table([t('name')].concat(g.months.map((mo) => MONTHS[lang][Number(mo.slice(5)) - 1].slice(0, lang === 'en' ? 3 : 4)), [t('paid_months'), t('received'), t('outstanding')]), rows, { right: [g.months.length + 2, g.months.length + 3], totalLast: true }),
+    const g = feeGrid('payers'), rate = D.settings.monthlyFee || 500, V = VOLUNTARY;
+    const rows = g.people.map((n) => [n].concat(g.months.map((mo) => g.paid(n, mo) ? '✓' : '–'), V ? [String(g.count(n)), money(g.count(n) * rate)] : [String(g.count(n)), money(g.count(n) * rate), money((g.months.length - g.count(n)) * rate)]));
+    rows.push([t('total')].concat(g.months.map((mo) => String(g.people.filter((n) => g.paid(n, mo)).length)), V ? [String(g.totalCount), money(g.received)] : [String(g.totalCount), money(g.received), money(g.expected - g.received)]));
+    const tiles = V ? [[t('received'), money(g.received)], [t('f_payers'), String(g.people.length)], [t('vol_months'), String(g.totalCount)]]
+      : [[t('expected'), money(g.expected)], [t('received'), money(g.received)], [t('outstanding'), money(g.expected - g.received)], [t('rate_pct'), (g.expected ? Math.round(g.received / g.expected * 100) : 0) + '%']];
+    paper.append(...[head(t('r_fees'), monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]) + (V ? '' : ' · ' + t('monthly_fee') + ' ' + money(rate))),
+      h('div', { class: 'tiles' }, tiles.map(([x, y]) => h('div', null, h('small', null, x), h('b', null, y)))),
+      h('h3', null, t('fees')), table([t('name')].concat(g.months.map((mo) => monShort(mo)), V ? [t('paid_months'), t('received')] : [t('paid_months'), t('received'), t('outstanding')]), rows, { right: V ? [g.months.length + 2] : [g.months.length + 2, g.months.length + 3], totalLast: true }),
       h('p', { style: 'font-size:11px;color:var(--muted)' }, t('fees_note')), foot].flat(Infinity));
   }
   if (kind === 'timeline') {
@@ -1384,7 +1390,7 @@ function feeGrid(scope) {
 function viewFees() {
   F.feeScope = F.feeScope || 'payers';
   const g = feeGrid(F.feeScope), pct = g.expected ? Math.round((g.received / g.expected) * 100) : 0;
-  const short = (mo) => MONTHS[lang][Number(mo.slice(5)) - 1].slice(0, lang === 'en' ? 3 : 4);
+  const short = monShort;
   const head = h('tr', null, h('th', { class: 'fname' }, t('name')), g.months.map((mo) => h('th', null, short(mo), h('small', null, mo.slice(2, 4)))), h('th', null, '∑'));
   const rows = g.people.map((n) => h('tr', null,
     h('td', { class: 'fname', onclick: () => payForm(n) }, n),
@@ -1393,9 +1399,12 @@ function viewFees() {
   const foot = h('tr', { class: 'ftot' }, h('td', { class: 'fname' }, t('total')), g.months.map((mo) => h('td', null, g.people.filter((n) => g.paid(n, mo)).length)), h('td', { class: 'fsum' }, g.totalCount));
   return h('div', null,
     h('div', { class: 'pagehead' }, h('h1', null, t('fees')), h('button', { class: 'pill-btn', onclick: () => payForm('') }, I('plus'), t('record_payment'))),
-    h('div', { class: 'money-hero' }, h('small', null, t('received') + ' · ' + t('monthly_fee') + ' ' + money(g.rate)), h('div', { class: 'big' }, money(g.received)),
-      h('div', { class: 'split' }, h('div', null, h('span', null, t('expected')), h('b', null, money(g.expected))), h('div', null, h('span', null, t('outstanding')), h('b', null, money(g.expected - g.received)))),
-      h('div', { class: 'pbar' }, h('i', { style: 'width:' + pct + '%' })), h('small', null, t('rate_pct') + ': ' + pct + '%')),
+    VOLUNTARY
+      ? h('div', { class: 'money-hero' }, h('small', null, t('received') + ' · ' + t('fees')), h('div', { class: 'big' }, money(g.received)),
+          h('div', { class: 'split' }, h('div', null, h('span', null, t('f_payers')), h('b', null, String(feeGrid('payers').people.length))), h('div', null, h('span', null, t('vol_months')), h('b', null, String(g.totalCount)))))
+      : h('div', { class: 'money-hero' }, h('small', null, t('received') + ' · ' + t('monthly_fee') + ' ' + money(g.rate)), h('div', { class: 'big' }, money(g.received)),
+          h('div', { class: 'split' }, h('div', null, h('span', null, t('expected')), h('b', null, money(g.expected))), h('div', null, h('span', null, t('outstanding')), h('b', null, money(g.expected - g.received)))),
+          h('div', { class: 'pbar' }, h('i', { style: 'width:' + pct + '%' })), h('small', null, t('rate_pct') + ': ' + pct + '%')),
     chips('feeScope', [['payers', t('f_payers'), feeGrid('payers').people.length], ['all', t('f_all'), feeGrid('all').people.length]]),
     g.people.length ? h('div', { class: 'ftable-wrap' }, h('table', { class: 'ftable' }, h('thead', null, head), h('tbody', null, rows, foot))) : emptyBox(),
     h('div', { class: 'meta', style: 'margin:10px 4px;font-size:12px;color:var(--muted)' }, I('info'), t('fees_note')));
