@@ -460,7 +460,8 @@ const findItem = (type, id) => (D[type] || []).find((x) => x.id === id);
 function chips(key, list) {
   return h('div', { class: 'chips' }, list.map(([v, label, n]) => h('button', { class: 'chip' + (F[key] === v ? ' on' : ''), onclick: () => { F[key] = v; render(); } }, label, n != null ? h('i', null, n) : null)));
 }
-function pageHead(title, sheet, preset) { return h('div', { class: 'pagehead' }, h('h1', null, title), sheet ? h('button', { class: 'pill-btn', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null); }
+function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pagehead' }, h('h1', null, title), h('div', { class: 'ph-actions' }, extra || null, sheet ? h('button', { class: 'pill-btn', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null)); }
+const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
 function viewTasks() {
   const all = D.Tasks, f = F.tasks || 'open';
@@ -530,7 +531,8 @@ function barChart() {
 function viewFinance() {
   const tot = totals(), list = D.Finance.slice().sort(desc('date')), groups = {};
   list.forEach((f) => { const k = (f.date || '').slice(0, 7); (groups[k] = groups[k] || []).push(f); });
-  return h('div', null, pageHead(t('finance'), 'Finance', { date: today(), type: 'income', category: 'contributions' }),
+  const fr = D.Finance.map((f) => f.date).filter(Boolean).sort();
+  return h('div', null, pageHead(t('finance'), 'Finance', { date: today(), type: 'income', category: 'contributions' }, D.Finance.length ? reportBtn('finance', { from: fr[0], to: today() }) : null),
     !D.Finance.length ? h('div', { class: 'quiet-empty' }, I('wallet'), h('b', null, t('fin_empty_t')), h('p', null, t('fin_empty_d')), h('button', { class: 'btn primary', onclick: () => openForm('Finance', { date: today(), type: 'income', category: 'contributions' }) }, I('plus'), ' ' + t('fin_empty_btn'))) :
     h('div', { class: 'money-hero' }, h('small', null, t('current_balance')), h('div', { class: 'big' }, money(balance())),
       h('div', { class: 'split' }, h('div', null, h('span', null, t('income')), h('b', null, money(tot.inc))), h('div', null, h('span', null, t('expense')), h('b', null, money(tot.exp))))),
@@ -850,6 +852,7 @@ function table(headers, rows, opts2) {
 }
 function openReport(kind, p) {
   const paper = h('div', { class: 'paper' });
+  let xl = null; // v1.6.3: data for the Excel export of this report
   const head = (title, period) => [h('div', { class: 'rh' }, h('img', { src: 'icons/logo.png', alt: '' }), h('div', null, h('b', null, lang === 'en' ? 'Heta Dakma Foundation' : 'හෙට දැක්ම පදනම'), h('span', null, lang === 'en' ? 'හෙට දැක්ම පදනම' : 'Heta Dakma Foundation'))),
     h('h2', null, title), period ? h('div', { class: 'period' }, period) : null];
   const sig = (a, b) => h('div', { class: 'sig' }, h('div', null, t('prepared_by') + ': ' + (a || '')), h('div', null, t('approved_by') + ': ' + (b || '')));
@@ -872,6 +875,11 @@ function openReport(kind, p) {
     const before = totals(D.Finance.filter((f) => f.date < p.from)), open = (D.settings.openingBalance || 0) + before.inc - before.exp;
     const fin = D.Finance.filter((f) => inR(f.date)).sort((a, b) => a.date.localeCompare(b.date)), tt = totals(fin), close = open + tt.inc - tt.exp;
     const cats = {}; fin.forEach((f) => { const k = f.type + '|' + f.category; cats[k] = (cats[k] || 0) + Number(f.amount || 0); });
+    xl = { title: t('r_finance'), period: prettyDate(p.from) + ' – ' + prettyDate(p.to), file: 'HetaDakma_Mulya_Warthawa_' + today(),
+      head: [t('date'), t('description'), t('category'), t('member'), t('receipt'), t('income') + ' (Rs.)', t('expense') + ' (Rs.)'],
+      pre: [[t('opening'), open], [t('income'), tt.inc], [t('expense'), tt.exp], [t('current_balance'), close]],
+      rows: fin.map((f) => [f.date, f.description || L('finCat', f.category), L('finCat', f.category), f.member || '', f.receipt || '', f.type === 'expense' ? '' : Number(f.amount || 0), f.type === 'expense' ? Number(f.amount || 0) : '']),
+      total: [t('total'), '', '', '', '', tt.inc, tt.exp], widths: [12, 46, 20, 30, 28, 14, 14] };
     paper.append(...head(t('r_finance'), prettyDate(p.from) + ' – ' + prettyDate(p.to)),
       h('div', { class: 'tiles' }, [[t('opening'), money(open)], [t('income'), money(tt.inc)], [t('expense'), money(tt.exp)], [t('current_balance'), money(close)]].map(([a, b]) => h('div', null, h('small', null, a), h('b', null, b)))),
       h('h3', null, t('summary')), table([t('type'), t('category'), t('amount')], Object.keys(cats).sort().map((k) => { const [ty, c] = k.split('|'); return [L('finType', ty), L('finCat', c), money(cats[k])]; }), { right: [2] }),
@@ -899,7 +907,13 @@ function openReport(kind, p) {
     rows.push([t('total')].concat(g.months.map((mo) => String(g.people.filter((n) => g.paid(n, mo)).length)), V ? [String(g.totalCount), money(g.received)] : [String(g.totalCount), money(g.received), money(g.expected - g.received)]));
     const tiles = V ? [[t('received'), money(g.received)], [t('f_payers'), String(g.people.length)], [t('vol_months'), String(g.totalCount)]]
       : [[t('expected'), money(g.expected)], [t('received'), money(g.received)], [t('outstanding'), money(g.expected - g.received)], [t('rate_pct'), (g.expected ? Math.round(g.received / g.expected * 100) : 0) + '%']];
-    paper.append(...[head(t('r_fees'), monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]) + (V ? '' : ' · ' + t('monthly_fee') + ' ' + money(rate))),
+    const period = monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]);
+    xl = { title: t('r_fees'), period, file: (V ? 'HetaDakma_Swechcha_Dayakathwa_' : 'HetaDakma_Samajika_Gasthu_') + today(), note: t('fees_note'),
+      head: [t('name')].concat(g.months.map(monShort), V ? [t('paid_months'), t('received') + ' (Rs.)'] : [t('paid_months'), t('received') + ' (Rs.)', t('outstanding') + ' (Rs.)']),
+      rows: g.people.map((n) => [n].concat(g.months.map((mo) => g.paid(n, mo) ? '✓' : ''), V ? [g.count(n), g.count(n) * rate] : [g.count(n), g.count(n) * rate, (g.months.length - g.count(n)) * rate])),
+      total: [t('total')].concat(g.months.map((mo) => g.people.filter((n) => g.paid(n, mo)).length), V ? [g.totalCount, g.received] : [g.totalCount, g.received, g.expected - g.received]),
+      widths: [34].concat(g.months.map(() => 7), [14, 16, 16]) };
+    paper.append(...[head(t('r_fees'), period + (V ? '' : ' · ' + t('monthly_fee') + ' ' + money(rate))),
       h('div', { class: 'tiles' }, tiles.map(([x, y]) => h('div', null, h('small', null, x), h('b', null, y)))),
       h('h3', null, t('fees')), table([t('name')].concat(g.months.map((mo) => monShort(mo)), V ? [t('paid_months'), t('received')] : [t('paid_months'), t('received'), t('outstanding')]), rows, { right: V ? [g.months.length + 2] : [g.months.length + 2, g.months.length + 3], totalLast: true }),
       h('p', { style: 'font-size:11px;color:var(--muted)' }, t('fees_note')), foot].flat(Infinity));
@@ -913,10 +927,36 @@ function openReport(kind, p) {
       foot].flat(Infinity));
   }
   const wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')),
+    xl ? h('button', { class: 'btn ghost', style: 'flex:none;padding:9px 16px;margin-right:8px', onclick: () => exportXlsx(xl) }, I('download'), ' Excel') : null,
     h('button', { class: 'btn gold', style: 'flex:none;padding:9px 16px', onclick: () => { try { window.print(); } catch (e) {} if (CFG.demo) toast(lang === 'en' ? 'PDF/Print works in the installed app (blocked in this preview)' : 'PDF/Print ස්ථාපිත app එකේ වැඩ කරයි (මෙම preview එකේ අවහිරයි)', 4000); } }, I('print'), ' ' + t('print_pdf'))), paper);
   document.body.append(wrap);
 }
 
+
+/* v1.6.3 – Excel export. The spreadsheet library is loaded only when someone presses "Excel". */
+let XLSX_P = null;
+function loadXlsx() {
+  if (self.XLSX) return Promise.resolve(self.XLSX);
+  if (!XLSX_P) XLSX_P = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(self.XLSX); s.onerror = () => { XLSX_P = null; no(new Error('xlsx_load')); }; document.head.append(s); });
+  return XLSX_P;
+}
+async function exportXlsx(x) {
+  toast(t('xl_making'), 2500);
+  try {
+    const X = await loadXlsx();
+    const aoa = [[lang === 'en' ? 'Heta Dakma Foundation' : 'හෙට දැක්ම පදනම'], [x.title], [x.period], []];
+    (x.pre || []).forEach((r) => aoa.push(r));
+    if (x.pre) aoa.push([]);
+    const headRow = aoa.length; aoa.push(x.head); x.rows.forEach((r) => aoa.push(r)); if (x.total) aoa.push(x.total);
+    aoa.push([]); if (x.note) aoa.push([x.note]);
+    aoa.push([t('xl_private') + ' · ' + t('report_generated') + ': ' + prettyDate(today()) + ' · ' + me()]);
+    const ws = X.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = (x.widths || []).map((w) => ({ wch: w }));
+    ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: headRow, c: 0 }, e: { r: headRow + x.rows.length, c: x.head.length - 1 } }) };
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Report');
+    X.writeFile(wb, x.file + '.xlsx');
+  } catch (e) { toast(t('xl_failed'), 4000); }
+}
 
 /* ------------------------------------------------------------------ timeline */
 function timelineEvents() {
@@ -1398,7 +1438,7 @@ function viewFees() {
     h('td', { class: 'fsum' }, g.count(n) + '/' + g.months.length)));
   const foot = h('tr', { class: 'ftot' }, h('td', { class: 'fname' }, t('total')), g.months.map((mo) => h('td', null, g.people.filter((n) => g.paid(n, mo)).length)), h('td', { class: 'fsum' }, g.totalCount));
   return h('div', null,
-    h('div', { class: 'pagehead' }, h('h1', null, t('fees')), h('button', { class: 'pill-btn', onclick: () => payForm('') }, I('plus'), t('record_payment'))),
+    h('div', { class: 'pagehead' }, h('h1', null, t('fees')), h('div', { class: 'ph-actions' }, g.people.length ? reportBtn('fees') : null, h('button', { class: 'pill-btn', onclick: () => payForm('') }, I('plus'), t('record_payment')))),
     VOLUNTARY
       ? h('div', { class: 'money-hero' }, h('small', null, t('received') + ' · ' + t('fees')), h('div', { class: 'big' }, money(g.received)),
           h('div', { class: 'split' }, h('div', null, h('span', null, t('f_payers')), h('b', null, String(feeGrid('payers').people.length))), h('div', null, h('span', null, t('vol_months')), h('b', null, String(g.totalCount)))))

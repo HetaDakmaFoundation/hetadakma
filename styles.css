@@ -647,3 +647,9 @@ h2.sec { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: 0
 .fv-body .actions a { text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .paste-note svg { width: 14px; height: 14px; vertical-align: -2px; color: var(--muted); }
 .file img[src^="data:image/gif"] { background: var(--soft); }
+
+/* v1.6.3 · report button beside the main action */
+.ph-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pill-btn.ghostish { border-color: var(--line); color: var(--muted); }
+.pill-btn.ghostish:hover { color: var(--brand); border-color: #C7D0E0; }
+@media (max-width: 520px) { .pagehead { flex-wrap: wrap; } .ph-actions { width: 100%; justify-content: flex-start; } }
