@@ -104,6 +104,7 @@ async function load(silent) {
   if (busy) return; busy = true; setSpin(true);
   try {
     D = await api('getAll');
+    applyRecent();
     ls.set(KEY.data, JSON.stringify(D));
     lastLoad = Date.now();
     if (D.me && D.me.lang && !ls.get(KEY.lang)) { lang = D.me.lang; }
@@ -116,15 +117,28 @@ async function load(silent) {
 function setSpin(on) { const b = document.getElementById('refreshBtn'); if (b) b.classList.toggle('spin', on); }
 function upsert(sheet, obj) { const list = D[sheet]; const i = list.findIndex((x) => x.id === obj.id); if (i >= 0) list[i] = obj; else list.push(obj); cache(); }
 function cache() { try { ls.set(KEY.data, JSON.stringify(D)); } catch (e) {} }
+/* v1.6.4: a refresh that started before a save must not bring back the old version of what was just saved */
+const RECENT = {};
+function applyRecent() {
+  const cut = Date.now() - 180000;
+  Object.keys(RECENT).forEach((k) => {
+    const v = RECENT[k];
+    if (v.at < cut) { delete RECENT[k]; return; }
+    const L = D[v.sheet] || (D[v.sheet] = []);
+    if (v.del) { D[v.sheet] = L.filter((x) => x.id !== v.id); return; }
+    const i = L.findIndex((x) => x.id === v.obj.id); if (i >= 0) L[i] = v.obj; else L.push(v.obj);
+  });
+  cache();
+}
 async function save(sheet, item, msg) {
-  try { const r = await api('save', { sheet, item }); upsert(sheet, r); closeSheet(); render(); toast(msg || t('saved')); return r; }
-  catch (e) { toast(errMsg(e)); return null; }
+  try { const r = await api('save', { sheet, item }); RECENT[sheet + '|' + r.id] = { sheet, obj: r, at: Date.now() }; upsert(sheet, r); closeSheet(); render(); toast(msg || t('saved')); return r; }
+  catch (e) { toast(errMsg(e)); render(); return null; }
 }
 let armed = null;
 async function remove(sheet, id) {
   if (armed !== id) { armed = id; toast(t('confirm_delete')); setTimeout(() => { if (armed === id) armed = null; }, 3500); return; }
   armed = null;
-  try { await api('remove', { sheet, id }); D[sheet] = D[sheet].filter((x) => x.id !== id); cache(); closeSheet(); if (route().b === id) history.back(); else render(); toast(t('deleted')); }
+  try { await api('remove', { sheet, id }); RECENT[sheet + '|' + id] = { sheet, id, del: true, at: Date.now() }; D[sheet] = D[sheet].filter((x) => x.id !== id); cache(); closeSheet(); if (route().b === id) history.back(); else render(); toast(t('deleted')); }
   catch (e) { toast(errMsg(e)); }
 }
 
@@ -311,7 +325,7 @@ function emptyBox(msg) { return h('div', { class: 'empty' }, I('inbox'), msg || 
 function taskCard(x) {
   const late = isLate(x), done = x.status === 'done';
   const chk = h('div', { class: 'check' + (done ? ' on' : ''), role: 'checkbox', 'aria-checked': String(done), title: t('mark_done'),
-    onclick: (e) => { e.stopPropagation(); chk.classList.toggle('on'); save('Tasks', Object.assign({}, x, { status: done ? 'todo' : 'done' }), done ? t('reopen') : t('saved')); } });
+    onclick: (e) => { e.stopPropagation(); if (chk.classList.contains('busy')) return; chk.classList.add('busy'); chk.classList.toggle('on'); save('Tasks', Object.assign({}, x, { status: done ? 'todo' : 'done' }), done ? t('reopen') : t('saved')); } });
   const nc = commentsOf(x.id).length, nf = filesOf(x.id).length;
   return h('div', { class: 'card' + (done ? ' done' : ''), onclick: () => go('#/Tasks/' + x.id) }, late ? h('div', { class: 'stripe' }) : null,
     h('div', { class: 'row' }, chk, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title),

@@ -653,3 +653,6 @@ h2.sec { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: 0
 .pill-btn.ghostish { border-color: var(--line); color: var(--muted); }
 .pill-btn.ghostish:hover { color: var(--brand); border-color: #C7D0E0; }
 @media (max-width: 520px) { .pagehead { flex-wrap: wrap; } .ph-actions { width: 100%; justify-content: flex-start; } }
+
+/* v1.6.4 · task tick while saving */
+.check.busy { opacity: .55; pointer-events: none; }
