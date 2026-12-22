@@ -180,7 +180,7 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); window.scr
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+const TITLES = { Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
@@ -189,8 +189,9 @@ function NAV() {
   const openTopics = D.Topics.filter((x) => x.status === 'open' || x.status === 'discussing').length;
   return [
     { g: 'grp_work', items: [(D.Signups || []).length || today() <= '2027-01-31' ? ['Signups', 'flag', 'signups', (D.Signups || []).filter((x) => x.status !== 'cancelled').length || null, 'signups_d'] : null, ['Voice', 'mic', 'voice_notes', null, 'voice_d'], ['Tasks', 'tasks', 'tasks', myTasks().length, 'my_open_tasks'], ['Topics', 'topics', 'topics_decisions', openTopics, 'open_topics'], ['Polls', 'poll', 'polls', pollsToVote().length, 'polls_to_vote']].filter(Boolean) },
+    { g: 'grp_members', items: [['Requests', 'inbox', 'requests', (D.Applications || []).filter((a) => a.status === 'new').length || null, 'requests_d'], ['Members', 'users', 'members', D.Members.length, 'total_members']] },
     { g: 'grp_meet', items: [['Meetings', 'meet', 'meetings', upcoming, 'upcoming'], ['Minutes', 'book', 'minutes_lib', minutesList().length, 'minutes_lib_d']] },
-    { g: 'grp_society', items: [['Constitution', 'shield', 'constitution', null, 'constitution_d'], ['Members', 'users', 'members', D.Members.length, 'total_members'], D.canPrivate ? ['Register', 'lock', 'register', null, 'register_d'] : null, ['Fees', 'wallet', 'fees', null, 'fees_d'], ['Finance', 'money', 'finance', null, 'balance']].filter(Boolean) },
+    { g: 'grp_society', items: [['Constitution', 'shield', 'constitution', null, 'constitution_d'], D.canPrivate ? ['Register', 'lock', 'register', null, 'register_d'] : null, ['Fees', 'wallet', 'fees', null, 'fees_d'], ['Finance', 'money', 'finance', null, 'balance']].filter(Boolean) },
     { g: 'grp_history', items: [['Story', 'book', 'story', null, 'story_d'], ['Projects', 'flag', 'projects', (D.Projects || []).filter((p) => p.status === 'active' || p.status === 'planned').length, 'projects_d'], ['Registration', 'shield', 'registration', null, 'registration_d'],
       ['Officers', 'users', 'officers', null, 'officers_d'], ['Contacts', 'phone', 'contacts', (D.Contacts || []).length, 'contacts_d'], ['Ideas', 'bulb', 'ideas', (D.Ideas || []).length, 'ideas_d'], ['Timeline', 'timeline', 'timeline', null, 'timeline_d']] },
     { g: 'grp_insights', items: [['Reports', 'report', 'reports', null, 'r_monthly_d']] },
@@ -234,6 +235,7 @@ function render() {
     else if (r.a === 'Reports') view = viewReports();
     else if (r.a === 'Settings') view = viewSettings();
     else if (r.a === 'Devices') view = viewDevices();
+    else if (r.a === 'Requests') view = viewRequests();
     else if (r.a === 'Signups') view = viewSignups();
     else if (r.a === 'Timeline') view = viewTimeline();
     else if (r.a === 'search') view = viewSearch();
@@ -907,7 +909,9 @@ function openForm(type, item) {
     if (miss.length) { toast(t('required')); return; }
     const btn = form.querySelector('.btn.primary'); btn.disabled = true; btn.textContent = t('loading');
     const fromIdea = out._fromIdea; delete out._fromIdea;
+    const fromApp = out._fromApp; delete out._fromApp;
     const r = await save(type, out);
+    if (r && fromApp) { try { upsert('Applications', await api('appSet', { id: fromApp, status: 'added' })); render(); } catch (e) {} }
     if (r && fromIdea) { const idea = H().Ideas.find((i) => i.id === fromIdea); if (idea) await save('Ideas', Object.assign({}, idea, { status: 'used' }), t('idea_promoted')); }
     if (!r) { btn.disabled = false; btn.textContent = t('save'); }
     else if (!isEdit && DETAIL[type] && type !== 'Finance' && type !== 'Members') go('#/' + type + '/' + r.id);
@@ -1632,6 +1636,49 @@ function viewDevices() {
       const u = (D.users || []).find((x) => x.name === n);
       return h('section', { class: 'dv-user' }, h('h2', { class: 'sec' }, n, h('span', { class: 'meta' }, u ? L('role', u.role) : '')),
         list.length ? list.map(row) : h('div', { class: 'meta dv-none' }, t('dv_none'))); }));
+}
+
+/* ------------------------------------------------------------------ v1.8 from members: applications, skills, member page link */
+const APP_ST = { new: ['amber', 'ap_new'], approved: ['green', 'ap_approved'], added: ['green', 'ap_added'], rejected: ['gray', 'ap_rejected'] };
+function membersPageUrl() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'members.html'; }
+function joinUrl() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'join.html'; }
+async function appSet(a, status) {
+  try { upsert('Applications', await api('appSet', { id: a.id, status })); closeSheet(); render(); toast(t('saved')); } catch (e) { toast(errMsg(e)); }
+}
+function appSheet(a) {
+  const tel = String(a.phone || '').replace(/[^0-9+]/g, ''), wa = String(a.whatsapp || a.phone || '').replace(/[^0-9+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
+  const st = APP_ST[a.status] || APP_ST.new;
+  openSheet([h('h3', null, a.name), h('div', { class: 'meta', style: 'margin:-6px 0 10px' }, h('span', { class: 'badge ' + st[0] }, t(st[1])), ' · ' + ago(a.at)),
+    kv([[t('name_en'), a.nameEn], [t('phone'), a.phone], [t('whatsapp'), a.whatsapp], [t('email'), a.email], [t('ap_area'), a.area], [t('ap_interests'), (a.interests || []).join(', ')], [t('ap_skills'), (a.skills || []).join(', ')], [t('ap_how'), a.howHeard], [t('ap_reviewed'), a.reviewedBy]]),
+    para(t('notes'), a.note),
+    tel ? h('div', { class: 'two', style: 'margin:10px 0' }, h('a', { class: 'btn ghost', href: 'tel:' + tel, style: 'text-align:center' }, t('call')), h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp')) : null,
+    h('div', { class: 'meta', style: 'font-size:12.5px;line-height:1.6;margin:6px 0 10px' }, t('ap_rule')),
+    a.status !== 'added' ? h('button', { class: 'btn primary', style: 'width:100%;margin-bottom:8px', onclick: () => { closeSheet(); setTimeout(() => openForm('Members', { name: a.name, nameEn: a.nameEn, phone: a.phone, whatsapp: a.whatsapp, email: a.email, role: 'member', status: 'active', joinedDate: today(), notes: t('ap_from') + ' ' + String(a.at || '').slice(0, 10) + (a.area ? ' · ' + a.area : ''), _fromApp: a.id }), 60); } }, I('plus'), ' ' + t('ap_add')) : null,
+    h('div', { class: 'two' },
+      a.status !== 'approved' && a.status !== 'added' ? h('button', { class: 'btn ghost', onclick: () => appSet(a, 'approved') }, t('ap_mark_ok')) : h('button', { class: 'btn ghost', onclick: () => appSet(a, 'new') }, t('ap_mark_new')),
+      a.status !== 'rejected' ? h('button', { class: 'btn ghost', style: 'color:var(--red)', onclick: () => { if (confirm(t('ap_reject_q', a.name))) appSet(a, 'rejected'); } }, t('ap_reject')) : h('button', { class: 'btn ghost', onclick: () => appSet(a, 'new') }, t('ap_mark_new'))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')))].filter(Boolean));
+}
+function viewRequests() {
+  const seg = F.reqSeg || 'apps', apps = (D.Applications || []).slice().sort((a, b) => (a.status === 'new' ? 0 : 1) - (b.status === 'new' ? 0 : 1) || String(b.at).localeCompare(String(a.at)));
+  const skills = D.Skills || [], bySkill = {};
+  skills.forEach((k) => (k.skills || []).forEach((s) => { (bySkill[s] = bySkill[s] || []).push(k); }));
+  const share = (url, label, msg) => h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' },
+    h('a', { class: 'pill-btn', href: 'https://wa.me/?text=' + encodeURIComponent(msg + '\n' + url), target: '_blank', rel: 'noopener' }, I('send'), ' ' + label),
+    h('button', { class: 'pill-btn ghostish', onclick: async () => { if (await copyText(url)) toast(t('j_copied'), 3000); } }, I('copy'), ' ' + t('su_copy')),
+    h('a', { class: 'pill-btn ghostish', href: url, target: '_blank', rel: 'noopener' }, I('globe'), ' ' + t('su_open')));
+  const tabs = h('div', { class: 'seg', style: 'margin-bottom:12px' }, [['apps', t('rq_apps') + (apps.filter((a) => a.status === 'new').length ? ' · ' + apps.filter((a) => a.status === 'new').length : '')], ['skills', t('rq_skills') + ' · ' + skills.length], ['links', t('rq_links')]].map(([k, l]) => h('button', { class: seg === k ? 'on' : '', onclick: () => { F.reqSeg = k; render(); } }, l)));
+  let body;
+  if (seg === 'skills') body = skills.length ? [h('div', { class: 'meta', style: 'margin-bottom:8px' }, t('rq_skills_d')), Object.keys(bySkill).sort((a, b) => bySkill[b].length - bySkill[a].length).map((s) => h('div', { class: 'block', style: 'margin-bottom:8px' }, h('h4', null, s, ' ', h('span', { class: 'meta' }, bySkill[s].length)), h('div', { class: 'meta', style: 'color:var(--ink);line-height:1.8' }, bySkill[s].map((k) => k.name + ((k.availability || []).length ? ' (' + k.availability.join(', ') + ')' : '')).join(' · ')))) ,
+    skills.some((k) => k.note) ? h('div', { class: 'block' }, h('h4', null, t('notes')), skills.filter((k) => k.note).map((k) => h('div', { class: 'meta', style: 'color:var(--ink);margin:4px 0' }, h('b', null, k.name + ': '), k.note))) : null] : h('div', { class: 'quiet-empty' }, I('users'), h('b', null, t('rq_skills_empty')), h('p', null, t('rq_skills_empty_d')));
+  else if (seg === 'links') body = [
+    h('div', { class: 'block', style: 'margin-bottom:10px' }, h('h4', null, t('rq_mpage')), h('div', { class: 'meta', style: 'line-height:1.7' }, t('rq_mpage_d')), share(membersPageUrl(), t('su_share_wa'), t('rq_mpage_msg'))),
+    h('div', { class: 'block' }, h('h4', null, t('rq_join')), h('div', { class: 'meta', style: 'line-height:1.7' }, t('rq_join_d')), share(joinUrl(), t('rq_share'), t('rq_join_msg')))];
+  else body = apps.length ? h('div', { class: 'su-list' }, apps.map((a) => { const st = APP_ST[a.status] || APP_ST.new;
+    return h('div', { class: 'su-row', style: 'cursor:pointer' + (a.status === 'rejected' ? ';opacity:.55' : ''), onclick: () => appSheet(a) }, h('span', { class: 'avatar', style: 'width:36px;height:36px;font-size:13px' }, initials(a.nameEn || a.name)),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, a.name), h('div', { class: 'meta' }, h('span', { class: 'badge ' + st[0] }, t(st[1])), ' ', [a.area, (a.interests || []).slice(0, 2).join(', '), ago(a.at)].filter(Boolean).join(' · '))), I('chev')); }))
+    : h('div', { class: 'quiet-empty' }, I('inbox'), h('b', null, t('rq_apps_empty')), h('p', null, t('rq_apps_empty_d')));
+  return h('div', null, pageHead(t('requests')), tabs, body);
 }
 
 /* ------------------------------------------------------------------ v1.7 event sign-ups (beach clean) */

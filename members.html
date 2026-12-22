@@ -139,6 +139,27 @@
   summary small { color: var(--muted); font-weight: 400; font-size: 13.5px; display: block; }
   .mins { white-space: pre-wrap; padding: 0 0 16px; font-size: 15px; }
 
+  /* mine */
+  .tbl { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 15px; }
+  .tbl td { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .tbl td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl tr.tot td { font-weight: 700; border-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 40em; }
+  .chips label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--rule); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 15px; user-select: none; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips label.on { border-color: var(--indigo-2); background: #E9EDF7; color: var(--indigo); font-weight: 600; }
+  .frm { display: grid; gap: 12px; max-width: 40em; margin-top: 10px; }
+  .frm input[type=text], .frm textarea, .frm select { width: 100%; font: inherit; padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: 10px; background: #fff; }
+  .frm textarea { min-height: 90px; resize: vertical; }
+  .frm .lbl { font-weight: 600; font-size: 15px; }
+  .btn1 { font: 600 16px var(--sans); background: var(--indigo); color: #fff; border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer; justify-self: start; }
+  .btn1:disabled { opacity: .6; }
+  .okmsg { color: var(--green); font-weight: 600; min-height: 1.4em; }
+  .okmsg.bad { color: var(--red); }
+  .ideas-mine { list-style: none; padding: 0; margin: 8px 0 0; max-width: 40em; }
+  .ideas-mine li { padding: 8px 0; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; }
+  .gate .join { display: block; text-align: center; margin-top: 16px; color: #fff; font-weight: 600; }
+
   footer { background: var(--mist); border-top: 1px solid var(--rule); }
   .f-in { max-width: 880px; margin: 0 auto; padding: 22px 22px 34px; font-size: 14px; color: var(--muted); }
   .f-in strong { color: var(--ink); }
@@ -172,7 +193,7 @@
   var POS_ORDER = ['chair', 'vicechair', 'secretary', 'deputysecretary', 'treasurer', 'deputytreasurer', 'coordinator', 'committee', 'legal', 'patron'];
   var KIND = { start: 'ආරම්භය', meeting: 'රැස්වීම', decision: 'තීරණය', registration: 'ලියාපදිංචිය', project: 'ව්‍යාපෘතිය', school: 'පාසල', upcoming: 'ඉදිරියට' };
   var PSTAT = { planned: 'සැලසුම් කළ', active: 'ක්‍රියාත්මකයි', done: 'අවසන්', postponed: 'කල් දැමූ' };
-  var TABS = [['home', 'මුල් පිටුව'], ['story', 'අපේ කතාව'], ['journey', 'අපේ ගමන'], ['projects', 'ව්‍යාපෘති'], ['constitution', 'ව්‍යවස්ථාව'], ['officers', 'නිලධාරීන්'], ['fund', 'අරමුදල සහ වාර්තා']];
+  var TABS = [['home', 'මුල් පිටුව'], ['story', 'අපේ කතාව'], ['journey', 'අපේ ගමන'], ['projects', 'ව්‍යාපෘති'], ['constitution', 'ව්‍යවස්ථාව'], ['officers', 'නිලධාරීන්'], ['fund', 'අරමුදල සහ වාර්තා'], ['mine', 'ඔබගේ කොටස']];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function rs(n) { return 'රු. ' + Number(n || 0).toLocaleString('en-US'); }
@@ -191,6 +212,7 @@
       '<h1>සාමාජික පිටුව</h1><p>හෙට දැක්ම පදනමේ සාමාජිකයින්ට පමණයි. සමිතියේ සාමාජික ලැයිස්තුවේ ඇති ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න.</p>' +
       '<form id="gf"><label for="ph">දුරකථන අංකය</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" maxlength="16">' +
       '<button class="go" id="go" type="submit">විවෘත කරන්න</button><div class="err" id="ge" role="alert">' + esc(msg || '') + '</div></form>' +
+      '<a class="join" href="join.html">තවම සාමාජිකයෙක් නොවේද? සාමාජිකත්වයට අයදුම් කරන්න</a>' +
       '<small>ඔබගේ අංකය වැඩ නොකරන්නේ නම් සමිතියේ නිල අංකයට (077 151 8780) කතා කරන්න. මේ පිටුවේ ඇති දේ සමිතියේ සාමාජිකයින්ට පමණයි; කරුණාකර link එක හෝ screenshots වෙනත් අයට යොමු නොකරන්න.</small></div></div>';
     var f = document.getElementById('gf'), ph = document.getElementById('ph'), go = document.getElementById('go'), ge = document.getElementById('ge');
     setTimeout(function () { ph.focus(); }, 80);
@@ -231,8 +253,9 @@
     if (!TABS.some(function (x) { return x[0] === t; })) t = 'home';
     [].forEach.call(document.querySelectorAll('#nav a'), function (a) { var on = a.getAttribute('data-t') === t; a.classList.toggle('on', on); if (on && a.scrollIntoView) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
     var main = document.getElementById('main');
-    main.innerHTML = ({ home: vHome, story: vStory, journey: vJourney, projects: vProjects, constitution: vLaw, officers: vOfficers, fund: vFund })[t]();
+    main.innerHTML = ({ home: vHome, story: vStory, journey: vJourney, projects: vProjects, constitution: vLaw, officers: vOfficers, fund: vFund, mine: vMine })[t]();
     if (t === 'constitution') wireLaw();
+    if (t === 'mine') wireMine();
     if (DATA.updated) document.getElementById('upd').textContent = ' දත්ත යාවත්කාලීන වුණේ ' + pretty(DATA.updated) + '.';
     window.scrollTo(0, 0);
   }
@@ -253,6 +276,7 @@
       '<a href="#constitution"><b>ව්‍යවස්ථාව</b><span>2026.11.21 සංශෝධිත – වගන්ති සොයන්න</span></a>' +
       '<a href="#officers"><b>නිලධාරීන්</b><span>දැනට තනතුරු දරන අය</span></a>' +
       '<a href="#fund"><b>අරමුදල සහ වාර්තා</b><span>ශේෂය සහ අනුමත රැස්වීම් වාර්තා</span></a>' +
+      '<a href="#mine"><b>ඔබගේ කොටස</b><span>ඔබගේ දායකත්වය, හැකියාවන්, අදහසක් එවන්න</span></a>' +
       '</div>';
   }
   function paras(body) {
@@ -346,6 +370,49 @@
       (months.length ? '<h3>මාසික ස්වේච්ඡා දායකත්ව</h3><div class="bars">' + months.map(function (m) { return '<div class="bar"><span>' + esc(MS[Number(m.month.slice(5, 7)) - 1] + ' ' + m.month.slice(2, 4)) + '</span><i style="width:' + Math.max(4, Math.round(m.amount / max * 100)) + '%"></i><em>' + rs(m.amount) + '</em></div>'; }).join('') + '</div>' : '') +
       ((f.inKind || []).length ? '<h3>ද්‍රව්‍යමය පරිත්‍යාග</h3><ul class="prose">' + f.inKind.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       '<h3>අනුමත රැස්වීම් වාර්තා</h3>' + (mins.length ? '<p class="muted" style="font-size:14.5px">ඊළඟ සභා රැස්වීමේදී අනුමත කළ වාර්තා පමණක් මෙහි පෙන්වනවා.</p>' + mins.map(function (m) { return '<details><summary><span>' + esc(m.title) + '<small>' + esc(pretty(m.date)) + '</small></span></summary><div class="mins">' + esc(m.minutes) + '</div></details>'; }).join('') : '<p class="muted">තවම අනුමත වාර්තා නැහැ.</p>');
+  }
+
+  var SKILLS = ['ප්‍රථමාධාර', 'වෛද්‍ය / සෞඛ්‍ය', 'ඉගැන්වීම / උපදෙස් දීම', 'ලිපි ලිවීම / භාෂා', 'Photography / Video', 'Design / Poster', 'සමාජ මාධ්‍ය', 'IT / පරිගණක', 'ගිණුම් / මුදල්', 'නීතිය', 'ඉංජිනේරු / ඉදිකිරීම්', 'වැඩසටහන් සංවිධානය', 'අනුග්‍රාහකයින් සෙවීම', 'ක්‍රීඩා පුහුණුව', 'සංගීතය / කලාව', 'වාහනයක් තියෙනවා'];
+  var AVAIL = ['සති අන්ත', 'පොහොය දින', 'සතියේ දිනවල හවස', 'Online පමණයි'];
+  var ICAT = [['social', 'සමාජ සුබසාධන'], ['school', 'පාසල'], ['health', 'සෞඛ්‍ය / ලේ දන්දීම'], ['education', 'අධ්‍යාපනය'], ['environment', 'පරිසරය'], ['income', 'අරමුදල් එකතු කිරීම'], ['admin', 'සමිතියේ කටයුතු']];
+  var ISTAT = { new: 'ලැබුණා', shortlisted: 'සලකා බලනවා', used: 'ක්‍රියාත්මකයි', dropped: 'දැනට නොකරනවා' };
+  function chips(name, list, sel) { sel = sel || []; return '<div class="chips">' + list.map(function (x) { var on = sel.indexOf(x) >= 0; return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" name="' + name + '" value="' + esc(x) + '"' + (on ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') + '</div>'; }
+  function vMine() {
+    var mine = DATA.mine || [], tot = mine.reduce(function (a, x) { return a + x.amount; }, 0), sk = DATA.skills || {};
+    var rows = mine.filter(function (x) { return x.amount; }).map(function (x) { return '<tr><td>' + esc(x.forMonth ? mName(x.forMonth) + ' ' + x.forMonth.slice(0, 4) : pretty(x.date)) + '</td><td>' + rs(x.amount) + '</td></tr>'; }).join('');
+    var kind = mine.filter(function (x) { return !x.amount && x.description; }).map(function (x) { return '<li>' + esc(x.description) + '</li>'; }).join('');
+    return '<h2 class="pt">ඔබගේ කොටස</h2><p class="sub">මේ කොටසේ තියෙන දේ පේන්නේ ඔබට පමණයි.</p>' +
+      '<h3>ඔබගේ ස්වේච්ඡා දායකත්වය</h3>' + (rows ? '<table class="tbl">' + rows + '<tr class="tot"><td>එකතුව</td><td>' + rs(tot) + '</td></tr></table>' : '<p class="muted">ඔබගේ නමින් තවම දායකත්වයක් සටහන් වී නැහැ. වැරැද්දක් තියෙනවා නම් භාණ්ඩාගාරිකට කියන්න.</p>') +
+      (kind ? '<p class="lbl" style="margin-top:14px;font-weight:600">ද්‍රව්‍යමය පරිත්‍යාග – ස්තූතියි!</p><ul>' + kind + '</ul>' : '') +
+      '<h3>ඔබගේ හැකියාවන්</h3><p class="muted" style="max-width:38em">ව්‍යාපෘතියකට උදව් ඕන වුණාම නිලධාරීන්ට හරි කෙනාට කතා කරන්න පුළුවන් වෙන්න, ඔබට කරන්න පුළුවන් දේ තෝරන්න.</p>' +
+      '<form class="frm" id="skf">' + chips('sk', SKILLS, sk.skills) + '<span class="lbl">සහභාගී වෙන්න පුළුවන් වෙලාවල්</span>' + chips('av', AVAIL, sk.availability) +
+      '<textarea id="skn" maxlength="300" placeholder="වෙනත් දෙයක් (අවශ්‍ය නම්)">' + esc(sk.note || '') + '</textarea><button class="btn1" type="submit">සුරකින්න</button><div class="okmsg" id="skm"></div></form>' +
+      '<h3>අදහසක් හෝ යෝජනාවක් එවන්න</h3><p class="muted" style="max-width:38em">සමිතියට කරන්න පුළුවන් ව්‍යාපෘතියක්, වැඩ කරන විදිය හොඳ කරන්න අදහසක්, නැත්නම් ප්‍රශ්නයක්. කෙලින්ම නිලධාරීන්ගේ app එකට යනවා.</p>' +
+      '<form class="frm" id="idf"><input type="text" id="idt" maxlength="120" placeholder="කෙටියෙන් – මොකක්ද අදහස?"><select id="idc">' + ICAT.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '</select>' +
+      '<textarea id="idd" maxlength="1500" placeholder="විස්තර (ඇයි, කොහොමද, කාටද උදව් වෙන්නේ)"></textarea><button class="btn1" type="submit">යවන්න</button><div class="okmsg" id="idm"></div></form>' +
+      ((DATA.myIdeas || []).length ? '<p style="font-weight:600;margin:18px 0 0">ඔබ එවපු අදහස්</p><ul class="ideas-mine">' + DATA.myIdeas.map(function (x) { return '<li><span>' + esc(x.title) + '</span><span class="muted">' + esc(ISTAT[x.status] || '') + '</span></li>'; }).join('') + '</ul>' : '');
+  }
+  function wireMine() {
+    [].forEach.call(document.querySelectorAll('.chips input'), function (c) { c.addEventListener('change', function () { c.parentNode.classList.toggle('on', c.checked); }); });
+    var p = pass();
+    var vals = function (n) { return [].map.call(document.querySelectorAll('input[name=' + n + ']:checked'), function (x) { return x.value; }); };
+    document.getElementById('skf').addEventListener('submit', function (e) {
+      e.preventDefault(); var b = e.target.querySelector('button'), m = document.getElementById('skm'); b.disabled = true; m.className = 'okmsg'; m.textContent = '';
+      post({ action: 'memberSkills', pass: p.pass, skills: vals('sk'), availability: vals('av'), note: document.getElementById('skn').value })
+        .then(function () { DATA.skills = { skills: vals('sk'), availability: vals('av'), note: document.getElementById('skn').value }; m.textContent = 'සුරැකුණා. ස්තූතියි!'; })
+        .catch(function (er) { m.className = 'okmsg bad'; m.textContent = er.message === 'too_many' ? 'අද වෙනස් කිරීම් වැඩියි. හෙට උත්සාහ කරන්න.' : 'සුරකින්න බැරි වුණා. නැවත උත්සාහ කරන්න.'; })
+        .then(function () { b.disabled = false; });
+    });
+    document.getElementById('idf').addEventListener('submit', function (e) {
+      e.preventDefault(); var b = e.target.querySelector('button'), m = document.getElementById('idm'), t = document.getElementById('idt');
+      m.className = 'okmsg'; m.textContent = '';
+      if (t.value.trim().length < 3) { m.className = 'okmsg bad'; m.textContent = 'අදහස කෙටියෙන් ලියන්න.'; t.focus(); return; }
+      b.disabled = true;
+      post({ action: 'memberIdea', pass: p.pass, title: t.value, category: document.getElementById('idc').value, details: document.getElementById('idd').value })
+        .then(function () { (DATA.myIdeas = DATA.myIdeas || []).push({ title: t.value.trim(), status: 'new' }); m.textContent = 'යැව්වා. ස්තූතියි! ඔබගේ අදහස නිලධාරීන්ට ලැබුණා.'; t.value = ''; document.getElementById('idd').value = ''; })
+        .catch(function (er) { m.className = 'okmsg bad'; m.textContent = er.message === 'too_many' ? 'අදට අදහස් 10ක් එව්වා. හෙට නැවත එවන්න.' : 'යවන්න බැරි වුණා. නැවත උත්සාහ කරන්න.'; })
+        .then(function () { b.disabled = false; });
+    });
   }
 
   window.addEventListener('hashchange', route);

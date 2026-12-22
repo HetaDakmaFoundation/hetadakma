@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>සාමාජිකත්වය – හෙට දැක්ම පදනම</title>
+<meta name="description" content="හෙට දැක්ම පදනමේ සාමාජිකත්වයට අයදුම් කරන්න.">
+<meta name="theme-color" content="#13275A">
+<meta property="og:title" content="හෙට දැක්ම පදනම – සාමාජිකත්වයට අයදුම් කරන්න">
+<meta property="og:description" content="ප්‍රජා සේවයට කැමති, වයස 18ට වැඩි ඕනෑම කෙනෙකුට. විනාඩි දෙකයි.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Serif+Sinhala:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #13275A; --indigo-2: #1C3876; --ink: #172033; --muted: #5B6578; --paper: #FFFFFF; --mist: #F2F4F8;
+    --rule: #DEE3EC; --sun: #D2A33A; --sun-soft: #F5EBCF; --sea: #2D6E8E; --sea-soft: #E4F0F5; --red: #B8322A; --green: #1F7A4C;
+    --serif: 'Noto Serif Sinhala', 'Iskoola Pota', serif;
+    --sans: 'Noto Sans Sinhala', 'Nirmala UI', 'Iskoola Pota', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.7; }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
+
+  .hero { background: var(--indigo); color: #fff; overflow: hidden; }
+  .hero-in { max-width: 720px; margin: 0 auto; padding: 24px 22px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 42px; height: 42px; border-radius: 50%; background: #fff; }
+  .brand b { font-family: var(--serif); font-weight: 600; font-size: 16px; display: block; line-height: 1.3; }
+  .brand small { display: block; font-size: 12px; color: rgba(255,255,255,.65); }
+  .hero h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 9vw, 54px); line-height: 1.25; margin: 34px 0 14px; max-width: 12em; }
+  .when { display: grid; gap: 2px; font-size: 16px; color: rgba(255,255,255,.9); }
+  .when b { color: var(--sun); font-weight: 600; }
+  .count { margin-top: 18px; font-size: 14px; color: rgba(255,255,255,.72); min-height: 1.4em; }
+  .count strong { color: #fff; }
+  .waves { display: block; width: 100%; height: 56px; margin-top: 22px; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 8px 22px 40px; }
+  h2 { font-family: var(--serif); font-weight: 600; color: var(--indigo); font-size: 22px; margin: 34px 0 10px; }
+  .lead { margin: 18px 0 0; max-width: 36em; }
+
+  form { margin-top: 8px; display: grid; gap: 16px; }
+  label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+  input[type=text], input[type=tel], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink); }
+  input:focus, textarea:focus { outline: none; border-color: var(--indigo-2); }
+  textarea { min-height: 70px; resize: vertical; font-size: 16px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .step { display: flex; align-items: center; border: 1.5px solid var(--rule); border-radius: 12px; overflow: hidden; width: fit-content; }
+  .step button { width: 48px; height: 48px; border: 0; background: var(--mist); font-size: 22px; color: var(--indigo); cursor: pointer; }
+  .step button:disabled { opacity: .35; cursor: default; }
+  .step output { min-width: 52px; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .submit { font: 600 17px var(--sans); background: var(--indigo); color: #fff; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .submit:disabled { opacity: .6; }
+  .err { color: var(--red); font-size: 14.5px; min-height: 1.2em; margin: -6px 0 0; }
+
+  .done { display: none; background: var(--sea-soft); border-radius: 16px; padding: 20px; margin-top: 10px; }
+  .done.on { display: block; }
+  .done h3 { margin: 0 0 6px; font-family: var(--serif); color: var(--indigo); font-size: 20px; }
+  .done p { margin: 0 0 10px; }
+  .done .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .ghost { font: 600 15px var(--sans); background: #fff; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 16px; cursor: pointer; text-decoration: none; }
+
+  ul.list { margin: 0; padding-left: 1.2em; max-width: 36em; }
+  ul.list li { margin: 4px 0; }
+  .plan { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; max-width: 36em; margin: 0; }
+  .plan dt { font-weight: 600; color: var(--sea); font-variant-numeric: tabular-nums; }
+  .plan dd { margin: 0; }
+  .safety { border-left: 3px solid var(--sun); padding: 2px 0 2px 14px; }
+
+  footer { background: var(--mist); border-top: 1px solid var(--rule); }
+  .foot-in { max-width: 720px; margin: 0 auto; padding: 26px 22px 40px; color: var(--muted); font-size: 14.5px; }
+  .foot-in a { color: var(--ink); }
+  @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } .plan { grid-template-columns: 1fr; gap: 0; } .plan dd { margin-bottom: 8px; } }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { display: inline-flex; align-items: center; border: 1.5px solid var(--rule); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 400; font-size: 15px; margin: 0; user-select: none; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips label.on { border-color: var(--indigo-2); background: #E9EDF7; color: var(--indigo); font-weight: 600; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+  .check input { width: 20px; height: 20px; margin-top: 4px; flex: none; }
+  input[type=email] { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink); }
+  .aims { columns: 2; column-gap: 28px; }
+  @media (max-width: 520px) { .aims { columns: 1; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="brand"><img src="icons/logo.png" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
+    <h1>සාමාජිකත්වයට අයදුම් කරන්න</h1>
+    <div class="when"><span>තිඹිරිගස්යාය ප්‍රදේශය මූලික කරගත්, ලාභ නොලබන, ස්වාධීන ප්‍රජා සේවා සංවිධානයක්.</span></div>
+  </div>
+  <svg class="waves" viewBox="0 0 1200 56" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 C150 10 300 50 450 30 S750 10 900 30 S1100 48 1200 28 V56 H0Z" fill="#D2A33A" opacity=".45"/>
+    <path d="M0 40 C200 24 350 56 550 40 S850 24 1000 40 S1150 52 1200 42 V56 H0Z" fill="#FFFFFF"/>
+  </svg>
+</header>
+
+<main>
+  <p class="lead">සභාවේ අනුමැතියට යටත්ව, වයස අවුරුදු 18ට වැඩි, මේ අරමුණුවලට කැමති ඕනෑම කෙනෙකුට සාමාජිකත්වය ගන්න පුළුවන්. මේ පෝරමය පුරවලා එවුවාම නිලධාරියෙක් ඔබට කතා කරනවා.</p>
+
+  <h2>අපි කරන දේ</h2>
+  <ul class="list aims">
+    <li>ලේ දන්දීම සහ සෞඛ්‍ය වැඩසටහන්</li>
+    <li>රෝහල්වලට සහාය</li>
+    <li>අපහසුතා ඇති පවුල්වල දරුවන්ගේ අධ්‍යාපනයට උදව්</li>
+    <li>වැඩිහිටියන්, ආබාධිත අය සහ අසරණ පවුල් වෙනුවෙන් සුබසාධනය</li>
+    <li>ආපදා සහන</li>
+    <li>පරිසර සංරක්ෂණය</li>
+  </ul>
+
+  <h2 id="f">අයදුම්පත</h2>
+  <form id="form" novalidate>
+    <div><label for="name">සම්පූර්ණ නම</label><input type="text" id="name" autocomplete="name" maxlength="100"></div>
+    <div><label for="nameEn">නම ඉංග්‍රීසියෙන් <span class="hint">(විකල්ප)</span></label><input type="text" id="nameEn" maxlength="100" lang="en"></div>
+    <div class="pair">
+      <div><label for="phone">දුරකථන අංකය</label><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" maxlength="16"></div>
+      <div><label for="wa">WhatsApp අංකය <span class="hint">(වෙනස් නම්)</span></label><input type="tel" id="wa" inputmode="tel" maxlength="16"></div>
+    </div>
+    <div class="pair">
+      <div><label for="email">Email <span class="hint">(විකල්ප)</span></label><input type="email" id="email" autocomplete="email" maxlength="120"></div>
+      <div><label for="area">පදිංචි ප්‍රදේශය</label><input type="text" id="area" maxlength="80" placeholder="උදා: වැල්ලවත්ත"></div>
+    </div>
+    <div><label>වැඩියෙන්ම කැමති කටයුතු</label><div class="chips" id="int"></div></div>
+    <div><label>ඔබට කරන්න පුළුවන් දේ <span class="hint">(තිබේ නම්)</span></label><div class="chips" id="sk"></div></div>
+    <div><label for="how">අප ගැන දැනගත්තේ කොහොමද? <span class="hint">(විකල්ප)</span></label><input type="text" id="how" maxlength="120" placeholder="උදා: යාළුවෙක් කිව්වා, Facebook"></div>
+    <div><label for="note">වෙනත් දෙයක් <span class="hint">(විකල්ප)</span></label><textarea id="note" maxlength="500"></textarea></div>
+    <label class="check"><input type="checkbox" id="age"> මම වයස අවුරුදු 18ට වැඩියි, සහ පදනමේ අරමුණුවලට එකඟයි.</label>
+    <p class="err" id="err" role="alert"></p>
+    <div><button class="submit" id="go" type="submit">අයදුම්පත යවන්න</button></div>
+  </form>
+
+  <div class="done" id="done" aria-live="polite">
+    <h3>ස්තූතියි!</h3>
+    <p>ඔබගේ අයදුම්පත ලැබුණා. නිලධාරියෙක් ඉක්මනින්ම ඔබට කතා කරනවා. සාමාජිකත්වය ස්ථිර වෙන්නේ ඊළඟ සභා රැස්වීමේ අනුමැතියෙන් පස්සේ.</p>
+    <div class="row"><a class="ghost" id="share" target="_blank" rel="noopener">යාළුවන්ටත් යවන්න</a></div>
+  </div>
+</main>
+
+<footer>
+  <div class="foot-in">ප්‍රශ්න තියෙනවා නම් සමිතියේ නිල අංකයට කතා කරන්න: <a href="tel:+94771518780">077 151 8780</a>. ඔබ දෙන විස්තර පේන්නේ පදනමේ නිලධාරීන්ට පමණයි; ඒවා භාවිත කරන්නේ ඔබගේ අයදුම්පත සලකා බැලීමට සහ ඔබට කතා කරන්න පමණයි. දැනටමත් සාමාජිකයෙක් නම් <a href="members.html">සාමාජික පිටුවට යන්න</a>.</div>
+</footer>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var api = (self.APP_CONFIG && self.APP_CONFIG.apiUrl) || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var INT = ['ලේ දන්දීම / සෞඛ්‍ය', 'දරුවන්ගේ අධ්‍යාපනය', 'වැඩිහිටි / ආබාධිත සුබසාධනය', 'ආපදා සහන', 'පරිසරය', 'රෝහල්වලට සහාය'];
+  var SK = ['ප්‍රථමාධාර', 'වෛද්‍ය / සෞඛ්‍ය', 'ඉගැන්වීම / උපදෙස් දීම', 'ලිපි ලිවීම / භාෂා', 'Photography / Video', 'Design / Poster', 'සමාජ මාධ්‍ය', 'IT / පරිගණක', 'ගිණුම් / මුදල්', 'නීතිය', 'ඉංජිනේරු / ඉදිකිරීම්', 'වැඩසටහන් සංවිධානය', 'ක්‍රීඩා පුහුණුව', 'වාහනයක් තියෙනවා'];
+  function chips(el, list, name) {
+    el.innerHTML = list.map(function (x) { return '<label><input type="checkbox" name="' + name + '" value="' + x.replace(/"/g, '&quot;') + '">' + x + '</label>'; }).join('');
+    [].forEach.call(el.querySelectorAll('input'), function (c) { c.addEventListener('change', function () { c.parentNode.classList.toggle('on', c.checked); }); });
+  }
+  chips($('int'), INT, 'int'); chips($('sk'), SK, 'sk');
+  var vals = function (n) { return [].map.call(document.querySelectorAll('input[name=' + n + ']:checked'), function (x) { return x.value; }); };
+  $('share').href = 'https://wa.me/?text=' + encodeURIComponent('හෙට දැක්ම පදනම – ප්‍රජා සේවා සංවිධානය. සාමාජිකත්වයට අයදුම් කරන්න: ' + location.href.split('#')[0]);
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = { action: 'apply', name: $('name').value.trim(), nameEn: $('nameEn').value.trim(), phone: $('phone').value.trim(), whatsapp: $('wa').value.trim(), email: $('email').value.trim(), area: $('area').value.trim(), interests: vals('int'), skills: vals('sk'), howHeard: $('how').value.trim(), note: $('note').value.trim(), age18: $('age').checked };
+    if (d.name.length < 3) { $('err').textContent = 'කරුණාකර ඔබගේ නම ලියන්න.'; $('name').focus(); return; }
+    if (d.phone.replace(/\D/g, '').length < 9) { $('err').textContent = 'කරුණාකර නිවැරදි දුරකථන අංකයක් ලියන්න.'; $('phone').focus(); return; }
+    if (!d.age18) { $('err').textContent = 'සාමාජිකත්වය වයස 18ට වැඩි අයට පමණයි. කොටුව සලකුණු කරන්න.'; return; }
+    if (!api || /PASTE_/.test(api)) { $('err').textContent = 'මේ පිටුව තවම සකසා නැහැ.'; return; }
+    $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'යවමින්…';
+    fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error);
+      $('form').style.display = 'none'; $('done').classList.add('on'); $('done').scrollIntoView({ behavior: 'smooth' });
+    }).catch(function (er) {
+      $('go').disabled = false; $('go').textContent = 'අයදුම්පත යවන්න';
+      var m = er.message;
+      $('err').innerHTML = m === 'apply_member' ? 'ඔබ දැනටමත් සාමාජිකයෙක්! <a href="members.html">සාමාජික පිටුවට යන්න</a>.' : m === 'too_many' ? 'මේ මොහොතේ කාර්යබහුලයි. ටික වෙලාවකින් නැවත උත්සාහ කරන්න.' : m === 'apply_invalid' ? 'නම සහ දුරකථන අංකය නැවත බලන්න.' : 'යවන්න බැරි වුණා. අන්තර්ජාල සම්බන්ධතාව බලලා නැවත උත්සාහ කරන්න.';
+    });
+  });
+})();
+</script>
+</body>
+</html>
