@@ -9,7 +9,7 @@ const ls = (() => { const mem = {}; return {
   get: (k) => { try { return localStorage.getItem(k); } catch (e) { return k in mem ? mem[k] : null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { mem[k] = String(v); } },
   del: (k) => { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } } }; })();
-const KEY = { code: 'hd_code', lang: 'hd_lang', data: 'hd_data_v1', filters: 'hd_filters' };
+const KEY = { code: 'hd_code', lang: 'hd_lang', data: 'hd_data_v1', filters: 'hd_filters', dev: 'hd_dev' };
 let lang = ls.get(KEY.lang) || 'si';
 let D = null;                 // all data from the server
 let busy = false, lastLoad = 0, swReg = null, waitingSW = null, installEvt = null;
@@ -84,7 +84,7 @@ const initials = (n) => {
 async function api(action, payload) {
   if (window.__mockApi) return window.__mockApi(action, payload || {});
   if (!/^https:\/\//.test(CFG.apiUrl || '')) throw new Error('not_configured');
-  const res = await fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: ls.get(KEY.code) }, payload || {})) });
+  const res = await fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: ls.get(KEY.code), dev: devId() }, payload || {})) });
   const j = await res.json();
   if (!j.ok) throw new Error(j.error || 'error');
   return j.data;
@@ -98,6 +98,8 @@ function errMsg(e) {
   if (m === 'ai_rate_limit') return lang === 'en' ? 'The free AI limit was reached. Try again in a few minutes.' : 'නොමිලේ AI සීමාව ඉක්මවා ඇත. මිනිත්තු කිහිපයකින් නැවත උත්සාහ කරන්න.';
   if (m === 'ai_no_input') return t('ai_need_input');
   if (m === 'auth_invalid' || m === 'auth_required') { logout(); return t('login_bad'); }
+  if (/^device_(unverified|pending|revoked)$/.test(m)) { setTimeout(() => gateFrom(m), 0); return t('dv_needed'); }
+  if (['otp_wrong', 'otp_expired', 'otp_too_many', 'no_email', 'email_locked', 'cant_remove_own', 'not_allowed', 'device_required'].includes(m)) return t('e_' + m);
   return t('error') + ': ' + m;
 }
 async function load(silent) {
@@ -110,6 +112,7 @@ async function load(silent) {
     if (D.me && D.me.lang && !ls.get(KEY.lang)) { lang = D.me.lang; }
     render();
   } catch (e) {
+    if (/^device_/.test(e && e.message)) { busy = false; setSpin(false); gateFrom(e.message); return; }
     if (!silent || !D) toast(errMsg(e));
     if (!D) render();
   } finally { busy = false; setSpin(false); }
@@ -177,7 +180,7 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); window.scr
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+const TITLES = { Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
@@ -185,19 +188,20 @@ function NAV() {
   const upcoming = D.Meetings.filter((m) => m.date >= today()).length;
   const openTopics = D.Topics.filter((x) => x.status === 'open' || x.status === 'discussing').length;
   return [
-    { g: 'grp_work', items: [['Voice', 'mic', 'voice_notes', null, 'voice_d'], ['Tasks', 'tasks', 'tasks', myTasks().length, 'my_open_tasks'], ['Topics', 'topics', 'topics_decisions', openTopics, 'open_topics'], ['Polls', 'poll', 'polls', pollsToVote().length, 'polls_to_vote']] },
+    { g: 'grp_work', items: [(D.Signups || []).length || today() <= '2027-01-31' ? ['Signups', 'flag', 'signups', (D.Signups || []).filter((x) => x.status !== 'cancelled').length || null, 'signups_d'] : null, ['Voice', 'mic', 'voice_notes', null, 'voice_d'], ['Tasks', 'tasks', 'tasks', myTasks().length, 'my_open_tasks'], ['Topics', 'topics', 'topics_decisions', openTopics, 'open_topics'], ['Polls', 'poll', 'polls', pollsToVote().length, 'polls_to_vote']].filter(Boolean) },
     { g: 'grp_meet', items: [['Meetings', 'meet', 'meetings', upcoming, 'upcoming'], ['Minutes', 'book', 'minutes_lib', minutesList().length, 'minutes_lib_d']] },
     { g: 'grp_society', items: [['Constitution', 'shield', 'constitution', null, 'constitution_d'], ['Members', 'users', 'members', D.Members.length, 'total_members'], D.canPrivate ? ['Register', 'lock', 'register', null, 'register_d'] : null, ['Fees', 'wallet', 'fees', null, 'fees_d'], ['Finance', 'money', 'finance', null, 'balance']].filter(Boolean) },
     { g: 'grp_history', items: [['Story', 'book', 'story', null, 'story_d'], ['Projects', 'flag', 'projects', (D.Projects || []).filter((p) => p.status === 'active' || p.status === 'planned').length, 'projects_d'], ['Registration', 'shield', 'registration', null, 'registration_d'],
       ['Officers', 'users', 'officers', null, 'officers_d'], ['Contacts', 'phone', 'contacts', (D.Contacts || []).length, 'contacts_d'], ['Ideas', 'bulb', 'ideas', (D.Ideas || []).length, 'ideas_d'], ['Timeline', 'timeline', 'timeline', null, 'timeline_d']] },
     { g: 'grp_insights', items: [['Reports', 'report', 'reports', null, 'r_monthly_d']] },
-    { g: 'grp_app', items: [['Settings', 'gear', 'settings', null, 'language']] },
+    { g: 'grp_app', items: [['Devices', 'lock', 'devices', null, D.me && D.me.admin ? 'devices_admin_d' : 'devices_d'], ['Settings', 'gear', 'settings', null, 'language']] },
   ];
 }
 
 function render() {
   document.documentElement.lang = lang;
   if (!ls.get(KEY.code)) return renderLogin();
+  if (GATE) return renderGate();
   if (!D) {
     root.replaceChildren(topBar(true, t('appName')), h('main', null, [1, 2, 3, 4].map(() => h('div', { class: 'skel' }))));
     return;
@@ -229,6 +233,8 @@ function render() {
     else if (r.a === 'Members') view = viewMembers();
     else if (r.a === 'Reports') view = viewReports();
     else if (r.a === 'Settings') view = viewSettings();
+    else if (r.a === 'Devices') view = viewDevices();
+    else if (r.a === 'Signups') view = viewSignups();
     else if (r.a === 'Timeline') view = viewTimeline();
     else if (r.a === 'search') view = viewSearch();
     else if (r.a === 'ai') { view = viewAI(r.b); title = t('ai_title'); }
@@ -295,7 +301,7 @@ function sideRail(active) {
 
 /* ------------------------------------------------------------------ login */
 function renderLogin(err) {
-  const inp = h('input', { class: 'code', maxlength: '8', autocomplete: 'one-time-code', inputmode: 'text', placeholder: '••••••', 'aria-label': t('login_code') });
+  const inp = h('input', { class: 'code', maxlength: '10', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', inputmode: 'text', placeholder: '••••••••', 'aria-label': t('login_code') });
   const msg = h('div', { class: 'err' }, err || '');
   const btn = h('button', { class: 'btn primary', style: 'width:100%;margin-top:12px' }, t('login_btn'));
   const submit = async () => {
@@ -303,7 +309,10 @@ function renderLogin(err) {
     btn.disabled = true; btn.textContent = t('loading');
     ls.set(KEY.code, code);
     try { const u = await api('login'); if (u.lang && !ls.get(KEY.lang)) lang = u.lang; D = null; render(); load(); }
-    catch (e) { ls.del(KEY.code); msg.textContent = (e.message === 'auth_invalid') ? t('login_bad') : errMsg(e); btn.disabled = false; btn.textContent = t('login_btn'); }
+    catch (e) {
+      if (/^device_/.test(e.message)) { gateFrom(e.message); return; }
+      ls.del(KEY.code); msg.textContent = (e.message === 'auth_invalid') ? t('login_bad') : errMsg(e); btn.disabled = false; btn.textContent = t('login_btn');
+    }
   };
   btn.addEventListener('click', submit); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
   root.replaceChildren(h('div', { class: 'login' },
@@ -317,7 +326,79 @@ function langSwitch(light) {
   return h('div', { class: 'langsw' + (light ? ' light' : '') }, b('si', 'සිංහල'), b('en', 'English'));
 }
 function setLang(code) { lang = code; ls.set(KEY.lang, code); render(); if (D && D.me) api('setProfile', { lang: code }).catch(() => {}); }
-function logout() { ls.del(KEY.code); ls.del(KEY.data); D = null; go('#/home'); render(); }
+function logout() { GATE = null; ls.del(KEY.code); ls.del(KEY.data); D = null; go('#/home'); render(); }
+
+/* ------------------------------------------------------------------ v1.7 device check
+   Each officer's code works on the device(s) registered for them. A new device needs a one-time code sent
+   to the officer's registered e-mail; a second device also needs the admin's (vice-chair's) approval. */
+let GATE = null;   // { step: 'start'|'otp'|'pending'|'revoked', email, msg }
+function devId() {
+  let d = ls.get(KEY.dev);
+  if (!d || d.length < 16) {
+    const a = new Uint8Array(18); (self.crypto || window.msCrypto).getRandomValues(a);
+    d = Array.from(a, (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
+    ls.set(KEY.dev, d);
+  }
+  return d;
+}
+function devLabel() {
+  const u = navigator.userAgent || '';
+  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? ((u.match(/Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/) || [])[1] || 'Android') : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Device';
+  const br = /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+  const app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? ' (app)' : '';
+  return (os + (br ? ' · ' + br : '') + app).slice(0, 80);
+}
+function gateFrom(err) {
+  D = null; ls.del(KEY.data);
+  GATE = { step: err === 'device_pending' ? 'pending' : err === 'device_revoked' ? 'revoked' : 'start' };
+  // a code was e-mailed a moment ago (e.g. the page was reloaded): ask for it instead of sending another
+  const sent = Number(ls.get('hd_otp_at') || 0);
+  if (GATE.step === 'start' && Date.now() - sent < 9 * 60000) GATE = { step: 'otp', email: ls.get('hd_otp_mail') || '' };
+  render();
+  if (GATE.step === 'start') gateSend();
+}
+async function gateSend() {
+  GATE = Object.assign(GATE || {}, { step: 'sending', msg: '' }); render();
+  try {
+    const r = await api('devStart', { label: devLabel() });
+    if (r.step === 'ok') return gateDone();
+    GATE = { step: r.step === 'pending' ? 'pending' : 'otp', email: r.email || '' };
+    if (r.step === 'otp') { ls.set('hd_otp_at', String(Date.now())); ls.set('hd_otp_mail', r.email || ''); }
+  } catch (e) {
+    if (e.message === 'auth_invalid') return logout();
+    GATE = { step: e.message === 'device_revoked' ? 'revoked' : 'otp', msg: errMsg(e), email: (GATE && GATE.email) || '' };
+  }
+  render();
+}
+async function gateDone() { GATE = null; D = null; ls.del('hd_otp_at'); ls.del('hd_otp_mail'); render(); load(); }
+function renderGate() {
+  const g = GATE, wrap = (...kids) => root.replaceChildren(h('div', { class: 'login' },
+    h('img', { src: 'icons/logo.png', alt: 'logo' }), h('h1', null, 'හෙට දැක්ම පදනම'), h('div', { class: 'en' }, 'Heta Dakma Foundation'),
+    h('div', { class: 'card2 gate' }, ...kids, h('button', { class: 'btn ghost', style: 'width:100%;margin-top:10px', onclick: logout }, t('dv_other_code'))), langSwitch(false)));
+  if (g.step === 'sending' || g.step === 'start') return wrap(h('div', { class: 'gate-ic' }, I('shield')), h('h2', null, t('dv_title')), h('p', null, t('dv_sending')));
+  if (g.step === 'pending') {
+    const btn = h('button', { class: 'btn primary', style: 'width:100%;margin-top:12px' }, I('refresh'), ' ' + t('dv_check'));
+    btn.onclick = async () => { btn.disabled = true; try { await api('login'); gateDone(); } catch (e) { btn.disabled = false; if (e.message === 'device_revoked') { GATE = { step: 'revoked' }; render(); } else toast(e.message === 'device_pending' ? t('dv_still') : errMsg(e), 3500); } };
+    return wrap(h('div', { class: 'gate-ic wait' }, I('clock')), h('h2', null, t('dv_pending_t')), h('p', null, t('dv_pending_d')), h('div', { class: 'gate-dev' }, I('phone'), devLabel()), btn);
+  }
+  if (g.step === 'revoked') return wrap(h('div', { class: 'gate-ic stop' }, I('lock')), h('h2', null, t('dv_revoked_t')), h('p', null, t('dv_revoked_d')));
+  // otp
+  const inp = h('input', { class: 'code otp', maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '••••••', 'aria-label': t('dv_otp') });
+  const msg = h('div', { class: 'err' }, g.msg || '');
+  const btn = h('button', { class: 'btn primary', style: 'width:100%;margin-top:12px' }, t('dv_verify'));
+  const submit = async () => {
+    const otp = inp.value.replace(/\D/g, ''); if (otp.length !== 6) { msg.textContent = t('e_otp_wrong'); return; }
+    btn.disabled = true; btn.textContent = t('loading');
+    try { const r = await api('devVerify', { otp }); if (r.step === 'ok') return gateDone(); GATE = { step: 'pending' }; render(); }
+    catch (e) { btn.disabled = false; btn.textContent = t('dv_verify'); msg.textContent = errMsg(e); }
+  };
+  btn.onclick = submit; inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+  inp.addEventListener('input', () => { if (inp.value.replace(/\D/g, '').length === 6) submit(); });
+  setTimeout(() => inp.focus(), 100);
+  return wrap(h('div', { class: 'gate-ic' }, I('shield')), h('h2', null, t('dv_title')),
+    h('p', null, g.email ? t('dv_sent', g.email) : t('dv_sent_noaddr')), inp, msg, btn,
+    h('button', { class: 'linkbtn', onclick: gateSend }, t('dv_resend')), h('div', { class: 'help' }, t('dv_help')));
+}
 
 /* ------------------------------------------------------------------ cards */
 const who = (v) => (v === 'Archive' ? t('from_records') : v);
@@ -942,7 +1023,7 @@ function openReport(kind, p) {
   }
   const wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')),
     xl ? h('button', { class: 'btn ghost', style: 'flex:none;padding:9px 16px;margin-right:8px', onclick: () => exportXlsx(xl) }, I('download'), ' Excel') : null,
-    h('button', { class: 'btn gold', style: 'flex:none;padding:9px 16px', onclick: () => { try { window.print(); } catch (e) {} if (CFG.demo) toast(lang === 'en' ? 'PDF/Print works in the installed app (blocked in this preview)' : 'PDF/Print ස්ථාපිත app එකේ වැඩ කරයි (මෙම preview එකේ අවහිරයි)', 4000); } }, I('print'), ' ' + t('print_pdf'))), paper);
+    h('button', { class: 'btn gold', style: 'flex:none;padding:9px 16px', onclick: () => { api('logExport', { kind: (xl && xl.title) || kind, format: 'PDF/Print' }).catch(() => {}); try { window.print(); } catch (e) {} if (CFG.demo) toast(lang === 'en' ? 'PDF/Print works in the installed app (blocked in this preview)' : 'PDF/Print ස්ථාපිත app එකේ වැඩ කරයි (මෙම preview එකේ අවහිරයි)', 4000); } }, I('print'), ' ' + t('print_pdf'))), paper);
   document.body.append(wrap);
 }
 
@@ -969,6 +1050,7 @@ async function exportXlsx(x) {
     ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: headRow, c: 0 }, e: { r: headRow + x.rows.length, c: x.head.length - 1 } }) };
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Report');
     X.writeFile(wb, x.file + '.xlsx');
+    api('logExport', { kind: x.title, format: 'Excel' }).catch(() => {});
   } catch (e) { toast(t('xl_failed'), 4000); }
 }
 
@@ -1496,7 +1578,7 @@ function feeHistory(name) {
 
 /* ------------------------------------------------------------------ settings */
 function viewSettings() {
-  const email = h('input', { type: 'email', value: (D.me && D.me.email) || '', placeholder: 'name@gmail.com' }), phone = h('input', { type: 'tel', value: (D.me && D.me.phone) || '' });
+  const email = h('input', { type: 'email', value: (D.me && D.me.email) || '', placeholder: 'name@gmail.com', readonly: !(D.me && D.me.admin), title: D.me && D.me.admin ? '' : t('email_locked_h') }), phone = h('input', { type: 'tel', value: (D.me && D.me.phone) || '' });
   const notifState = !CFG.firebase || !CFG.vapidKey ? t('notif_off_cfg') : (typeof Notification !== 'undefined' && Notification.permission === 'denied' ? t('notif_denied') : (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? t('notif_on') : ''));
   return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('settings'))),
     h('div', { class: 'block' }, h('h4', null, t('language')), langSwitch(true)),
@@ -1504,12 +1586,80 @@ function viewSettings() {
       CFG.firebase && CFG.vapidKey ? h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: enablePush }, I('bell'), ' ' + t('enable_notif')), h('button', { class: 'btn ghost', onclick: () => api('testPush').then(() => toast('✓')).catch((e) => toast(errMsg(e))) }, t('test_notif'))) : null),
     h('div', { class: 'block' }, h('h4', null, 'AI'), h('div', { class: 'meta' }, D.settings.aiOn ? '✨ Gemini ✓' : t('ai_off'))),
     h('div', { class: 'block' }, h('h4', null, t('profile')), h('div', { class: 'meta', style: 'margin:-4px 0 10px' }, t('profile_help')),
-      h('div', { class: 'field' }, h('label', null, t('email')), email), h('div', { class: 'field' }, h('label', null, t('phone')), phone),
-      h('button', { class: 'btn primary', style: 'width:100%', onclick: async () => { try { D.me = await api('setProfile', { email: email.value, phone: phone.value }); cache(); toast(t('saved')); } catch (e) { toast(errMsg(e)); } } }, t('save'))),
+      h('div', { class: 'field' }, h('label', null, t('email')), email, D.me && D.me.admin ? null : h('div', { class: 'meta', style: 'margin-top:4px;font-size:12.5px' }, t('email_locked_h'))), h('div', { class: 'field' }, h('label', null, t('phone')), phone),
+      h('button', { class: 'btn primary', style: 'width:100%', onclick: async () => { try { D.me = await api('setProfile', D.me && D.me.admin ? { email: email.value, phone: phone.value } : { phone: phone.value }); cache(); toast(t('saved')); } catch (e) { toast(errMsg(e)); } } }, t('save'))),
     installEvt ? h('div', { class: 'block' }, h('h4', null, t('install')), h('div', { class: 'meta', style: 'margin-bottom:10px' }, t('install_help')), h('button', { class: 'btn gold', style: 'width:100%', onclick: doInstall }, I('download'), ' ' + t('install'))) : null,
     h('div', { class: 'block' }, h('h4', null, t('version'), h('span', { class: 'badge' }, 'v' + (CFG.version || '1'))),
       h('button', { class: 'btn ghost', style: 'width:100%', onclick: checkUpdate }, I('refresh'), ' ' + t('check_update'))),
     h('button', { class: 'btn danger', style: 'width:100%', onclick: logout }, I('logout'), ' ' + t('logout')));
+}
+
+/* ------------------------------------------------------------------ v1.7 devices page
+   Admin (vice-chair): every officer's devices – approve a waiting one, remove a lost one.
+   Everyone else: their own devices, read-only. */
+let DEVS = null, DEVS_AT = 0;
+async function loadDevices(force) {
+  if (!force && DEVS && Date.now() - DEVS_AT < 30000) return;
+  try { DEVS = await api('devList'); DEVS_AT = Date.now(); } catch (e) { toast(errMsg(e)); DEVS = DEVS || []; }
+  if (route().a === 'Devices') render();
+}
+const DV_ST = { active: ['green', 'dv_active'], pending_admin: ['amber', 'dv_waiting'], pending_otp: ['gray', 'dv_otp_wait'], revoked: ['gray', 'dv_removed'] };
+async function devSet(d, status) {
+  if (status === 'revoked' && !confirm(t('dv_remove_q', d.user, d.label || ''))) return;
+  try { await api('devSet', { id: d.id, status }); toast(status === 'active' ? t('dv_approved') : t('dv_removed_ok')); await loadDevices(true); }
+  catch (e) { toast(errMsg(e)); }
+}
+function viewDevices() {
+  if (!DEVS) { loadDevices(); return h('div', null, pageHead(t('devices')), [1, 2, 3].map(() => h('div', { class: 'skel' }))); }
+  if (Date.now() - DEVS_AT > 30000) setTimeout(() => loadDevices(), 0);
+  const admin = D.me && D.me.admin, byUser = {};
+  DEVS.forEach((d) => { (byUser[d.user] = byUser[d.user] || []).push(d); });
+  const order = (D.users || []).map((u) => u.name).concat(Object.keys(byUser)).filter((n, i, a) => a.indexOf(n) === i && (admin || n === me()));
+  const waiting = DEVS.filter((d) => d.status === 'pending_admin');
+  const row = (d) => { const st = DV_ST[d.status] || ['gray', d.status];
+    return h('div', { class: 'dv-row' + (d.status === 'revoked' ? ' off' : '') },
+      h('span', { class: 'dv-ic' }, I(/iPhone|Android|iPad/.test(d.label) ? 'phone' : 'file')),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, d.label || t('dv_unknown'), d.mine ? h('span', { class: 'dv-this' }, t('dv_this')) : null),
+        h('div', { class: 'meta' }, h('span', { class: 'badge ' + st[0] }, t(st[1])), ' ', t('dv_since', d.createdAt ? prettyDate(d.createdAt) : '—'), d.lastSeen ? ' · ' + t('dv_seen', ago(d.lastSeen)) : '')),
+      admin ? h('div', { class: 'dv-act' },
+        d.status === 'pending_admin' ? h('button', { class: 'pill-btn', onclick: () => devSet(d, 'active') }, t('dv_approve')) : null,
+        d.status === 'revoked' ? h('button', { class: 'pill-btn ghostish', onclick: () => devSet(d, 'active') }, t('dv_restore')) : null,
+        d.status !== 'revoked' && !d.mine ? h('button', { class: 'pill-btn ghostish danger-t', onclick: () => devSet(d, 'revoked') }, d.status === 'pending_admin' ? t('dv_reject') : t('dv_remove')) : null) : null); };
+  return h('div', null, pageHead(t('devices'), null, null, h('button', { class: 'pill-btn ghostish', onclick: () => loadDevices(true) }, I('refresh'))),
+    h('div', { class: 'block dv-intro' }, h('div', { class: 'meta', style: 'line-height:1.7' }, admin ? t('dv_intro_admin') : t('dv_intro'))),
+    admin && waiting.length ? h('div', { class: 'dv-wait' }, I('alert'), h('b', null, t('dv_wait_n', waiting.length))) : null,
+    order.map((n) => { const list = (byUser[n] || []).sort((a, b) => (a.status === 'revoked') - (b.status === 'revoked') || String(b.lastSeen).localeCompare(String(a.lastSeen)));
+      const u = (D.users || []).find((x) => x.name === n);
+      return h('section', { class: 'dv-user' }, h('h2', { class: 'sec' }, n, h('span', { class: 'meta' }, u ? L('role', u.role) : '')),
+        list.length ? list.map(row) : h('div', { class: 'meta dv-none' }, t('dv_none'))); }));
+}
+
+/* ------------------------------------------------------------------ v1.7 event sign-ups (beach clean) */
+const EVENT_ID = 'beach2027';
+function signupUrl() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'beach.html'; }
+function viewSignups() {
+  const all = (D.Signups || []).filter((x) => x.event === EVENT_ID).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const on = all.filter((x) => x.status !== 'cancelled'), off = all.filter((x) => x.status === 'cancelled');
+  const people = on.reduce((a, x) => a + (Number(x.people) || 1), 0), kids = on.reduce((a, x) => a + (Number(x.children) || 0), 0);
+  const msg = t('su_share_msg', signupUrl());
+  const xl = { title: t('su_title'), period: t('su_when'), file: 'HetaDakma_Werala_Liyapadinchi_' + today(), head: ['#', t('name'), t('phone'), t('su_people'), t('su_children'), t('notes'), t('su_at')],
+    rows: on.map((x, i) => [i + 1, x.name, x.phone, Number(x.people) || 1, Number(x.children) || 0, x.note || '', x.at ? x.at.replace('T', ' ') : '']),
+    total: ['', t('total'), '', people, kids, '', ''], widths: [4, 28, 15, 10, 10, 30, 17] };
+  const card = (x, i) => { const tel = String(x.phone || '').replace(/[^0-9+]/g, ''), wa = tel.replace(/^0/, '94').replace(/^\+/, '');
+    return h('div', { class: 'su-row' + (x.status === 'cancelled' ? ' off' : '') }, h('span', { class: 'su-n' }, x.status === 'cancelled' ? '×' : String(i + 1)),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, x.name), h('div', { class: 'meta' }, t('su_people_n', Number(x.people) || 1) + (Number(x.children) ? ' · ' + t('su_children_n', x.children) : '') + ' · ' + ago(x.at)), x.note ? h('div', { class: 'meta', style: 'color:var(--ink)' }, x.note) : null),
+      tel ? h('a', { class: 'iconbtn', href: 'tel:' + tel, 'aria-label': t('call') }, I('phone')) : null,
+      tel ? h('a', { class: 'iconbtn', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp' }, I('chat')) : null); };
+  return h('div', null, pageHead(t('signups'), null, null, on.length ? h('button', { class: 'pill-btn ghostish', onclick: () => exportXlsx(xl) }, I('download'), ' Excel') : null),
+    h('div', { class: 'su-hero' }, h('div', { class: 'su-ev' }, h('b', null, t('su_title')), h('span', null, t('su_when'))),
+      h('div', { class: 'tiles' }, h('div', null, h('b', null, on.length), h('span', null, t('su_families'))), h('div', null, h('b', null, people), h('span', null, t('su_people_total'))), h('div', null, h('b', null, kids), h('span', null, t('su_children'))))),
+    h('div', { class: 'block' }, h('div', { class: 'meta', style: 'line-height:1.7;margin-bottom:10px' }, t('su_how')),
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
+        h('a', { class: 'pill-btn', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, I('send'), ' ' + t('su_share_wa')),
+        h('button', { class: 'pill-btn ghostish', onclick: async () => { if (await copyText(signupUrl())) toast(t('j_copied'), 3000); } }, I('copy'), ' ' + t('su_copy')),
+        h('a', { class: 'pill-btn ghostish', href: signupUrl(), target: '_blank', rel: 'noopener' }, I('globe'), ' ' + t('su_open')))),
+    on.length ? h('div', { class: 'su-list' }, on.map(card)) : h('div', { class: 'quiet-empty' }, I('flag'), h('b', null, t('su_empty_t')), h('p', null, t('su_empty_d'))),
+    off.length ? [h('h2', { class: 'sec' }, t('su_cancelled'), h('span', { class: 'meta' }, off.length)), h('div', { class: 'su-list' }, off.map(card))] : null);
 }
 
 /* ------------------------------------------------------------------ PWA: service worker, updates, install, push */

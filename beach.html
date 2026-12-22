@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>වෙරළ පිරිසිදු කිරීම – හෙට දැක්ම පදනම</title>
+<meta name="description" content="2027 ජනවාරි 22 – වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම. පවුලේ අයත් එක්ක එන්න.">
+<meta name="theme-color" content="#13275A">
+<meta property="og:title" content="වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම – 2027 ජනවාරි 22">
+<meta property="og:description" content="හෙට දැක්ම පදනමේ පළමු ප්‍රජා සේවා ව්‍යාපෘතිය. මෙතනින් ලියාපදිංචි වෙන්න.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Serif+Sinhala:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #13275A; --indigo-2: #1C3876; --ink: #172033; --muted: #5B6578; --paper: #FFFFFF; --mist: #F2F4F8;
+    --rule: #DEE3EC; --sun: #D2A33A; --sun-soft: #F5EBCF; --sea: #2D6E8E; --sea-soft: #E4F0F5; --red: #B8322A; --green: #1F7A4C;
+    --serif: 'Noto Serif Sinhala', 'Iskoola Pota', serif;
+    --sans: 'Noto Sans Sinhala', 'Nirmala UI', 'Iskoola Pota', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.7; }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
+
+  .hero { background: var(--indigo); color: #fff; overflow: hidden; }
+  .hero-in { max-width: 720px; margin: 0 auto; padding: 24px 22px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 42px; height: 42px; border-radius: 50%; background: #fff; }
+  .brand b { font-family: var(--serif); font-weight: 600; font-size: 16px; display: block; line-height: 1.3; }
+  .brand small { display: block; font-size: 12px; color: rgba(255,255,255,.65); }
+  .hero h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 9vw, 54px); line-height: 1.25; margin: 34px 0 14px; max-width: 12em; }
+  .when { display: grid; gap: 2px; font-size: 16px; color: rgba(255,255,255,.9); }
+  .when b { color: var(--sun); font-weight: 600; }
+  .count { margin-top: 18px; font-size: 14px; color: rgba(255,255,255,.72); min-height: 1.4em; }
+  .count strong { color: #fff; }
+  .waves { display: block; width: 100%; height: 56px; margin-top: 22px; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 8px 22px 40px; }
+  h2 { font-family: var(--serif); font-weight: 600; color: var(--indigo); font-size: 22px; margin: 34px 0 10px; }
+  .lead { margin: 18px 0 0; max-width: 36em; }
+
+  form { margin-top: 8px; display: grid; gap: 16px; }
+  label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+  input[type=text], input[type=tel], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink); }
+  input:focus, textarea:focus { outline: none; border-color: var(--indigo-2); }
+  textarea { min-height: 70px; resize: vertical; font-size: 16px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .step { display: flex; align-items: center; border: 1.5px solid var(--rule); border-radius: 12px; overflow: hidden; width: fit-content; }
+  .step button { width: 48px; height: 48px; border: 0; background: var(--mist); font-size: 22px; color: var(--indigo); cursor: pointer; }
+  .step button:disabled { opacity: .35; cursor: default; }
+  .step output { min-width: 52px; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .submit { font: 600 17px var(--sans); background: var(--indigo); color: #fff; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .submit:disabled { opacity: .6; }
+  .err { color: var(--red); font-size: 14.5px; min-height: 1.2em; margin: -6px 0 0; }
+
+  .done { display: none; background: var(--sea-soft); border-radius: 16px; padding: 20px; margin-top: 10px; }
+  .done.on { display: block; }
+  .done h3 { margin: 0 0 6px; font-family: var(--serif); color: var(--indigo); font-size: 20px; }
+  .done p { margin: 0 0 10px; }
+  .done .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .ghost { font: 600 15px var(--sans); background: #fff; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 16px; cursor: pointer; text-decoration: none; }
+
+  ul.list { margin: 0; padding-left: 1.2em; max-width: 36em; }
+  ul.list li { margin: 4px 0; }
+  .plan { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; max-width: 36em; margin: 0; }
+  .plan dt { font-weight: 600; color: var(--sea); font-variant-numeric: tabular-nums; }
+  .plan dd { margin: 0; }
+  .safety { border-left: 3px solid var(--sun); padding: 2px 0 2px 14px; }
+
+  footer { background: var(--mist); border-top: 1px solid var(--rule); }
+  .foot-in { max-width: 720px; margin: 0 auto; padding: 26px 22px 40px; color: var(--muted); font-size: 14.5px; }
+  .foot-in a { color: var(--ink); }
+  @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } .plan { grid-template-columns: 1fr; gap: 0; } .plan dd { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="brand"><img src="icons/logo.png" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
+    <h1>වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම</h1>
+    <div class="when">
+      <span><b>2027 ජනවාරි 22</b>, සිකුරාදා – දුරුතු පොහොය</span>
+      <span>උදෑසන 6.30 සිට 9.30 දක්වා · වැල්ලවත්ත වෙරළ තීරය</span>
+    </div>
+    <p class="count" id="count"></p>
+  </div>
+  <svg class="waves" viewBox="0 0 1200 56" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 C150 10 300 50 450 30 S750 10 900 30 S1100 48 1200 28 V56 H0Z" fill="#2D6E8E" opacity=".55"/>
+    <path d="M0 40 C200 24 350 56 550 40 S850 24 1000 40 S1150 52 1200 42 V56 H0Z" fill="#FFFFFF"/>
+  </svg>
+</header>
+
+<main>
+  <p class="lead">සමිතියේ පළමු ප්‍රජා සේවා ව්‍යාපෘතිය. සාමාජිකයින්ට පවුලේ අයත් එක්ක එන්න පුළුවන්. ද්‍රව්‍ය, අත්වැසුම් සහ බෑග් ගැන කොච්චර ලෑස්ති වෙන්න ඕනද කියලා දැනගන්න, කීදෙනෙක් එනවද කියලා කලින් සටහන් කරන්න.</p>
+
+  <h2 id="f">ලියාපදිංචි වෙන්න</h2>
+  <form id="form" novalidate>
+    <div>
+      <label for="name">ඔබගේ නම</label>
+      <input type="text" id="name" autocomplete="name" maxlength="80" required>
+    </div>
+    <div>
+      <label for="phone">දුරකථන අංකය <span class="hint">(WhatsApp අංකය නම් වඩා හොඳයි)</span></label>
+      <input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="07X XXX XXXX" maxlength="16" required>
+    </div>
+    <div class="pair">
+      <div>
+        <label>එන පිරිස <span class="hint">(ඔබත් ඇතුළුව)</span></label>
+        <div class="step" data-k="people" data-min="1" data-max="20"><button type="button" data-d="-1" aria-label="අඩු කරන්න">−</button><output id="people">1</output><button type="button" data-d="1" aria-label="වැඩි කරන්න">+</button></div>
+      </div>
+      <div>
+        <label>ඒ අතරින් ළමුන් <span class="hint">(අවුරුදු 12ට අඩු)</span></label>
+        <div class="step" data-k="children" data-min="0" data-max="20"><button type="button" data-d="-1" aria-label="අඩු කරන්න">−</button><output id="children">0</output><button type="button" data-d="1" aria-label="වැඩි කරන්න">+</button></div>
+      </div>
+    </div>
+    <div>
+      <label for="note">වෙනත් දෙයක් <span class="hint">(අවශ්‍ය නම් – උදා: ප්‍රථමාධාර දන්නවා, වාහනයක් ගේන්න පුළුවන්)</span></label>
+      <textarea id="note" maxlength="200"></textarea>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div><button class="submit" id="go" type="submit">මමත් එනවා</button></div>
+  </form>
+
+  <div class="done" id="done" aria-live="polite">
+    <h3 id="doneT">ස්තූතියි!</h3>
+    <p id="doneP"></p>
+    <div class="row">
+      <a class="ghost" id="share" target="_blank" rel="noopener">යාළුවන්ටත් යවන්න</a>
+      <button class="ghost" type="button" id="edit">විස්තර වෙනස් කරන්න</button>
+      <button class="ghost" type="button" id="cancel">මට එන්න බැහැ</button>
+    </div>
+  </div>
+
+  <h2>දවසේ වැඩපිළිවෙළ</h2>
+  <dl class="plan">
+    <dt>6.30</dt><dd>රැස්වීම, පැමිණීම සටහන් කිරීම, අත්වැසුම් සහ බෑග් බෙදාදීම</dd>
+    <dt>6.40</dt><dd>කෙටි ආරක්ෂක උපදෙස් සහ කණ්ඩායම්වලට කොටස් පැවරීම</dd>
+    <dt>6.45 – 8.45</dt><dd>වෙරළ පිරිසිදු කිරීම</dd>
+    <dt>8.45</dt><dd>බෑග් එකතු කිරීම, ගණන් කිරීම සහ බර සටහන් කිරීම</dd>
+    <dt>9.00</dt><dd>කණ්ඩායම් photo එක, ස්තූති කතාව, සැහැල්ලු ආහාර පාන</dd>
+    <dt>9.30</dt><dd>අවසානය</dd>
+  </dl>
+  <p class="hint" style="margin-top:12px">හරියටම රැස්වන ස්ථානය ලියාපදිංචි වූ අයට පසුව WhatsApp මඟින් දන්වනවා.</p>
+
+  <h2>රැගෙන එන්න</h2>
+  <ul class="list">
+    <li>තමන්ගේම ජල බෝතලයක්</li>
+    <li>තොප්පියක් සහ වැසුණු පාවහන් (සෙරෙප්පු නොවේ)</li>
+    <li>පුළුවන් නම් තමන්ගේම අත්වැසුම් යුගලයක්</li>
+  </ul>
+
+  <h2>ආරක්ෂාව</h2>
+  <div class="safety">
+    <ul class="list">
+      <li>දුම්රිය මාර්ගය හරහා යන්න නියමිත ආරක්ෂිත ස්ථානයෙන් පමණයි. ළමුන් සැමවිටම වැඩිහිටියෙකු සමඟ.</li>
+      <li>කිසිවෙකු මුහුදට බහින්නේ නැහැ.</li>
+      <li>වීදුරු, ඉඳිකටු වැනි තියුණු දේ හිස් අතින් අල්ලන්න එපා; කණ්ඩායම් නායකයාට කියන්න.</li>
+    </ul>
+  </div>
+</main>
+
+<footer>
+  <div class="foot-in">ප්‍රශ්න තියෙනවා නම් සමිතියේ නිල අංකයට කතා කරන්න: <a href="tel:+94771518780">077 151 8780</a>. ඔබ දෙන නම සහ දුරකථන අංකය පේන්නේ සමිතියේ නිලධාරීන්ට පමණයි; මේ වැඩසටහන සංවිධානයට පමණක් භාවිත කරනවා.</div>
+</footer>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var EVENT = 'beach2027';
+  var api = (self.APP_CONFIG && self.APP_CONFIG.apiUrl) || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var vals = { people: 1, children: 0 };
+  var KEY = 'hd_su_' + EVENT;
+  function store(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function saved() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+
+  function setCount(r) {
+    if (!r || !r.families) { $('count').textContent = ''; return; }
+    $('count').innerHTML = 'දැනට පවුල් / සාමාජිකයින් <strong>' + r.families + '</strong> ක් ලියාපදිංචි වෙලා · මුළු පිරිස <strong>' + r.people + '</strong>';
+  }
+  function sync() {
+    $('people').textContent = vals.people; $('children').textContent = vals.children;
+    [].forEach.call(document.querySelectorAll('.step'), function (s) {
+      var k = s.getAttribute('data-k'), min = +s.getAttribute('data-min'), max = k === 'children' ? vals.people : +s.getAttribute('data-max');
+      s.querySelector('[data-d="-1"]').disabled = vals[k] <= min; s.querySelector('[data-d="1"]').disabled = vals[k] >= max;
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.step button'), function (b) {
+    b.addEventListener('click', function () {
+      var s = b.parentNode, k = s.getAttribute('data-k'), d = +b.getAttribute('data-d');
+      var max = k === 'children' ? vals.people : +s.getAttribute('data-max');
+      vals[k] = Math.max(+s.getAttribute('data-min'), Math.min(max, vals[k] + d));
+      if (vals.children > vals.people) vals.children = vals.people;
+      sync();
+    });
+  });
+  sync();
+
+  var shareText = 'හෙට දැක්ම පදනම – වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම, 2027 ජනවාරි 22 උදෑසන 6.30. ලියාපදිංචි වෙන්න: ' + location.href.split('#')[0];
+  $('share').href = 'https://wa.me/?text=' + encodeURIComponent(shareText);
+
+  function showDone(r, me) {
+    $('form').style.display = 'none'; $('done').classList.add('on');
+    if (r.cancelled) {
+      $('doneT').textContent = 'සටහන් කළා';
+      $('doneP').textContent = 'ඔබට එන්න බැහැ කියලා සටහන් කළා. අදහස වෙනස් වුණොත් "විස්තර වෙනස් කරන්න" ඔබලා නැවත ලියාපදිංචි වෙන්න.';
+      $('cancel').style.display = 'none';
+    } else {
+      $('doneT').textContent = r.updated ? 'යාවත්කාලීන කළා. ස්තූතියි!' : 'ස්තූතියි, ' + me.name.split(' ')[0] + '!';
+      $('doneP').textContent = 'ඔබ ඇතුළුව ' + me.people + ' දෙනෙක් එනවා කියලා සටහන් කළා. රැස්වන ස්ථානය සහ අවසන් විස්තර ජනවාරි මැද WhatsApp මඟින් එවනවා.';
+      $('cancel').style.display = '';
+    }
+    setCount(r);
+  }
+  function send(extra) {
+    var me = { name: $('name').value.trim(), phone: $('phone').value.trim(), people: vals.people, children: vals.children, note: $('note').value.trim() };
+    if (me.name.length < 2) { $('err').textContent = 'කරුණාකර ඔබගේ නම ලියන්න.'; $('name').focus(); return; }
+    if (me.phone.replace(/\D/g, '').length < 9) { $('err').textContent = 'කරුණාකර නිවැරදි දුරකථන අංකයක් ලියන්න.'; $('phone').focus(); return; }
+    $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'යවමින්…';
+    var body = { action: 'signup', event: EVENT, name: me.name, phone: me.phone, people: me.people, children: me.children, note: me.note };
+    if (extra && extra.cancel) body.cancel = true;
+    fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        $('go').disabled = false; $('go').textContent = 'මමත් එනවා';
+        if (!j.ok) throw new Error(j.error || 'error');
+        me.cancelled = !!j.data.cancelled; store(me); showDone(j.data, me);
+      })
+      .catch(function (e) {
+        $('go').disabled = false; $('go').textContent = 'මමත් එනවා';
+        var m = String(e && e.message || '');
+        $('err').textContent = m === 'signup_busy' ? 'මේ මොහොතේ ගොඩක් අය ලියාපදිංචි වෙනවා. ටික වෙලාවකින් නැවත උත්සාහ කරන්න.' : m === 'signup_invalid' ? 'නම සහ දුරකථන අංකය නැවත බලන්න.' : 'යවන්න බැරි වුණා. අන්තර්ජාල සම්බන්ධතාව බලලා නැවත උත්සාහ කරන්න.';
+        if ($('done').classList.contains('on')) { $('done').classList.remove('on'); $('form').style.display = ''; }
+      });
+  }
+  $('form').addEventListener('submit', function (e) { e.preventDefault(); send(); });
+  $('edit').addEventListener('click', function () { $('done').classList.remove('on'); $('form').style.display = ''; $('name').focus(); });
+  $('cancel').addEventListener('click', function () { if (confirm('ඔබට එන්න බැහැ කියලා සටහන් කරන්නද?')) send({ cancel: true }); });
+
+  var prev = saved();
+  if (prev) { $('name').value = prev.name || ''; $('phone').value = prev.phone || ''; $('note').value = prev.note || ''; vals.people = prev.people || 1; vals.children = prev.children || 0; sync(); }
+
+  if (!api || /PASTE_/.test(api)) { $('err').textContent = 'මේ පිටුව තවම සකසා නැහැ.'; $('go').disabled = true; return; }
+  fetch(api + '?event=' + EVENT).then(function (r) { return r.json(); }).then(function (r) {
+    setCount(r);
+    if (prev) showDone({ families: r.families, people: r.people, updated: false, cancelled: prev.cancelled }, prev);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

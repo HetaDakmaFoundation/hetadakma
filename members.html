@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>සාමාජික පිටුව – හෙට දැක්ම පදනම</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#13275A">
+<meta property="og:title" content="හෙට දැක්ම පදනම – සාමාජික පිටුව">
+<meta property="og:description" content="සාමාජිකයින්ට පමණයි. ඔබගේ දුරකථන අංකයෙන් විවෘත කරන්න.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Serif+Sinhala:wght@500;600;700&family=Noto+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #13275A; --indigo-2: #1C3876; --ink: #172033; --muted: #5B6578; --paper: #FFFFFF; --mist: #F2F4F8;
+    --rule: #DEE3EC; --sun: #D2A33A; --sun-soft: #F5EBCF; --green: #1F7A4C; --red: #B8322A;
+    --serif: 'Noto Serif Sinhala', 'Noto Serif', 'Iskoola Pota', serif;
+    --sans: 'Noto Sans Sinhala', 'Nirmala UI', 'Iskoola Pota', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.75; }
+  a { color: var(--indigo-2); }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- gate ---------- */
+  .gate { min-height: 100vh; display: grid; place-items: center; background: var(--indigo); color: #fff; padding: 28px 20px; }
+  .gate-in { width: 100%; max-width: 400px; }
+  .gate img { width: 88px; height: 88px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--sun); display: block; }
+  .gate h1 { font-family: var(--serif); font-size: 30px; line-height: 1.3; margin: 22px 0 6px; }
+  .gate p { color: rgba(255,255,255,.8); margin: 0 0 22px; }
+  .gate label { display: block; font-weight: 600; margin-bottom: 8px; }
+  .gate input { width: 100%; font: 600 22px var(--sans); letter-spacing: 2px; padding: 12px 14px; border-radius: 12px; border: 0; color: var(--ink); }
+  .gate .go { width: 100%; margin-top: 14px; font: 600 17px var(--sans); background: var(--sun); color: var(--indigo); border: 0; border-radius: 999px; padding: 13px; cursor: pointer; }
+  .gate .go:disabled { opacity: .6; }
+  .gate .err { color: #FFD9D4; min-height: 1.5em; margin-top: 10px; font-size: 14.5px; }
+  .gate small { display: block; color: rgba(255,255,255,.6); margin-top: 18px; font-size: 13px; line-height: 1.6; }
+
+  /* ---------- header & nav ---------- */
+  header { background: var(--indigo); color: #fff; }
+  .h-in { max-width: 880px; margin: 0 auto; padding: 20px 22px 18px; display: flex; align-items: center; gap: 12px; }
+  .h-in img { width: 42px; height: 42px; border-radius: 50%; background: #fff; }
+  .h-in b { font-family: var(--serif); font-weight: 600; font-size: 16px; display: block; line-height: 1.3; }
+  .h-in small { display: block; font-size: 12.5px; color: rgba(255,255,255,.68); }
+  .h-in .out { margin-left: auto; background: none; border: 1px solid rgba(255,255,255,.3); color: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); }
+  .n-in { max-width: 880px; margin: 0 auto; display: flex; gap: 2px; overflow-x: auto; padding: 8px 14px; scrollbar-width: none; }
+  .n-in::-webkit-scrollbar { display: none; }
+  nav a { flex: none; text-decoration: none; font-size: 14.5px; color: var(--muted); padding: 6px 13px; border-radius: 999px; white-space: nowrap; }
+  nav a:hover { color: var(--ink); background: var(--mist); }
+  nav a.on { color: #fff; background: var(--indigo); }
+
+  main { max-width: 880px; margin: 0 auto; padding: 8px 22px 48px; min-height: 60vh; }
+  h2.pt { font-family: var(--serif); font-weight: 700; color: var(--ink); font-size: clamp(28px, 6vw, 38px); line-height: 1.3; margin: 30px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; max-width: 38em; }
+  h3 { font-family: var(--serif); font-weight: 600; color: var(--indigo); font-size: 20px; line-height: 1.5; margin: 30px 0 8px; }
+  .prose { max-width: 38em; }
+  .prose p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .skel { height: 14px; background: var(--mist); border-radius: 7px; margin: 14px 0; }
+
+  /* home */
+  .welcome { font-family: var(--serif); font-size: clamp(26px, 6vw, 34px); font-weight: 700; margin: 30px 0 4px; line-height: 1.35; }
+  .event { border: 1px solid var(--rule); border-left: 4px solid var(--sun); border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+  .event b { display: block; font-family: var(--serif); font-size: 19px; color: var(--indigo); }
+  .event .when { color: var(--muted); font-size: 14.5px; }
+  .event .cta { display: inline-block; margin-top: 10px; background: var(--indigo); color: #fff; text-decoration: none; font-weight: 600; border-radius: 999px; padding: 9px 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 18px; }
+  .grid a { display: block; text-decoration: none; color: var(--ink); background: var(--mist); border-radius: 12px; padding: 14px 16px; }
+  .grid a b { display: block; font-size: 16px; color: var(--indigo); }
+  .grid a span { font-size: 13.5px; color: var(--muted); }
+  .grid a:hover { background: var(--sun-soft); }
+
+  /* journey */
+  .jm { display: grid; grid-template-columns: 120px 1fr; gap: 0 24px; padding-top: 26px; }
+  .jm-l { font-family: var(--serif); font-weight: 600; color: var(--indigo); font-size: 19px; line-height: 1.3; }
+  .jm-l small { display: block; font-family: var(--sans); font-weight: 500; font-size: 12.5px; color: var(--muted); }
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  .st { position: relative; padding: 2px 0 26px 56px; }
+  .st::before { content: ''; position: absolute; left: 19px; top: 46px; bottom: 4px; width: 1px; background: var(--rule); }
+  .st:last-child::before { display: none; }
+  .no { position: absolute; left: 0; top: 2px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: 'Noto Serif', var(--serif); font-weight: 600; font-size: 15px; color: var(--indigo); background: var(--sun-soft); }
+  .st.next .no { background: transparent; border: 1.5px dashed var(--sun); color: var(--sun); }
+  .st .meta { font-size: 13px; color: var(--muted); }
+  .st h4 { font-family: var(--serif); font-weight: 600; font-size: 18.5px; line-height: 1.5; margin: 2px 0 6px; }
+  .st p { margin: 0; white-space: pre-wrap; max-width: 36em; }
+  .st dl { margin: 10px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; max-width: 36em; }
+  .st dt { font-weight: 600; font-size: 14px; color: var(--indigo); }
+  .st dd { margin: 0; font-size: 15px; }
+
+  /* projects */
+  .proj { padding: 16px 0; border-bottom: 1px solid var(--rule); max-width: 40em; }
+  .proj:last-child { border-bottom: 0; }
+  .proj b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .tag { display: inline-block; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 1px 10px; margin-left: 6px; vertical-align: 2px; }
+  .tag.planned { background: var(--sun-soft); color: #8A6418; }
+  .tag.active { background: #E2F2E9; color: var(--green); }
+  .tag.done { background: #E2F2E9; color: var(--green); }
+  .tag.postponed { background: var(--mist); color: var(--muted); }
+  .proj p { margin: 6px 0 0; }
+  .proj .why { color: var(--muted); font-size: 15px; }
+
+  /* constitution */
+  .find { position: sticky; top: 52px; z-index: 4; background: #fff; padding: 10px 0; }
+  .find input { width: 100%; max-width: 38em; font: inherit; padding: 10px 14px; border: 1.5px solid var(--rule); border-radius: 12px; }
+  .toc { columns: 2; column-gap: 24px; max-width: 40em; margin: 10px 0 18px; padding: 0; list-style: none; font-size: 15px; }
+  .toc a { text-decoration: none; }
+  .law h3 { scroll-margin-top: 120px; }
+  .law p { margin: 0 0 8px; max-width: 40em; }
+  .law p.cl { padding-left: 0; }
+  mark { background: var(--sun-soft); color: inherit; border-radius: 3px; }
+  .hidden { display: none !important; }
+
+  /* officers */
+  .off { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 24px; max-width: 760px; }
+  .off div { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .off b { display: block; font-weight: 600; }
+  .off span { font-size: 14px; color: var(--muted); }
+
+  /* fund */
+  .money { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 640px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 8px 0 6px; }
+  .money div { padding: 14px 0; }
+  .money div + div { border-left: 1px solid var(--rule); padding-left: 16px; }
+  .money b { display: block; font-family: 'Noto Serif', var(--serif); font-size: 24px; font-weight: 600; color: var(--indigo); font-variant-numeric: lining-nums tabular-nums; }
+  .money span { font-size: 13.5px; color: var(--muted); }
+  .bars { max-width: 640px; margin-top: 10px; }
+  .bar { display: grid; grid-template-columns: 70px 1fr 110px; align-items: center; gap: 12px; padding: 5px 0; font-size: 14.5px; }
+  .bar i { display: block; height: 10px; background: var(--sun); border-radius: 5px; }
+  .bar em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  details { border-bottom: 1px solid var(--rule); max-width: 42em; }
+  summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: var(--sun); font-size: 20px; line-height: 1; }
+  details[open] summary::after { content: '–'; }
+  summary small { color: var(--muted); font-weight: 400; font-size: 13.5px; display: block; }
+  .mins { white-space: pre-wrap; padding: 0 0 16px; font-size: 15px; }
+
+  footer { background: var(--mist); border-top: 1px solid var(--rule); }
+  .f-in { max-width: 880px; margin: 0 auto; padding: 22px 22px 34px; font-size: 14px; color: var(--muted); }
+  .f-in strong { color: var(--ink); }
+  .wm { position: fixed; right: 10px; bottom: 8px; z-index: 6; font-size: 11.5px; color: rgba(23,32,51,.45); background: rgba(255,255,255,.8); border-radius: 6px; padding: 2px 8px; pointer-events: none; }
+
+  @media (max-width: 640px) {
+    main, .h-in, .f-in { padding-left: 18px; padding-right: 18px; }
+    .jm { grid-template-columns: 1fr; }
+    .jm-l { display: flex; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+    .toc { columns: 1; }
+    .money { grid-template-columns: 1fr 1fr; }
+    .money div:nth-child(3) { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
+    .bar { grid-template-columns: 56px 1fr 92px; }
+    .st dl { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media print { nav, .out, .find { display: none; } .wm { position: static; display: block; margin: 10px 22px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  var API = (self.APP_CONFIG && self.APP_CONFIG.apiUrl) || '';
+  var KEY = 'hd_mpass';
+  var app = document.getElementById('app');
+  var DATA = null;
+  var M = ['ජනවාරි', 'පෙබරවාරි', 'මාර්තු', 'අප්‍රේල්', 'මැයි', 'ජූනි', 'ජූලි', 'අගෝස්තු', 'සැප්තැම්බර්', 'ඔක්තෝබර්', 'නොවැම්බර්', 'දෙසැම්බර්'];
+  var MS = ['ජන', 'පෙබ', 'මාර්තු', 'අප්‍රේල්', 'මැයි', 'ජුනි', 'ජූලි', 'අගෝ', 'සැප්', 'ඔක්', 'නොවැ', 'දෙසැ'];
+  var POS = { chair: 'සභාපති', vicechair: 'උප සභාපති', secretary: 'ලේකම්', deputysecretary: 'උප ලේකම්', treasurer: 'භාණ්ඩාගාරික', deputytreasurer: 'උප භාණ්ඩාගාරික', coordinator: 'සම්බන්ධීකාරක', committee: 'කාරක සභික', legal: 'නීති උපදේශක', patron: 'අනුශාසක' };
+  var POS_ORDER = ['chair', 'vicechair', 'secretary', 'deputysecretary', 'treasurer', 'deputytreasurer', 'coordinator', 'committee', 'legal', 'patron'];
+  var KIND = { start: 'ආරම්භය', meeting: 'රැස්වීම', decision: 'තීරණය', registration: 'ලියාපදිංචිය', project: 'ව්‍යාපෘතිය', school: 'පාසල', upcoming: 'ඉදිරියට' };
+  var PSTAT = { planned: 'සැලසුම් කළ', active: 'ක්‍රියාත්මකයි', done: 'අවසන්', postponed: 'කල් දැමූ' };
+  var TABS = [['home', 'මුල් පිටුව'], ['story', 'අපේ කතාව'], ['journey', 'අපේ ගමන'], ['projects', 'ව්‍යාපෘති'], ['constitution', 'ව්‍යවස්ථාව'], ['officers', 'නිලධාරීන්'], ['fund', 'අරමුදල සහ වාර්තා']];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function rs(n) { return 'රු. ' + Number(n || 0).toLocaleString('en-US'); }
+  function dkey(d) { d = String(d || ''); return d.length === 7 ? d + '-15' : d; }
+  function mName(ym) { return M[Number(String(ym).split('-')[1]) - 1] || ''; }
+  function pretty(d) { d = String(d || ''); if (!d) return ''; var p = d.slice(0, 10).split('-'); if (p.length < 3) return p[0] + ' ' + mName(d); return p[0] + ' ' + M[Number(p[1]) - 1] + ' ' + Number(p[2]); }
+  function pass() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function post(body) {
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j.data; });
+  }
+
+  /* ---------- gate: phone number from the member list ---------- */
+  function gate(msg) {
+    app.innerHTML = '<div class="gate"><div class="gate-in"><img src="icons/logo.png" alt="">' +
+      '<h1>සාමාජික පිටුව</h1><p>හෙට දැක්ම පදනමේ සාමාජිකයින්ට පමණයි. සමිතියේ සාමාජික ලැයිස්තුවේ ඇති ඔබගේ දුරකථන අංකය ඇතුළත් කරන්න.</p>' +
+      '<form id="gf"><label for="ph">දුරකථන අංකය</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" maxlength="16">' +
+      '<button class="go" id="go" type="submit">විවෘත කරන්න</button><div class="err" id="ge" role="alert">' + esc(msg || '') + '</div></form>' +
+      '<small>ඔබගේ අංකය වැඩ නොකරන්නේ නම් සමිතියේ නිල අංකයට (077 151 8780) කතා කරන්න. මේ පිටුවේ ඇති දේ සමිතියේ සාමාජිකයින්ට පමණයි; කරුණාකර link එක හෝ screenshots වෙනත් අයට යොමු නොකරන්න.</small></div></div>';
+    var f = document.getElementById('gf'), ph = document.getElementById('ph'), go = document.getElementById('go'), ge = document.getElementById('ge');
+    setTimeout(function () { ph.focus(); }, 80);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (ph.value.replace(/\D/g, '').length < 9) { ge.textContent = 'නිවැරදි දුරකථන අංකයක් ඇතුළත් කරන්න.'; return; }
+      go.disabled = true; go.textContent = 'බලමින්…'; ge.textContent = '';
+      post({ action: 'memberLogin', phone: ph.value }).then(function (r) {
+        localStorage.setItem(KEY, JSON.stringify(r)); load();
+      }).catch(function (er) {
+        go.disabled = false; go.textContent = 'විවෘත කරන්න';
+        var m = er.message;
+        ge.textContent = m === 'member_not_found' ? 'මේ අංකය සාමාජික ලැයිස්තුවේ නැහැ. වෙනත් අංකයක් (WhatsApp අංකය) උත්සාහ කරන්න, නැත්නම් නිලධාරියෙකුට කතා කරන්න.' : m === 'member_busy' ? 'මේ මොහොතේ කාර්යබහුලයි. මිනිත්තුවකින් නැවත උත්සාහ කරන්න.' : 'සම්බන්ධ වෙන්න බැරි වුණා. අන්තර්ජාලය බලලා නැවත උත්සාහ කරන්න.';
+      });
+    });
+  }
+  function logout() { localStorage.removeItem(KEY); DATA = null; gate(); }
+
+  function load() {
+    var p = pass(); if (!p) return gate();
+    shell(p.name);
+    document.getElementById('main').innerHTML = '<div class="skel" style="width:40%;margin-top:40px"></div><div class="skel"></div><div class="skel" style="width:80%"></div>';
+    post({ action: 'memberData', pass: p.pass }).then(function (d) { DATA = d; route(); })
+      .catch(function (e) { if (e.message === 'member_pass') { localStorage.removeItem(KEY); gate('ඔබගේ පිවිසුම කල් ඉකුත් වුණා. නැවත දුරකථන අංකය ඇතුළත් කරන්න.'); } else document.getElementById('main').innerHTML = '<p class="muted" style="padding:50px 0">පූරණය කරන්න බැරි වුණා. අන්තර්ජාල සම්බන්ධතාව බලලා පිටුව නැවත පූරණය කරන්න.</p>'; });
+  }
+  function shell(name) {
+    app.innerHTML = '<header><div class="h-in"><img src="icons/logo.png" alt=""><div><b>හෙට දැක්ම පදනම</b><small>සාමාජික පිටුව</small></div><button class="out" id="out">ඉවත් වන්න</button></div></header>' +
+      '<nav aria-label="කොටස්"><div class="n-in" id="nav">' + TABS.map(function (t) { return '<a href="#' + t[0] + '" data-t="' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div></nav>' +
+      '<main id="main"></main>' +
+      '<footer><div class="f-in">විවෘත කළේ: <strong>' + esc(name) + '</strong>. මේ පිටුවේ ඇති දේ හෙට දැක්ම පදනමේ සාමාජිකයින්ට පමණයි – කරුණාකර link එක, screenshots හෝ ලේඛන සමිතියෙන් පිටත අයට යොමු නොකරන්න. ප්‍රශ්න තියෙනවා නම් නිල අංකයට කතා කරන්න: <a href="tel:+94771518780">077 151 8780</a>.<span id="upd"></span></div></footer>' +
+      '<div class="wm">' + esc(name) + ' · සාමාජිකයින්ට පමණයි</div>';
+    document.getElementById('out').onclick = function () { if (confirm('මේ උපාංගයෙන් ඉවත් වන්නද?')) logout(); };
+  }
+
+  function route() {
+    if (!DATA) return;
+    var t = (location.hash || '#home').slice(1).split('/')[0];
+    if (!TABS.some(function (x) { return x[0] === t; })) t = 'home';
+    [].forEach.call(document.querySelectorAll('#nav a'), function (a) { var on = a.getAttribute('data-t') === t; a.classList.toggle('on', on); if (on && a.scrollIntoView) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    var main = document.getElementById('main');
+    main.innerHTML = ({ home: vHome, story: vStory, journey: vJourney, projects: vProjects, constitution: vLaw, officers: vOfficers, fund: vFund })[t]();
+    if (t === 'constitution') wireLaw();
+    if (DATA.updated) document.getElementById('upd').textContent = ' දත්ත යාවත්කාලීන වුණේ ' + pretty(DATA.updated) + '.';
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- sections ---------- */
+  function vHome() {
+    var first = String(DATA.me || '').split(' ')[0];
+    var b = DATA.beach || {};
+    var meets = (DATA.upcoming || []).map(function (m) { return '<div class="event"><b>' + esc(m.title) + '</b><span class="when">' + esc(pretty(m.date)) + (m.time ? ' · ' + esc(m.time) : '') + '</span></div>'; }).join('');
+    return '<p class="welcome">ආයුබෝවන් ' + esc(first) + '</p><p class="sub">සමිතිය ගැන ඔබ දැනගත යුතු දේ – අපේ කතාව, ව්‍යවස්ථාව, ව්‍යාපෘති, නිලධාරීන් සහ අරමුදල – එක තැනක.</p>' +
+      '<div class="event"><b>වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම</b><span class="when">2027 ජනවාරි 22, සිකුරාදා (දුරුතු පොහොය) · උදෑසන 6.30–9.30</span>' +
+      (b.families ? '<div class="muted" style="font-size:14.5px">දැනට ලියාපදිංචි: ' + b.families + ' (මුළු පිරිස ' + b.people + ')</div>' : '') +
+      '<a class="cta" href="beach.html">මමත් එනවා – ලියාපදිංචි වෙන්න</a></div>' + meets +
+      '<div class="grid">' +
+      '<a href="#story"><b>අපේ කතාව</b><span>අදහස ඉපදුණේ කොහොමද, තීරණ ගත්තේ ඇයි</span></a>' +
+      '<a href="#journey"><b>අපේ ගමන</b><span>මුල සිට අද දක්වා පියවරෙන් පියවර</span></a>' +
+      '<a href="#projects"><b>ව්‍යාපෘති</b><span>සැලසුම් කළ සහ ඉදිරි වැඩසටහන්</span></a>' +
+      '<a href="#constitution"><b>ව්‍යවස්ථාව</b><span>2026.11.21 සංශෝධිත – වගන්ති සොයන්න</span></a>' +
+      '<a href="#officers"><b>නිලධාරීන්</b><span>දැනට තනතුරු දරන අය</span></a>' +
+      '<a href="#fund"><b>අරමුදල සහ වාර්තා</b><span>ශේෂය සහ අනුමත රැස්වීම් වාර්තා</span></a>' +
+      '</div>';
+  }
+  function paras(body) {
+    return String(body || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l, i) {
+      var isHead = /^#/.test(l) || (/කොටස\s*[:：]/.test(l) && l.length < 90) || (i > 1 && l.length < 30 && /\.$/.test(l)) || (l.length < 70 && !/[.?!]$/.test(l) && !/^[-•]/.test(l));
+      return isHead ? '<h3>' + esc(l.replace(/^#+\s*/, '').replace(/[:：.]$/, '')) + '</h3>' : '<p>' + esc(l) + '</p>';
+    }).join('');
+  }
+  function vStory() {
+    var s = DATA.story;
+    if (!s) return '<h2 class="pt">අපේ කතාව</h2><p class="muted">තවම එකතු කර නැහැ.</p>';
+    return '<h2 class="pt">අපේ කතාව</h2><p class="sub">batch හමුවක ඉපදුණ අදහසක ඉඳන් අද දක්වා – අපි කළ දේ සහ ඒ හැම දෙයක්ම කළේ ඇයි කියලා.</p><div class="prose">' + paras(s.body) + '</div>';
+  }
+  function vJourney() {
+    var items = (DATA.journey || []).slice().sort(function (a, b) { return dkey(a.date).localeCompare(dkey(b.date)); });
+    if (!items.length) return '<h2 class="pt">අපේ ගමන</h2><p class="muted">තවම පියවර නැහැ.</p>';
+    var months = []; items.forEach(function (e) { var m = String(e.date).slice(0, 7); if (months.indexOf(m) < 0) months.push(m); });
+    var n = 0;
+    return '<h2 class="pt">අපේ ගමන</h2><p class="sub">සිදු වුණ දේ, ඇයි ඒ තීරණ ගත්තේ, ඒවායින් මොකද වුණේ.</p>' + months.map(function (m) {
+      return '<section class="jm"><div class="jm-l">' + esc(mName(m)) + '<small>' + esc(m.slice(0, 4)) + '</small></div><ol class="steps">' +
+        items.filter(function (e) { return String(e.date).slice(0, 7) === m; }).map(function (e) {
+          n++; var nx = e.category === 'upcoming';
+          return '<li class="st' + (nx ? ' next' : '') + '"><span class="no">' + (n < 10 ? '0' + n : n) + '</span><div class="meta">' + esc(String(e.date).length > 7 ? mName(e.date) + ' ' + Number(String(e.date).slice(8, 10)) : mName(e.date) + ' මාසයේ') + ' · ' + esc(KIND[e.category] || '') + '</div>' +
+            '<h4>' + esc(e.title) + '</h4>' + (e.body ? '<p>' + esc(e.body) + '</p>' : '') +
+            ((e.why || e.result) ? '<dl>' + (e.why ? '<dt>ඇයි?</dt><dd>' + esc(e.why) + '</dd>' : '') + (e.result ? '<dt>ප්‍රතිඵලය</dt><dd>' + esc(e.result) + '</dd>' : '') + '</dl>' : '') + '</li>';
+        }).join('') + '</ol></section>';
+    }).join('');
+  }
+  function vProjects() {
+    var all = DATA.projects || [], order = ['active', 'planned', 'postponed', 'done'];
+    var head = { active: 'දැන් කරමින් පවතින', planned: 'ඉදිරියට සැලසුම් කළ', postponed: 'ලියාපදිංචියෙන් පසු කරන්න කල් තැබූ', done: 'අවසන් කළ' };
+    return '<h2 class="pt">ව්‍යාපෘති</h2><p class="sub">සමිතිය සැලසුම් කරපු සහ ඉදිරියට කරන්න බලාපොරොත්තු වෙන වැඩ. ලොකු ව්‍යාපෘති පටන් ගන්නේ ලියාපදිංචිය සහ නිල ගිණුම විවෘත කළාට පස්සේ.</p>' +
+      order.map(function (st) {
+        var l = all.filter(function (p) { return (p.status || 'planned') === st; }); if (!l.length) return '';
+        return '<h3>' + head[st] + '</h3>' + l.map(function (p) {
+          return '<div class="proj"><b>' + esc(p.title) + '</b><span class="tag ' + esc(st) + '">' + esc(PSTAT[st] || st) + '</span>' +
+            (p.description ? '<p>' + esc(p.description) + '</p>' : '') + (p.why ? '<p class="why">' + esc(p.why) + '</p>' : '') + '</div>';
+        }).join('');
+      }).join('');
+  }
+  function vLaw() {
+    var c = DATA.constitution; if (!c) return '<h2 class="pt">ව්‍යවස්ථාව</h2><p class="muted">තවම එකතු කර නැහැ.</p>';
+    var lines = String(c.body).split('\n'), toc = [], out = [], intro = [], sec = 0;
+    lines.forEach(function (l) {
+      l = l.trim(); if (!l || /^#\s/.test(l)) return;
+      var m = l.match(/^##\s+(.*)$/);
+      if (m) { sec++; toc.push('<li><a href="#constitution/s' + sec + '" data-s="' + sec + '">' + esc(m[1]) + '</a></li>'); out.push('</div><div class="sec" data-sec="' + sec + '"><h3 id="s' + sec + '">' + esc(m[1]) + '</h3>'); }
+      else (sec ? out : intro).push('<p class="cl">' + esc(l) + '</p>');
+    });
+    return '<h2 class="pt">ව්‍යවස්ථාව</h2><p class="sub">' + esc(c.title || '') + '</p>' + (intro.length ? '<div class="prose muted" style="font-size:15px">' + intro.join('') + '</div>' : '') +
+      '<div class="find"><input id="lf" type="search" placeholder="වචනයක් හෝ වගන්ති අංකයක් සොයන්න (උදා: සාමාජිකත්වය, 7.2)" aria-label="ව්‍යවස්ථාවේ සොයන්න"></div>' +
+      '<ul class="toc" id="toc">' + toc.join('') + '</ul><div class="law" id="law"><div>' + out.join('') + '</div></div>';
+  }
+  function wireLaw() {
+    var inp = document.getElementById('lf'), law = document.getElementById('law'), toc = document.getElementById('toc');
+    if (!inp) return;
+    var orig = law.innerHTML;
+    [].forEach.call(toc.querySelectorAll('a'), function (a) { a.addEventListener('click', function (e) { e.preventDefault(); var el = document.getElementById('s' + a.getAttribute('data-s')); if (el) el.scrollIntoView({ behavior: 'smooth' }); }); });
+    var tmr;
+    inp.addEventListener('input', function () {
+      clearTimeout(tmr); tmr = setTimeout(function () {
+        var q = inp.value.trim(); law.innerHTML = orig; toc.classList.toggle('hidden', !!q);
+        if (!q) return;
+        var re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), hits = 0;
+        [].forEach.call(law.querySelectorAll('.sec'), function (s) {
+          var any = false;
+          [].forEach.call(s.querySelectorAll('p,h3'), function (p) {
+            if (p.textContent.indexOf(q) >= 0) { any = true; hits++; p.innerHTML = esc(p.textContent).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '<mark>$&</mark>'); }
+            else if (p.tagName === 'P') p.classList.add('hidden');
+          });
+          s.classList.toggle('hidden', !any);
+        });
+        if (!hits) law.innerHTML = '<p class="muted">"' + esc(q) + '" හමු වුණේ නැහැ.</p>';
+      }, 200);
+    });
+  }
+  function vOfficers() {
+    var all = (DATA.officers || []).slice().sort(function (a, b) { return POS_ORDER.indexOf(a.position) - POS_ORDER.indexOf(b.position); });
+    var core = all.filter(function (o) { return ['chair', 'vicechair', 'secretary', 'deputysecretary', 'treasurer', 'deputytreasurer', 'coordinator'].indexOf(o.position) >= 0; });
+    var comm = all.filter(function (o) { return o.position === 'committee'; });
+    var other = all.filter(function (o) { return core.indexOf(o) < 0 && comm.indexOf(o) < 0; });
+    var list = function (l) { return '<div class="off">' + l.map(function (o) { return '<div><b>' + esc(o.name) + '</b><span>' + esc(POS[o.position] || o.position) + (o.fromDate ? ' · ' + esc(pretty(o.fromDate)) + ' සිට' : '') + '</span></div>'; }).join('') + '</div>'; };
+    return '<h2 class="pt">නිලධාරීන්</h2><p class="sub">දැනට තනතුරු දරන අය. සමිතිය ගැන ප්‍රශ්නයක් තියෙනවා නම් නිලධාරියෙකුට හෝ නිල අංකයට කතා කරන්න.</p>' +
+      (core.length ? '<h3>නිලධාරී මණ්ඩලය</h3>' + list(core) : '') + (comm.length ? '<h3>කාරක සභාව</h3>' + list(comm) : '') + (other.length ? '<h3>උපදේශක</h3>' + list(other) : '');
+  }
+  function vFund() {
+    var f = DATA.fund || {}, months = f.months || [], max = Math.max.apply(null, months.map(function (m) { return m.amount; }).concat([1]));
+    var mins = DATA.minutes || [];
+    return '<h2 class="pt">අරමුදල සහ වාර්තා</h2><p class="sub">ලියාපදිංචිය අවසන් වන තුරු ක්‍රියාකාරී සාමාජිකයින්ගේ ස්වේච්ඡා දායකත්වය භාණ්ඩාගාරිකගේ තාවකාලික Commercial Bank ගිණුමේ තැන්පත් කරනවා. ලියාපදිංචියෙන් පසු මේ මුදල් පදනමේ නිල ගිණුමට මාරු කරනවා. තනි තනි අයගේ ගෙවීම් මෙහි පෙන්වන්නේ නැහැ.</p>' +
+      '<div class="money"><div><b>' + rs(f.balance) + '</b><span>දැනට ශේෂය</span></div><div><b>' + rs(f.income) + '</b><span>මුළු ලැබීම්</span></div><div><b>' + rs(f.expense) + '</b><span>මුළු වියදම්</span></div></div>' +
+      (months.length ? '<h3>මාසික ස්වේච්ඡා දායකත්ව</h3><div class="bars">' + months.map(function (m) { return '<div class="bar"><span>' + esc(MS[Number(m.month.slice(5, 7)) - 1] + ' ' + m.month.slice(2, 4)) + '</span><i style="width:' + Math.max(4, Math.round(m.amount / max * 100)) + '%"></i><em>' + rs(m.amount) + '</em></div>'; }).join('') + '</div>' : '') +
+      ((f.inKind || []).length ? '<h3>ද්‍රව්‍යමය පරිත්‍යාග</h3><ul class="prose">' + f.inKind.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<h3>අනුමත රැස්වීම් වාර්තා</h3>' + (mins.length ? '<p class="muted" style="font-size:14.5px">ඊළඟ සභා රැස්වීමේදී අනුමත කළ වාර්තා පමණක් මෙහි පෙන්වනවා.</p>' + mins.map(function (m) { return '<details><summary><span>' + esc(m.title) + '<small>' + esc(pretty(m.date)) + '</small></span></summary><div class="mins">' + esc(m.minutes) + '</div></details>'; }).join('') : '<p class="muted">තවම අනුමත වාර්තා නැහැ.</p>');
+  }
+
+  window.addEventListener('hashchange', route);
+  if (!API || /PASTE_/.test(API)) { app.innerHTML = '<p style="padding:40px">මේ පිටුව තවම සකසා නැහැ.</p>'; return; }
+  load();
+})();
+</script>
+</body>
+</html>
