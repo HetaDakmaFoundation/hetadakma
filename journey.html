@@ -5,42 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>අපේ ගමන – හෙට දැක්ම පදනම</title>
 <meta name="description" content="හෙට දැක්ම පදනම – 2026 ජූනි සිට අද දක්වා, පියවරෙන් පියවර">
-<meta name="theme-color" content="#13275A">
+<meta name="theme-color" content="#0B1933">
 <meta property="og:title" content="අපේ ගමන – හෙට දැක්ම පදනම">
 <meta property="og:description" content="මුල සිට අද දක්වා සිදු වුණ දේ, ඇයි ඒ තීරණ ගත්තේ, ඒවායින් මොකද වුණේ.">
 <meta property="og:image" content="icons/icon-512.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600&family=Noto+Serif+Sinhala:wght@500;600;700&family=Noto+Serif:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
 <style>
-  :root {
-    --indigo: #13275A;
-    --indigo-2: #1C3876;
-    --ink: #172033;
-    --muted: #5B6578;
-    --paper: #FFFFFF;
-    --mist: #F2F4F8;
-    --rule: #DEE3EC;
-    --sun: #D2A33A;
-    --sun-soft: #F5EBCF;
-    --serif: 'Noto Serif Sinhala', 'Noto Serif', 'Iskoola Pota', serif;
-    --sans: 'Noto Sans Sinhala', 'Nirmala UI', 'Iskoola Pota', system-ui, sans-serif;
-  }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.75; }
   a { color: inherit; }
-  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 4px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 
   /* ---------- hero: the sunrise from the foundation's emblem ---------- */
-  .hero { position: relative; background: var(--indigo); color: #fff; overflow: hidden; }
+  .hero { position: relative; background: var(--nav); color: #fff; overflow: hidden; }
   .hero-in { max-width: 860px; margin: 0 auto; padding: 28px 24px 0; }
   .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
   .brand img { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
   .brand b { font-family: var(--serif); font-weight: 600; font-size: 17px; display: block; line-height: 1.3; }
   .brand small { display: block; font-size: 12.5px; color: rgba(255,255,255,.66); letter-spacing: .2px; }
-  .hero h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(54px, 15vw, 104px); line-height: 1.12; margin: 44px 0 10px; letter-spacing: -.5px; }
+  .hero h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(54px, 15vw, 104px); line-height: 1.12; margin: 44px 0 10px; letter-spacing: -.5px; }
   .lede { max-width: 34em; font-size: 17px; line-height: 1.8; color: rgba(255,255,255,.86); margin: 0; }
   .span { margin-top: 22px; font-size: 14px; color: rgba(255,255,255,.7); }
   .span strong { color: #fff; font-weight: 600; }
@@ -52,32 +37,32 @@
   }
 
   /* ---------- month navigator ---------- */
-  .months { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--rule); }
+  .months { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule); }
   .months-in { max-width: 860px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; }
   .months-in::-webkit-scrollbar { display: none; }
-  .months a { flex: none; text-decoration: none; font-size: 14px; color: var(--muted); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .months a { flex: none; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; color: var(--muted); padding: 6px 12px; border-radius: 10px; white-space: nowrap; }
   .months a:hover { color: var(--ink); background: var(--mist); }
-  .months a.on { color: #fff; background: var(--indigo); }
+  .months a.on { color: var(--card); background: var(--ink); }
 
   /* ---------- the journey ---------- */
   main { max-width: 860px; margin: 0 auto; padding: 8px 24px 40px; }
   .note { font-size: 14.5px; color: var(--muted); border-left: 3px solid var(--sun); padding: 2px 0 2px 14px; margin: 28px 0 8px; max-width: 40em; }
   .month { display: grid; grid-template-columns: 148px 1fr; gap: 0 28px; padding-top: 36px; scroll-margin-top: 64px; }
-  .mlabel { font-family: var(--serif); font-weight: 600; color: var(--indigo); font-size: 22px; line-height: 1.3; position: sticky; top: 74px; align-self: start; padding-top: 4px; }
+  .mlabel { font-family: var(--serif); font-weight: 600; color: var(--title); font-size: 22px; line-height: 1.3; position: sticky; top: 74px; align-self: start; padding-top: 4px; }
   .mlabel small { display: block; font-family: var(--sans); font-weight: 500; font-size: 13px; color: var(--muted); margin-top: 2px; }
   ol.steps { list-style: none; margin: 0; padding: 0; }
   .step { position: relative; padding: 4px 0 30px 64px; }
   .step::before { content: ''; position: absolute; left: 21px; top: 52px; bottom: 6px; width: 1px; background: var(--rule); }
-  .no { position: absolute; left: 0; top: 2px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: 'Noto Serif', var(--serif); font-weight: 600; font-size: 17px; color: var(--indigo); background: var(--sun-soft); }
+  .no { position: absolute; left: 0; top: 2px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: Georgia, var(--serif); font-weight: 600; font-size: 17px; color: var(--bronze); background: var(--sun-soft); }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); }
-  .meta .kind { color: var(--indigo-2); font-weight: 600; }
+  .meta .kind { color: var(--bronze); font-weight: 600; }
   .step h3 { font-family: var(--serif); font-weight: 600; font-size: 21px; line-height: 1.5; margin: 4px 0 8px; color: var(--ink); max-width: 30em; }
   .body { margin: 0; white-space: pre-wrap; max-width: 38em; }
   dl { margin: 14px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; max-width: 38em; }
-  dt { font-weight: 600; font-size: 14px; color: var(--indigo); padding-top: 2px; }
-  dd { margin: 0; font-size: 15px; color: #30394A; }
+  dt { font-weight: 600; font-size: 14px; color: var(--title); padding-top: 2px; }
+  dd { margin: 0; font-size: 15px; color: var(--ink); }
   dd.res { background: var(--mist); border-radius: 8px; padding: 8px 12px; margin-left: -12px; }
-  .step.next .no { background: transparent; border: 1.5px dashed var(--sun); color: var(--sun); }
+  .step.next .no { background: transparent; border: 1.5px dashed var(--sun); color: var(--bronze); }
   .step.next::before { background: none; border-left: 1px dashed var(--rule); }
   .step:last-child::before { display: none; }
 
@@ -88,8 +73,8 @@
   .foot-in { max-width: 860px; margin: 0 auto; padding: 32px 24px 44px; display: grid; gap: 16px; }
   .foot-in p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 40em; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 15px var(--sans); text-decoration: none; border-radius: 999px; padding: 10px 18px; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; }
-  .btn.primary { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  .btn { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; font: 600 15px var(--sans); text-decoration: none; border-radius: 10px; padding: 10px 18px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--royal); color: var(--on-royal); border-color: var(--nav); }
   .btn svg { width: 18px; height: 18px; }
   .stamp { font-size: 13px; color: var(--muted); }
 
@@ -109,7 +94,7 @@
   }
   @media print {
     .months, .actions { display: none; }
-    .hero { background: #fff; color: var(--ink); }
+    .hero { background: var(--card); color: var(--ink); }
     .lede, .span, .brand small { color: var(--muted); }
     .horizon { display: none; }
     .step { break-inside: avoid; }
@@ -118,22 +103,24 @@
 </style>
 </head>
 <body>
+<script>try{var _m=localStorage.getItem("hd_theme");if(_m==="night"||(_m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark")}catch(e){}</script>
 <header class="hero">
+  <span class="crest" aria-hidden="true"></span>
   <div class="hero-in">
-    <div class="brand"><img src="icons/logo.png" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
+    <div class="brand"><img src="icons/seal.webp" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
     <h1>අපේ ගමන</h1>
     <p class="lede">batch get-together එකක ඉපදුණ අදහසක ඉඳන් අද දක්වා සිදු වුණ දේ, ඇයි ඒ තීරණ ගත්තේ, ඒවායින් මොකද වුණේ කියලා පියවරෙන් පියවර.</p>
     <p class="span" id="span"></p>
   </div>
   <svg class="horizon" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <g class="sun">
-      <g stroke="#D2A33A" stroke-width="2" stroke-linecap="round" opacity=".55">
+      <g stroke="#D6B77A" stroke-width="2" stroke-linecap="round" opacity=".55">
         <line x1="600" y1="40" x2="600" y2="8"/><line x1="548" y1="47" x2="538" y2="17"/><line x1="652" y1="47" x2="662" y2="17"/>
         <line x1="502" y1="66" x2="482" y2="41"/><line x1="698" y1="66" x2="718" y2="41"/><line x1="465" y1="96" x2="438" y2="78"/><line x1="735" y1="96" x2="762" y2="78"/>
       </g>
-      <path d="M470 150 A130 130 0 0 1 730 150 Z" fill="#D2A33A"/>
+      <path d="M470 150 A130 130 0 0 1 730 150 Z" fill="#D6B77A"/>
     </g>
-    <rect x="0" y="149" width="1200" height="1" fill="#D2A33A" opacity=".7"/>
+    <rect x="0" y="149" width="1200" height="1" fill="#D6B77A" opacity=".7"/>
   </svg>
 </header>
 

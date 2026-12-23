@@ -25,7 +25,7 @@ const VOLUNTARY = (self.APP_CONFIG && self.APP_CONFIG.feesMode || 'voluntary') !
 const t = (k, ...p) => fmtStr((VOLUNTARY && I18N.vol[lang] && I18N.vol[lang][k]) ?? (I18N[lang] && I18N[lang][k]) ?? I18N.si[k] ?? k, p);
 const L = (g, code) => { const e = LABELS[g] && LABELS[g][code]; return e ? e[lang === 'en' ? 1 : 0] : (code || '—'); };
 const opts = (g) => Object.keys(LABELS[g]).map((k) => [k, L(g, k)]);
-const money = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const money = (n) => (lang === 'en' ? 'Rs. ' : 'රු. ') + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const monthName = (ym) => { const [y, m] = String(ym).split('-'); return (MONTHS[lang][Number(m) - 1] || '') + ' ' + y; };
 const prettyDate = (d) => { if (!d) return ''; const [y, m, dd] = d.slice(0, 10).split('-'); return lang === 'en' ? `${Number(dd)} ${MONTHS.en[m - 1].slice(0, 3)} ${y}` : `${y} ${MONTHS.si[m - 1]} ${Number(dd)}`; };
 function ago(ts) {
@@ -44,31 +44,41 @@ function h(tag, attrs, ...kids) {
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v);
   }
+  if (attrs && attrs.onclick && /^(div|span|article|section|tr)$/.test(tag) && !attrs.role && !/overlay/.test(attrs.class || '')) {
+    e.setAttribute('role', 'button'); e.tabIndex = 0;
+    e.addEventListener('keydown', (ev) => { if (ev.target === e && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); e.click(); } });
+  }
   kids.flat(Infinity).forEach((c) => { if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(String(c))); });
   return e;
 }
 const P = {
-  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', tasks: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
-  topics: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8M8 13h5', more: 'M4 6h16M4 12h16M4 18h16', plus: 'M12 5v14M5 12h14',
-  meet: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', money: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
-  users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
-  report: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8M8 9h2', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-  poll: 'M18 20V10M12 20V4M6 20v-6', back: 'M15 18l-6-6 6-6', refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
-  chev: 'M9 18l6-6-6-6', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  moon: 'M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14', sun: 'M12 7a5 5 0 1 0 .01 0M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4', x: 'M6 6L18 18M18 6L6 18', folder: 'M3 5h7l2 3h9v12H3zM3 11h18', chart: 'M4 4h16v16H4z M8 15v-3 M12 15V8 M16 15v-5', idcard: 'M3 5H21V19H3Z M7 10a2 2 0 1 0 .01 0 M5 16q2 -4 5 0 M13 10h5 M13 14h4', eyeoff: 'M2 12Q12 -3 22 12Q12 27 2 12Z M12 9a3 3 0 1 0 .01 0 M3 3L21 21',
+  home: 'M3 10L12 3L21 10V21H15V14H9V21H3Z', tasks: 'M4 5H20V21H4Z M8 3V7M16 3V7M8 13L11 16L16 10',
+  topics: 'M4 5h16v13H9l-5 4zM8 9h8M8 13h5', more: 'M4 6h16M4 12h16M4 18h16', plus: 'M12 4V20M4 12H20',
+  meet: 'M3 6H21V21H3Z M3 10H21M8 3V7M16 3V7', money: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  users: 'M15 21V18Q15 14 9 14T3 18V21 M9 3A4 4 0 1 1 8.99 3 M17 4Q23 8 17 11M18 15Q22 16 21 21',
+  report: 'M5 3H19V21H5Z M9 9H15M9 14H15', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  poll: 'M4 19V12M12 19V5M20 19V9', back: 'M15 5L8 12L15 19', refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
+  chev: 'M9 5L16 12L9 19', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', cal: 'M3 6H21V21H3Z M3 10H21M8 3V7M16 3V7',
   pin: 'M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', chat: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l2-5.2a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z',
   paste: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM9 13h6M9 17h4',
   clip: 'M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z', file: 'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7',
   phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z',
-  bell: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0', globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  bell: 'M5 16Q7 14 7 9A5 5 0 0 1 17 9Q17 14 19 16V18H5ZM10 20Q12 23 14 20', globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
   download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3', logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', flag: 'M5 21V4h11l-1.5 4L16 12H5', shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z', eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', check: 'M20 6L9 17l-5-5', share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
-  wallet: 'M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4M18 12a2 2 0 0 0 0 4h4v-4z',
-  book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5', search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', alert: 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01', grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
-  spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 2v4M21 4h-4', timeline: 'M3 12h4l3-8 4 16 3-8h4', mic: 'M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8', image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', edit: 'M4 20l5 -1L21 7l-4 -4L5 15Z M14 6l4 4', clock: 'M12 3A9 9 0 1 1 11.99 3 M12 7V12L16 14', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', flag: 'M5 21V4h11l-1.5 4L16 12H5', shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z', eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', check: 'M4 12L10 18L20 6', share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+  wallet: 'M3 7H21V20H3Z M3 7L17 3V7 M21 12H15V16H21',
+  book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5', search: 'M10 3a7 7 0 1 0 .01 14A7 7 0 1 0 10 3M15 15l6 6', alert: 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01', grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 2v4M21 4h-4', timeline: 'M3 12h4l3-8 4 16 3-8h4', mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8', image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
   star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z', print: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
 };
-function I(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); if (cls) s.setAttribute('class', cls); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', P[name] || ''); s.append(p); return s; }
-function toast(msg, ms) { const el = h('div', { class: 'toast' }, msg); document.body.append(el); setTimeout(() => el.remove(), ms || 2600); }
+function I(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); const a = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }; for (const k in a) s.setAttribute(k, a[k]); if (cls) s.setAttribute('class', cls); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', P[name] || ''); s.append(p); return s; }
+function toast(msg, ms, undo) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
+  const el = h('div', { class: 'toast', role: 'status' }, h('span', null, msg), undo ? h('button', { onclick: () => { el.remove(); undo(); } }, t('undo')) : null);
+  // an open dialog sits above the page, so the message has to go inside it to be seen
+  (sheetEl || document.body).append(el); setTimeout(() => el.remove(), ms || (undo ? 6500 : 2600));
+}
 /* Avatar initials in English letters (Sinhala names are transliterated; an English name on the member record wins). */
 const SI2EN = { 'අ': 'A', 'ආ': 'A', 'ඇ': 'A', 'ඈ': 'A', 'ඉ': 'I', 'ඊ': 'I', 'උ': 'U', 'ඌ': 'U', 'එ': 'E', 'ඒ': 'E', 'ඓ': 'A', 'ඔ': 'O', 'ඕ': 'O', 'ඖ': 'A', 'ක': 'K', 'ඛ': 'K', 'ග': 'G', 'ඝ': 'G', 'ඟ': 'G', 'ඞ': 'N', 'ච': 'C', 'ඡ': 'C', 'ජ': 'J', 'ඣ': 'J', 'ඥ': 'G', 'ඤ': 'N', 'ට': 'T', 'ඨ': 'T', 'ඩ': 'D', 'ඪ': 'D', 'ඬ': 'D', 'ණ': 'N', 'ත': 'T', 'ථ': 'T', 'ද': 'D', 'ධ': 'D', 'ඳ': 'D', 'න': 'N', 'ප': 'P', 'ඵ': 'P', 'බ': 'B', 'භ': 'B', 'ඹ': 'B', 'ම': 'M', 'ය': 'Y', 'ර': 'R', 'ල': 'L', 'ළ': 'L', 'ව': 'W', 'ශ': 'S', 'ෂ': 'S', 'ස': 'S', 'හ': 'H', 'ෆ': 'F' };
 const enLetter = (w) => { const c = String(w || '')[0] || ''; return /[A-Za-z]/.test(c) ? c.toUpperCase() : (SI2EN[c] || ''); };
@@ -96,6 +106,7 @@ function errMsg(e) {
   if (m === 'ai_not_configured') return t('ai_off');
   if (m === 'audio_too_large') return t('ai_audio_big');
   if (m === 'ai_rate_limit') return lang === 'en' ? 'The free AI limit was reached. Try again in a few minutes.' : 'නොමිලේ AI සීමාව ඉක්මවා ඇත. මිනිත්තු කිහිපයකින් නැවත උත්සාහ කරන්න.';
+  if (m === 'ai_busy') return t('sp_busy');
   if (m === 'ai_no_input') return t('ai_need_input');
   if (m === 'auth_invalid' || m === 'auth_required') { logout(); return t('login_bad'); }
   if (/^device_(unverified|pending|revoked)$/.test(m)) { setTimeout(() => gateFrom(m), 0); return t('dv_needed'); }
@@ -105,7 +116,7 @@ function errMsg(e) {
 async function load(silent) {
   if (busy) return; busy = true; setSpin(true);
   try {
-    D = await api('getAll');
+    D = await api('getAll'); LOAD_ERR = null;
     applyRecent();
     ls.set(KEY.data, JSON.stringify(D));
     lastLoad = Date.now();
@@ -113,8 +124,7 @@ async function load(silent) {
     render();
   } catch (e) {
     if (/^device_/.test(e && e.message)) { busy = false; setSpin(false); gateFrom(e.message); return; }
-    if (!silent || !D) toast(errMsg(e));
-    if (!D) render();
+    if (!D) { if (ls.get(KEY.code)) LOAD_ERR = errMsg(e); render(); } else if (!silent) toast(errMsg(e));
   } finally { busy = false; setSpin(false); }
 }
 function setSpin(on) { const b = document.getElementById('refreshBtn'); if (b) b.classList.toggle('spin', on); }
@@ -134,7 +144,7 @@ function applyRecent() {
   cache();
 }
 async function save(sheet, item, msg) {
-  try { const r = await api('save', { sheet, item }); RECENT[sheet + '|' + r.id] = { sheet, obj: r, at: Date.now() }; upsert(sheet, r); closeSheet(); render(); toast(msg || t('saved')); return r; }
+  try { const r = await api('save', { sheet, item }); RECENT[sheet + '|' + r.id] = { sheet, obj: r, at: Date.now() }; upsert(sheet, r); closeSheet(); render(); if (msg !== ' ') toast(msg || t('saved')); return r; }
   catch (e) { toast(errMsg(e)); render(); return null; }
 }
 let armed = null;
@@ -180,155 +190,128 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); window.scr
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
-function tabFor(a) { if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai') return 'Meetings'; return 'menu'; }
+const TITLES = { Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+function tabFor(a) { if (a === 'Speak' || a === 'Voice') return 'home'; const ar = areaOf(a); if (ar && ['Tasks', 'Meetings'].includes(ar.k)) return ar.k; if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
+function areaOf(a) { const k = a === 'ai' ? 'Meetings' : a; return NAV().find((x) => x.items.some((i) => i[0] === k)) || null; }
+function shortName(k, label) { const s = 'm_' + k; return I18N.si[s] ? t(s) : t(label); }
+function areaTabs(area, cur) {
+  const nav = h('nav', { class: 'areatabs', 'aria-label': t(area.g) }, area.items.map(([k, , label, n]) => h('button', { class: cur === k ? 'on' : null, 'aria-current': cur === k ? 'page' : null, onclick: () => go('#/' + k) }, shortName(k, label), n ? h('i', null, n) : null)));
+  requestAnimationFrame(() => { const on = nav.querySelector('.on'); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; });
+  return nav;
+}
 function NAV() {
-  const upcoming = D.Meetings.filter((m) => m.date >= today()).length;
-  const openTopics = D.Topics.filter((x) => x.status === 'open' || x.status === 'discussing').length;
+  /* One place for everything: each page belongs to exactly one area. The menu, the page tabs, the side bar and search all read this list. */
+  const newApps = (D.Applications || []).filter((a) => a.status === 'new').length || null, beach = (D.Signups || []).length || today() <= '2027-01-31';
   return [
-    { g: 'grp_work', items: [(D.Signups || []).length || today() <= '2027-01-31' ? ['Signups', 'flag', 'signups', (D.Signups || []).filter((x) => x.status !== 'cancelled').length || null, 'signups_d'] : null, ['Voice', 'mic', 'voice_notes', null, 'voice_d'], ['Tasks', 'tasks', 'tasks', myTasks().length, 'my_open_tasks'], ['Topics', 'topics', 'topics_decisions', openTopics, 'open_topics'], ['Polls', 'poll', 'polls', pollsToVote().length, 'polls_to_vote']].filter(Boolean) },
-    { g: 'grp_members', items: [['Requests', 'inbox', 'requests', (D.Applications || []).filter((a) => a.status === 'new').length || null, 'requests_d'], ['Members', 'users', 'members', D.Members.length, 'total_members']] },
-    { g: 'grp_meet', items: [['Meetings', 'meet', 'meetings', upcoming, 'upcoming'], ['Minutes', 'book', 'minutes_lib', minutesList().length, 'minutes_lib_d']] },
-    { g: 'grp_society', items: [['Constitution', 'shield', 'constitution', null, 'constitution_d'], D.canPrivate ? ['Register', 'lock', 'register', null, 'register_d'] : null, ['Fees', 'wallet', 'fees', null, 'fees_d'], ['Finance', 'money', 'finance', null, 'balance']].filter(Boolean) },
-    { g: 'grp_history', items: [['Story', 'book', 'story', null, 'story_d'], ['Projects', 'flag', 'projects', (D.Projects || []).filter((p) => p.status === 'active' || p.status === 'planned').length, 'projects_d'], ['Registration', 'shield', 'registration', null, 'registration_d'],
-      ['Officers', 'users', 'officers', null, 'officers_d'], ['Contacts', 'phone', 'contacts', (D.Contacts || []).length, 'contacts_d'], ['Ideas', 'bulb', 'ideas', (D.Ideas || []).length, 'ideas_d'], ['Timeline', 'timeline', 'timeline', null, 'timeline_d']] },
-    { g: 'grp_insights', items: [['Reports', 'report', 'reports', null, 'r_monthly_d']] },
-    { g: 'grp_app', items: [['Devices', 'lock', 'devices', null, D.me && D.me.admin ? 'devices_admin_d' : 'devices_d'], ['Settings', 'gear', 'settings', null, 'language']] },
-  ];
+    { g: 'ar_work', k: 'Tasks', icon: 'tasks', items: [['Tasks', 'tasks', 'tasks', myTasks().length || null], ['Projects', 'folder', 'projects'], ['Ideas', 'bulb', 'ideas'], beach ? ['Signups', 'flag', 'signups'] : null] },
+    { g: 'ar_meet', k: 'Meetings', icon: 'meet', items: [['Meetings', 'meet', 'meetings'], ['Minutes', 'book', 'minutes_lib'], ['Topics', 'topics', 'topics_all'], ['Decisions', 'check', 'decisions'], ['Polls', 'poll', 'polls', pollsToVote().length || null]] },
+    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Fees', 'money', 'fees']] },
+    { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
+    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
+    { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', 'recent'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
+  ].map((x) => Object.assign(x, { items: x.items.filter(Boolean) }));
 }
 
 function render() {
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang; document.title = t('appName');
+  applyTheme();
   if (!ls.get(KEY.code)) return renderLogin();
   if (GATE) return renderGate();
-  if (!D) {
-    root.replaceChildren(topBar(true, t('appName')), h('main', null, [1, 2, 3, 4].map(() => h('div', { class: 'skel' }))));
-    return;
-  }
+  if (!D) return renderOpening();
   const r = route();
   if (r.a !== 'Register' && PRIV) PRIV = null;
   if (r.a === 'new' && FORMS[r.b]) { history.replaceState(null, '', '#/' + (r.b === 'Polls' ? 'Polls' : r.b)); setTimeout(() => openForm(r.b), 50); return render(); }
-  let view, isMain = MAIN_TABS.includes(r.a) && !r.b, title = t('appName');
+  let view, title = t('appName');
+  const isMain = (MAIN_TABS.includes(r.a) || r.a === 'more') && !r.b;
   try {
-    if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = (t('t_' + r.a) || ''); title = title.charAt(0).toUpperCase() + title.slice(1); }
-    else if (r.a === 'home') view = viewHome();
-    else if (r.a === 'Tasks') view = viewTasks();
-    else if (r.a === 'Topics') { F.topicSeg = 'topics'; view = viewTopics(); }
-    else if (r.a === 'Polls') { F.topicSeg = 'polls'; view = viewTopics(); }
-    else if (r.a === 'menu' || r.a === 'more') { view = viewMenu(); isMain = true; }
-    else if (r.a === 'Meetings') view = viewMeetings();
-    else if (r.a === 'Minutes') { view = r.b ? minutesReader(r.b) : viewMinutes(); if (r.b) title = t('minutes'); }
-    else if (r.a === 'Finance') view = viewFinance();
-    else if (r.a === 'Fees') view = viewFees();
-    else if (r.a === 'Voice') view = viewVoice();
-    else if (r.a === 'Story') view = viewStory();
-    else if (r.a === 'Constitution') view = viewStory('constitution', 'constitution');
-    else if (r.a === 'Projects') view = viewProjects();
-    else if (r.a === 'Registration') view = viewRegistration();
-    else if (r.a === 'Officers') view = viewOfficers();
-    else if (r.a === 'Contacts') view = viewContacts();
-    else if (r.a === 'Ideas') view = viewIdeas();
-    else if (r.a === 'Register') view = viewRegister();
-    else if (r.a === 'Members') view = viewMembers();
-    else if (r.a === 'Reports') view = viewReports();
-    else if (r.a === 'Settings') view = viewSettings();
-    else if (r.a === 'Devices') view = viewDevices();
-    else if (r.a === 'Requests') view = viewRequests();
-    else if (r.a === 'Signups') view = viewSignups();
-    else if (r.a === 'Timeline') view = viewTimeline();
-    else if (r.a === 'search') view = viewSearch();
+    const V = { home: viewHome, Tasks: viewTasks, Topics: () => { F.topicSeg = 'topics'; return viewTopics(); }, Polls: () => { F.topicSeg = 'polls'; return viewTopics(); }, Decisions: viewDecisions, menu: viewMenu, more: viewMenu,
+      Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Voice: viewVoice, Speak: viewSpeak, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
+      Registration: viewRegistration, Officers: viewOfficers, Contacts: viewContacts, Ideas: viewIdeas, Register: viewRegister, Members: viewMembers, Reports: viewReports, Settings: viewSettings, Devices: viewDevices,
+      Requests: viewRequests, Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
+    if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
+    else if (r.a === 'Projects' && r.b) { view = projectView(r.b); title = t('dt_Projects'); }
+    else if (r.a === 'Minutes' && r.b) { view = minutesReader(r.b); title = t('minutes'); }
     else if (r.a === 'ai') { view = viewAI(r.b); title = t('ai_title'); }
-    else view = viewHome();
+    else view = (V[r.a] || viewHome)();
     if (!r.b && TITLES[r.a]) title = t(TITLES[r.a]);
-  } catch (e) { console.error(e); view = h('div', { class: 'empty' }, String(e.message || e)); }
-  const tab = tabFor(r.a);
-  root.replaceChildren(sideRail(r.a), h('div', { class: 'shell' }, topBar(isMain, r.a === 'home' ? t('appName') : title), ...banners(), h('main', { class: 'page-enter' }, view)), tabBar(tab));
-  polish(isMain);
+  } catch (e) { console.error(e); view = stateBox('error', 'alert', t('st_err_t'), String(e.message || e)); }
+  const home = !V_KNOWN(r.a) || r.a === 'home', key = location.hash, keep = focusKey();
+  document.body.classList.toggle('home-top', home);
+  const main = h('main', { id: 'main', class: (home ? 'home' : '') + (lastKey !== key ? ' enter' : '') }, view);
+  const area = !home && !r.b ? areaOf(r.a) : null, strip = area && !area.own;
+  if (strip) main.prepend(areaTabs(area, r.a));
+  root.replaceChildren(h('a', { class: 'sr skip', href: '#main', onclick: (e) => { e.preventDefault(); main.tabIndex = -1; main.focus(); } }, t('skip')), sideRail(r.a), h('div', { class: 'shell' }, ...banners(), topBar(home), main), tabBar(tabFor(r.a)));
+  if (!isMain && !home && !strip) backLink(main, title, r);
+  lastKey = key; tieLabels(main); evenTiles(main); onScroll(); refocus(keep);
   ls.set(KEY.filters, JSON.stringify(F));
 }
 
-/* v1.6: one title per page (large title in the page, small title in the bar once it scrolls away)
-   and quiet zeros, so the numbers that matter stand out */
-let titleIO = null;
-function polish(isMain) {
-  if (titleIO) { titleIO.disconnect(); titleIO = null; }
-  const ph = root.querySelector('main .pagehead h1'), tb = root.querySelector('.top .ttl b');
-  if (ph && tb && 'IntersectionObserver' in window) {
-    const pageT = ph.textContent, restT = isMain ? t('appName') : '';
-    const top = root.querySelector('.top .ttl'); top.classList.add('lt'); tb.textContent = restT || pageT;
-    if (!restT) top.classList.add('hide');
-    titleIO = new IntersectionObserver(([en]) => { const away = !en.isIntersecting; tb.textContent = away ? pageT : (restT || pageT); top.classList.toggle('hide', !away && !restT); top.classList.toggle('away', away); }, { rootMargin: '-64px 0px 0px 0px' });
-    titleIO.observe(ph);
-  }
-  root.querySelectorAll('.stat b, .tstat b, .tiles b, .money-hero .split b, .money-hero .big, .balance-strip b').forEach((b) => {
-    if (/^(Rs\.?\s*)?0(\.00)?%?$/.test(b.textContent.trim())) b.classList.add('zero');
-  });
-}
-function topBar(isMain, title) {
-  const left = isMain ? h('img', { class: 'logo', src: 'icons/logo.png', alt: '' }) : h('button', { class: 'iconbtn', 'aria-label': t('back'), onclick: () => (history.length > 1 ? history.back() : go('#/home')) }, I('back'));
-  return h('header', { class: 'top' + (isMain ? '' : ' sub') }, h('div', { class: 'bar' }, left,
-    h('div', { class: 'ttl' }, h('b', null, title), isMain ? h('small', null, D && D.me ? D.me.name + ' · ' + L('role', D.me.role) : t('appSub')) : null),
-    D ? h('button', { class: 'iconbtn', 'aria-label': t('search'), onclick: () => go('#/search') }, I('search')) : null,
-    h('button', { class: 'iconbtn', id: 'refreshBtn', 'aria-label': t('refresh'), onclick: () => load() }, I('refresh'))));
+function topBar(home) {
+  const dark = document.body.classList.contains('dark');
+  return h('header', { class: 'top' },
+    h('div', { class: 'brand' }, h('img', { src: 'icons/seal.webp', alt: '', width: 36, height: 36 }), h('span', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
+    h('div', { class: 'crumb' }, h('button', { class: 'iconbtn', id: 'railBtn', type: 'button', 'aria-controls': 'rail', 'aria-expanded': String(railOpen()), 'aria-label': t(railOpen() ? 'rail_close' : 'rail_open'), title: t(railOpen() ? 'rail_close' : 'rail_open'), onclick: toggleRail }, I('more')), h('b', null, t('appName')), h('span', null, '·'), h('span', null, t('appSub'))),
+    h('div', { class: 'acts' },
+      h('button', { class: 'iconbtn', 'aria-label': t('search'), title: t('search') + ' (Ctrl+K)', onclick: lookup }, I('search')),
+      h('button', { class: 'iconbtn bell' + (alertsUnread() ? ' unread' : ''), 'aria-label': t('alerts') + (alertsUnread() ? ' – ' + t('alerts_new') : ''), title: t('alerts'), onclick: alertsPanel }, I('bell')),
+      h('button', { class: 'iconbtn', lang: lang === 'en' ? 'si' : 'en', 'aria-label': lang === 'en' ? 'සිංහලට මාරු වන්න' : 'Switch to English', onclick: () => setLang(lang === 'en' ? 'si' : 'en') }, lang === 'en' ? 'සිං' : 'EN'),
+      h('button', { class: 'iconbtn', 'aria-label': t(dark ? 'to_day' : 'to_night'), title: t(dark ? 'to_day' : 'to_night'), onclick: () => setTheme(dark ? 'day' : 'night') }, I(dark ? 'sun' : 'moon')),
+      h('button', { class: 'me', 'aria-label': t('profile'), title: me(), onclick: profilePanel }, initials(me()))));
 }
 function banners() {
   const out = [];
-  if (CFG.demo) out.push(h('div', { class: 'banner', style: 'background:var(--gold-soft);color:var(--ink)' }, lang === 'en' ? 'Preview · sample data only – changes are not saved' : 'Preview · නියැදි දත්ත පමණි – වෙනස්කම් සුරැකෙන්නේ නැත'));
-  if (!navigator.onLine) out.push(h('div', { class: 'banner' }, t('offline')));
-  if (waitingSW) out.push(h('div', { class: 'banner update' }, t('update_ready'), h('button', { onclick: applyUpdate }, t('update_now'))));
+  if (CFG.demo) out.push(h('div', { class: 'banner' }, lang === 'en' ? 'Preview · sample data only. Changes are not saved.' : 'පෙරදසුන · නියැදි දත්ත පමණයි. වෙනස්කම් සුරැකෙන්නේ නැහැ.'));
+  if (!navigator.onLine) out.push(h('div', { class: 'banner', role: 'status' }, t('offline')));
+  if (waitingSW) out.push(h('div', { class: 'banner', role: 'status' }, t('update_ready'), h('button', { onclick: applyUpdate }, t('update_now'))));
   return out;
 }
 function tabBar(active) {
-  const tab = (k, icon, label, badge) => h('button', { class: 'tab' + (active === k ? ' on' : ''), onclick: () => go('#/' + k) }, I(icon), h('span', null, label), badge ? h('span', { class: 'dot' }, badge) : null);
-  const myN = D ? myTasks().length : 0, menuN = D ? pollsToVote().length : 0, upN = D ? D.Meetings.filter((m) => m.date === today()).length : 0;
-  return h('nav', { class: 'tabbar' }, h('div', { class: 'in' },
-    tab('home', 'home', t('nav_home')), tab('Tasks', 'tasks', t('nav_tasks'), myN || null),
+  const tab = (k, icon, label, badge, fn) => h('button', { class: 'tab' + (active === k ? ' on' : ''), 'aria-current': active === k ? 'page' : null, onclick: fn || (() => go('#/' + k)) }, I(icon), h('span', null, label), badge ? h('span', { class: 'dot', 'aria-label': badge }, badge) : null);
+  const upN = D ? D.Meetings.filter((m) => m.date === today()).length : 0;
+  return h('nav', { class: 'tabbar', 'aria-label': t('nav_main') }, h('div', { class: 'in', style: '--tab:' + ({ home: 5.5, Tasks: 25.5, Meetings: 65.5 }[active] || 85.5) + '%' },
+    tab('home', 'home', t('nav_home')), tab('Tasks', 'tasks', t('nav_tasks'), D && myTasks().length || null),
     h('button', { class: 'fab', 'aria-label': t('quick_add'), onclick: quickAdd }, I('plus')),
-    tab('Meetings', 'meet', t('nav_meetings'), upN || null), tab('menu', 'grid', t('nav_menu'), menuN || null)));
+    tab('Meetings', 'meet', t('nav_meetings'), upN || null), tab('menu', 'more', t('nav_menu'), D && pollsToVote().length || null, openMenu)));
 }
 /* Desktop / tablet sidebar (hidden on phones) */
 function sideRail(active) {
   if (!D) return h('aside', { class: 'rail' });
-  const cur = active === 'more' ? 'menu' : active;
-  const link = (hash, icon, label, n) => h('button', { class: 'rl' + (cur === hash ? ' on' : ''), onclick: () => go('#/' + hash) }, I(icon), h('span', null, label), n ? h('i', null, n) : null);
-  return h('aside', { class: 'rail' },
-    h('div', { class: 'rail-brand' }, h('img', { src: 'icons/logo.png', alt: '' }), h('div', null, h('b', null, t('appName')), h('small', null, t('appSub')))),
-    h('button', { class: 'btn gold', style: 'width:100%;margin:4px 0 14px', onclick: quickAdd }, I('plus'), t('quick_add')),
-    link('home', 'home', t('nav_home')),
-    NAV().map((grp) => [h('div', { class: 'rail-g' }, t(grp.g)), grp.items.map(([k, icon, label, n]) => link(k, icon, t(label), k === 'Members' ? null : n))]),
-    h('div', { class: 'rail-me' }, h('span', { class: 'avatar' }, initials(me())), h('div', null, h('b', null, me()), h('small', null, L('role', D.me.role)))));
+  const area = areaOf(active), cur = !V_KNOWN(active) || active === 'home' ? 'home' : area && !area.own ? area.k : active === 'Speak' || active === 'Voice' ? 'Speak' : 'menu';
+  const link = (k, icon, label, fn) => h('button', { class: 'rl' + (cur === k ? ' on' : ''), 'aria-current': cur === k ? 'page' : null, title: label, 'aria-label': label, onclick: fn || (() => go('#/' + k)) }, I(icon), h('span', null, label));
+  return h('aside', { class: 'rail', id: 'rail', 'aria-label': t('nav_main') },
+    h('div', { class: 'brand' }, h('img', { src: 'icons/seal.webp', alt: '', width: 78, height: 78 }), h('div', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
+    link('home', 'home', t('nav_home')), NAV().filter((x) => !x.own).map((x) => link(x.k, x.icon, t(x.g))), D.settings.aiOn ? link('Speak', 'mic', t('speak')) : null, link('menu', 'more', t('menu'), openMenu),
+    h('div', { class: 'add' }, h('button', { title: t('quick_add'), 'aria-label': t('quick_add'), onclick: quickAdd }, I('plus'), h('span', null, t('quick_add')))));
 }
 
 /* ------------------------------------------------------------------ login */
 function renderLogin(err) {
-  const inp = h('input', { class: 'code', maxlength: '10', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', inputmode: 'text', placeholder: '••••••••', 'aria-label': t('login_code') });
-  const msg = h('div', { class: 'err' }, err || '');
-  const btn = h('button', { class: 'btn primary', style: 'width:100%;margin-top:12px' }, t('login_btn'));
+  const inp = h('input', { maxlength: '10', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', inputmode: 'text', placeholder: '••••••••', 'aria-label': t('login_code'), 'aria-describedby': 'loginMsg' });
+  const msg = h('div', { class: 'err', id: 'loginMsg', role: 'alert' }, err || '');
+  const lab = h('span', null, t('login_btn')), btn = h('button', { class: 'go' }, lab, I('chev'));
+  const bad = (m) => { msg.textContent = m; inp.setAttribute('aria-invalid', 'true'); };
   const submit = async () => {
-    const code = inp.value.trim().toUpperCase(); if (code.length < 4) { msg.textContent = t('login_bad'); return; }
-    btn.disabled = true; btn.textContent = t('loading');
+    const code = inp.value.trim().toUpperCase(); if (code.length < 4) { bad(t('login_bad')); inp.focus(); return; }
+    btn.disabled = true; lab.textContent = t('loading');
     ls.set(KEY.code, code);
-    try { const u = await api('login'); if (u.lang && !ls.get(KEY.lang)) lang = u.lang; D = null; render(); load(); }
+    try { const u = await api('login'); if (u.lang && !ls.get(KEY.lang)) lang = u.lang; D = null; LOAD_ERR = null; render(); load(); }
     catch (e) {
       if (/^device_/.test(e.message)) { gateFrom(e.message); return; }
-      ls.del(KEY.code); msg.textContent = (e.message === 'auth_invalid') ? t('login_bad') : errMsg(e); btn.disabled = false; btn.textContent = t('login_btn');
+      ls.del(KEY.code); bad((e.message === 'auth_invalid') ? t('login_bad') : errMsg(e)); btn.disabled = false; lab.textContent = t('login_btn');
     }
   };
-  btn.addEventListener('click', submit); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
-  root.replaceChildren(h('div', { class: 'login' },
-    h('img', { src: 'icons/logo.png', alt: 'logo' }), h('h1', null, 'හෙට දැක්ම පදනම'), h('div', { class: 'en' }, 'Heta Dakma Foundation'),
-    h('div', { class: 'card2' }, h('h2', null, t('login_title')), h('p', null, t('login_sub')), inp, msg, btn, h('div', { class: 'help' }, t('login_help')), CFG.demo ? h('div', { class: 'help', style: 'color:var(--brand);font-weight:700' }, 'Demo: DEMO01') : null),
-    langSwitch(false)));
+  btn.addEventListener('click', submit); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }); inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); msg.textContent = ''; });
+  splash([h('p', null, t('login_sub')), inp, msg, btn, h('div', { class: 'help' }, t('login_help')), CFG.demo ? h('div', { class: 'help' }, 'Demo: DEMO01') : null]);
   setTimeout(() => inp.focus(), 100);
 }
 function langSwitch(light) {
-  const b = (code, label) => h('button', { class: lang === code ? 'on' : '', onclick: () => setLang(code) }, label);
+  const b = (code, label) => h('button', { class: lang === code ? 'on' : null, lang: code, 'aria-pressed': String(lang === code), onclick: () => setLang(code) }, label);
   return h('div', { class: 'langsw' + (light ? ' light' : '') }, b('si', 'සිංහල'), b('en', 'English'));
 }
 function setLang(code) { lang = code; ls.set(KEY.lang, code); render(); if (D && D.me) api('setProfile', { lang: code }).catch(() => {}); }
-function logout() { GATE = null; ls.del(KEY.code); ls.del(KEY.data); D = null; go('#/home'); render(); }
+function logout() { GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
 
 /* ------------------------------------------------------------------ v1.7 device check
    Each officer's code works on the device(s) registered for them. A new device needs a one-time code sent
@@ -374,49 +357,343 @@ async function gateSend() {
 }
 async function gateDone() { GATE = null; D = null; ls.del('hd_otp_at'); ls.del('hd_otp_mail'); render(); load(); }
 function renderGate() {
-  const g = GATE, wrap = (...kids) => root.replaceChildren(h('div', { class: 'login' },
-    h('img', { src: 'icons/logo.png', alt: 'logo' }), h('h1', null, 'හෙට දැක්ම පදනම'), h('div', { class: 'en' }, 'Heta Dakma Foundation'),
-    h('div', { class: 'card2 gate' }, ...kids, h('button', { class: 'btn ghost', style: 'width:100%;margin-top:10px', onclick: logout }, t('dv_other_code'))), langSwitch(false)));
-  if (g.step === 'sending' || g.step === 'start') return wrap(h('div', { class: 'gate-ic' }, I('shield')), h('h2', null, t('dv_title')), h('p', null, t('dv_sending')));
+  const g = GATE, other = () => h('button', { class: 'quiet', onclick: logout }, t('dv_other_code'));
+  const goBtn = (label, icon) => h('button', { class: 'go' }, h('span', null, label), icon ? I(icon) : null);
+  const wrap = (...kids) => splash([...kids, other()]);
+  if (g.step === 'sending' || g.step === 'start') return wrap(h('h2', null, t('dv_title')), h('p', { role: 'status' }, t('dv_sending')));
   if (g.step === 'pending') {
-    const btn = h('button', { class: 'btn primary', style: 'width:100%;margin-top:12px' }, I('refresh'), ' ' + t('dv_check'));
+    const btn = goBtn(t('dv_check'), 'refresh');
     btn.onclick = async () => { btn.disabled = true; try { await api('login'); gateDone(); } catch (e) { btn.disabled = false; if (e.message === 'device_revoked') { GATE = { step: 'revoked' }; render(); } else toast(e.message === 'device_pending' ? t('dv_still') : errMsg(e), 3500); } };
-    return wrap(h('div', { class: 'gate-ic wait' }, I('clock')), h('h2', null, t('dv_pending_t')), h('p', null, t('dv_pending_d')), h('div', { class: 'gate-dev' }, I('phone'), devLabel()), btn);
+    return wrap(h('div', { class: 'gate-ic' }, I('clock')), h('h2', null, t('dv_pending_t')), h('p', null, t('dv_pending_d')), h('div', { class: 'gate-dev' }, I('phone'), devLabel()), btn);
   }
   if (g.step === 'revoked') return wrap(h('div', { class: 'gate-ic stop' }, I('lock')), h('h2', null, t('dv_revoked_t')), h('p', null, t('dv_revoked_d')));
   // otp
-  const inp = h('input', { class: 'code otp', maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '••••••', 'aria-label': t('dv_otp') });
-  const msg = h('div', { class: 'err' }, g.msg || '');
-  const btn = h('button', { class: 'btn primary', style: 'width:100%;margin-top:12px' }, t('dv_verify'));
+  const inp = h('input', { maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '••••••', 'aria-label': t('dv_otp'), 'aria-describedby': 'otpMsg' });
+  const msg = h('div', { class: 'err', id: 'otpMsg', role: 'alert' }, g.msg || '');
+  const btn = goBtn(t('dv_verify'), 'chev'), lab = btn.firstChild;
   const submit = async () => {
     const otp = inp.value.replace(/\D/g, ''); if (otp.length !== 6) { msg.textContent = t('e_otp_wrong'); return; }
-    btn.disabled = true; btn.textContent = t('loading');
+    btn.disabled = true; lab.textContent = t('loading');
     try { const r = await api('devVerify', { otp }); if (r.step === 'ok') return gateDone(); GATE = { step: 'pending' }; render(); }
-    catch (e) { btn.disabled = false; btn.textContent = t('dv_verify'); msg.textContent = errMsg(e); }
+    catch (e) { btn.disabled = false; lab.textContent = t('dv_verify'); msg.textContent = errMsg(e); }
   };
   btn.onclick = submit; inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
   inp.addEventListener('input', () => { if (inp.value.replace(/\D/g, '').length === 6) submit(); });
   setTimeout(() => inp.focus(), 100);
-  return wrap(h('div', { class: 'gate-ic' }, I('shield')), h('h2', null, t('dv_title')),
-    h('p', null, g.email ? t('dv_sent', g.email) : t('dv_sent_noaddr')), inp, msg, btn,
-    h('button', { class: 'linkbtn', onclick: gateSend }, t('dv_resend')), h('div', { class: 'help' }, t('dv_help')));
+  return wrap(h('h2', null, t('dv_title')), h('p', null, g.email ? t('dv_sent', g.email) : t('dv_sent_noaddr')), inp, msg, btn,
+    h('button', { class: 'quiet', onclick: gateSend }, t('dv_resend')), h('div', { class: 'help' }, t('dv_help')));
+}
+
+/* ------------------------------------------------------------------ V11 · appearance and small shared pieces */
+const WEEK = { si: ['ඉරිදා', 'සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+const LS = { theme: 'hd_theme', hide: 'hd_hide', mini: 'hd_mini', seen: 'hd_seen', drafts: 'hd_drafts' };
+let HIDE = ls.get(LS.hide) === '1', LOAD_ERR = null, lastKey = null, FMONTH = null;
+const V_KNOWN = (a) => a === 'home' || a === 'menu' || a === 'more' || a === 'ai' || a in TITLES || a in DETAIL;
+/* Day is the default for everyone; night or "follow the device" only when the person has chosen it. */
+const themePref = () => ls.get(LS.theme) || 'day';
+const sysDark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+function applyTheme() {
+  const dark = themePref() === 'night' || (themePref() === 'system' && sysDark.matches);
+  document.body.classList.toggle('dark', dark);
+  document.body.classList.toggle('mini', ls.get(LS.mini) === '1');
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = dark ? '#09162C' : '#0B1933';
+}
+function setTheme(v) { ls.set(LS.theme, v); render(); }
+if (sysDark.addEventListener) sysDark.addEventListener('change', () => { if (themePref() === 'system') render(); });
+const railOpen = () => ls.get(LS.mini) !== '1';
+/* The button always says what it will do next, and carries the present state for screen readers. */
+function railState() { const b = document.getElementById('railBtn'); if (!b) return; const s = t(railOpen() ? 'rail_close' : 'rail_open'); b.setAttribute('aria-expanded', String(railOpen())); b.setAttribute('aria-label', s); b.title = s; }
+function toggleRail() { ls.set(LS.mini, railOpen() ? '1' : '0'); applyTheme(); railState(); }
+function toggleHide() { HIDE = !HIDE; ls.set(LS.hide, HIDE ? '1' : '0'); render(); }
+/* Hide amounts: everything drawn on screen goes through cash() / words(). money() is the plain formatter and is only for
+   a report the person has deliberately opened (see reveal) and for the figures behind it. */
+const MASK = '••••';
+const cash = (n, sign) => HIDE ? MASK : (sign ? sign + ' ' : '') + money(n);
+const words = (s) => HIDE ? String(s || '').replace(/(?:Rs\.?|LKR|රු\.?|රුපියල්)\s*\d[\d,]*(?:\.\d+)?(?:\s*\/=)?|\d[\d,]*(?:\.\d+)?\s*\/=/gi, MASK) : s;
+/* Runs fn at once when amounts are visible; otherwise asks first. The setting itself stays on. */
+function reveal(fn) {
+  if (!HIDE) return fn();
+  openSheet([h('h3', null, t('hidden_t')), h('p', { class: 'meta', style: 'margin-bottom:14px' }, t('reveal_d')), h('div', { class: 'two' }, h('button', { class: 'btn', onclick: closeSheet }, t('cancel')), h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(fn, 30); } }, I('eye'), t('reveal_go')))]);
+}
+/* Another tab of the app changed the setting: close anything that may show an amount and redraw. */
+window.addEventListener('storage', (e) => { if (e.key !== LS.hide) return; HIDE = e.newValue === '1'; closeSheet(); document.querySelectorAll('.report-wrap').forEach((x) => x.remove()); render(); });
+const shortDate = (d) => { if (!d) return ''; const m = monShort(d), dd = Number(d.slice(8, 10)); return lang === 'en' ? dd + ' ' + m : m + (/^(ජන|පෙබ|අගෝ|සැප්|ඔක්|නොවැ|දෙසැ)$/.test(m) ? '. ' : ' ') + dd; };
+const fullDate = (d) => lang === 'en' ? Number(d.slice(8, 10)) + ' ' + MONTHS.en[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(0, 4) : prettyDate(d);
+/* 20:00 -> රාත්‍රී 8.00 / 8:00 pm; anything else (free text) is shown as it was written */
+const clock = (v) => { const m = /^(\d{1,2}):(\d\d)/.exec(v || ''); if (!m) return v || ''; const hh = Number(m[1]), h12 = hh % 12 || 12; return lang === 'en' ? h12 + ':' + m[2] + (hh < 12 ? ' am' : ' pm') : (hh < 12 ? 'පෙ.ව. ' : hh < 18 ? 'ප.ව. ' : 'රාත්‍රී ') + h12 + '.' + m[2]; };
+const firstName = (n) => String(n || '').split(/\s+/).filter((w) => w && !/\.$/.test(w))[0] || '';
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
+function tabs(list, cur, pick) {
+  return h('div', { class: 'tabs n' + list.length, role: 'group' }, list.map(([v, label, n]) => h('button', { class: cur === v ? 'on' : null, 'aria-pressed': String(cur === v), onclick: () => pick(v) }, h('span', null, label), n != null ? h('i', null, '· ' + n) : null)));
+}
+function item(title, sub, fn, extra) { return h('button', { class: 'item', onclick: fn }, h('span', null, title, sub ? h('small', null, sub) : null), extra || null, I('chev', 'go')); }
+function meter(done, all) { const pct = all ? Math.round(100 * done / all) : 0; return h('div', null, h('div', { class: 'meter-top' }, h('small', { class: 'meta' }, t('done_tasks') + ' · ' + done + ' / ' + all), h('b', null, pct + '%')), h('div', { class: 'meter', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': t('done_tasks') }, h('i', { style: 'width:' + pct + '%' }))); }
+function stateBox(kind, icon, title, text, label, fn) { return h('div', { class: 'state ' + kind, role: kind === 'error' ? 'alert' : null }, h('div', { class: 'ic' }, I(icon)), h('h3', null, title), h('p', null, text || ''), label ? h('button', { class: 'btn primary', onclick: fn }, label) : null); }
+function ledger(label, amount, o) {
+  o = o || {};
+  return h('section', { class: 'ledger' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'bar' }, h('div', null, h('small', null, label), h('div', { class: 'amount' }, amount)),
+    o.side || h('button', { class: 'iconbtn', 'aria-label': t(HIDE ? 'show_amounts' : 'hide_amounts'), title: t(HIDE ? 'show_amounts' : 'hide_amounts'), onclick: toggleHide }, I(HIDE ? 'eyeoff' : 'eye'))), o.foot ? h('small', { style: 'margin-top:10px' }, o.foot) : null);
+}
+function splash(body) {
+  document.body.classList.remove('home-top');
+  root.replaceChildren(h('main', { class: 'splash', style: 'width:auto;margin:0;padding:34px 20px' }, h('div', { class: 'loader' + (body ? '' : ' on') }, h('img', { src: 'icons/seal.webp', alt: '', width: 112, height: 112 })), h('h1', null, t('appName')), h('div', { class: 'caps' }, 'HETA DAKMA FOUNDATION'),
+    body ? h('div', { class: 'signin' }, body) : h('p', { class: 'sr', role: 'status' }, t('loading')), body ? langSwitch(false) : null));
+}
+/* First load: the branded opening screen while the data comes in; if it cannot come in, say so and offer a retry. */
+function renderOpening() {
+  if (!LOAD_ERR) return splash(null);
+  splash([h('h2', { role: 'alert' }, t('st_load_t')), h('p', null, LOAD_ERR), h('button', { class: 'go', onclick: () => { LOAD_ERR = null; render(); load(); } }, I('refresh'), t('retry')), h('button', { class: 'quiet', onclick: logout }, t('dv_other_code'))]);
+}
+/* Back to where the page belongs, in the page heading (all pages except the four main ones). */
+function backLink(main, title, r) {
+  const up = { Tasks: 'Tasks', Meetings: 'Meetings', Minutes: 'Minutes', Projects: 'Projects', Finance: 'Finance', Members: 'Members', Polls: 'Polls', Topics: (findItem('Topics', r.b) || {}).status === 'decided' ? 'Decisions' : 'Topics' }[r.a];
+  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' ? go('#/Finance') : r.a === 'ai' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' ? t('finance') : r.a === 'ai' ? t('meeting') : t('nav_home')));
+  let ph = main.querySelector('.pagehead');
+  if (!ph) { ph = h('div', { class: 'pagehead' }, h('h1', null, title)); main.firstChild.prepend(ph); }
+  let acts = ph.querySelector('.ph-actions'); if (!acts) { acts = h('div', { class: 'ph-actions' }); acts.append(...[...ph.children].filter((e) => e.tagName === 'BUTTON')); ph.append(acts); }
+  acts.prepend(btn);
+}
+/* A redraw replaces the page, so put the keyboard focus back on the same control. */
+function focusKey(el) { el = el || document.activeElement; if (!el || el === document.body || !root.contains(el) || !/^(BUTTON|A)$/.test(el.tagName) && el.getAttribute('role') !== 'button') return null; const k = (el.closest('.rail') ? 'r' : el.closest('.tabbar') ? 'b' : el.closest('.top') ? 't' : 'm'), c = String(el.className).split(' ')[0]; const list = [...root.querySelectorAll(el.tagName.toLowerCase())]; return { tag: el.tagName, c, k, text: (el.getAttribute('aria-label') || el.textContent).replace(/[\d·\s]+/g, ''), i: list.indexOf(el) }; }
+function refocus(f) { if (!f || sheetEl) return; const list = [...root.querySelectorAll(f.tag.toLowerCase())]; const name = (e) => (e.getAttribute('aria-label') || e.textContent).replace(/[\d·\s]+/g, ''); const el = (list[f.i] && name(list[f.i]) === f.text && list[f.i]) || list.find((e) => name(e) === f.text); if (el) el.focus({ preventScroll: true }); }
+let LAB = 0;
+function tieLabels(box) { box.querySelectorAll('.field').forEach((f) => { const l = f.querySelector('label'), c = f.querySelector('input,select,textarea'); if (l && c && !l.htmlFor && !c.getAttribute('aria-label')) { if (!c.id) c.id = 'c' + (++LAB); l.htmlFor = c.id; } }); }
+function onScroll() { const tb = root.querySelector('.top'); if (tb) tb.classList.toggle('solid', window.scrollY > 60); }
+window.addEventListener('scroll', onScroll, { passive: true });
+
+/* ------------------------------------------------------------------ V11 · tasks: tick, undo, swipe, long press */
+async function finishTask(x) {
+  buzz(); const was = x.status, r = await save('Tasks', Object.assign({}, x, { status: was === 'done' ? 'todo' : 'done' }), ' ');
+  if (!r) return;
+  toast(t(was === 'done' ? 'reopened' : 'task_done'), 0, () => save('Tasks', Object.assign({}, r, { status: was || 'todo' }), t('undone')));
+}
+let DRAG = null, noClick = 0;
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' || sheetEl) return;
+  const row = e.target.closest && e.target.closest('.todo'); if (!row || e.target.closest('.tick')) return;
+  DRAG = { x: e.clientX, y: e.clientY, row, dx: 0, timer: setTimeout(() => { if (!DRAG) return; const x = findItem('Tasks', DRAG.row.dataset.id); DRAG = null; buzz(); noClick = Date.now() + 600; if (x) openForm('Tasks', x); }, 550) };
+});
+function endDrag(cancel) { if (!DRAG) return; clearTimeout(DRAG.timer); const { row, dx } = DRAG; DRAG = null; row.style.transform = ''; row.classList.remove('sliding'); if (dx > 12) noClick = Date.now() + 400; if (!cancel && dx > 76) { const x = findItem('Tasks', row.dataset.id); if (x) finishTask(x); } }
+document.addEventListener('pointermove', (e) => { if (!DRAG) return; const x = e.clientX - DRAG.x, y = e.clientY - DRAG.y; if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) return endDrag(true); if (Math.abs(x) > 8 || Math.abs(y) > 8) clearTimeout(DRAG.timer); if (x > 8) { DRAG.dx = x; DRAG.row.style.transform = 'translateX(' + Math.min(95, x) + 'px)'; DRAG.row.classList.add('sliding'); } });
+document.addEventListener('pointerup', () => endDrag(false)); document.addEventListener('pointercancel', () => endDrag(true));
+document.addEventListener('click', (e) => { if (Date.now() < noClick && e.target.closest('.todo')) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* pull down at the top of a page to refresh */
+let PULL = null; const pullEl = h('div', { id: 'pull', hidden: true });
+document.body.append(pullEl);
+document.addEventListener('touchstart', (e) => { PULL = D && !sheetEl && !document.querySelector('.report-wrap') && window.scrollY <= 0 && !e.target.closest('.todo,.tabbar,.ftable-wrap,textarea,input') ? e.touches[0].clientY : null; }, { passive: true });
+document.addEventListener('touchmove', (e) => { if (PULL === null) return; const y = e.touches[0].clientY - PULL; pullEl.hidden = y <= 24; pullEl.dataset.go = y > 84 ? '1' : ''; pullEl.textContent = t(y > 84 ? 'pull_go' : 'pull_more'); }, { passive: true });
+document.addEventListener('touchend', async () => { if (PULL !== null && pullEl.dataset.go) { buzz(); pullEl.textContent = t('refreshing'); await load(); } pullEl.hidden = true; pullEl.dataset.go = ''; PULL = null; });
+
+/* ------------------------------------------------------------------ V11 · notifications, profile, card, menu, search */
+function alertsList() {
+  const out = [], lim = new Date(new Date(today()).getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  myTasks().filter((x) => x.dueDate && x.dueDate <= today()).sort(byDue).forEach((x) => out.push({ k: 'T' + x.id + x.dueDate, el: () => taskCard(x) }));
+  pollsToVote().forEach((p) => out.push({ k: 'P' + p.id, el: () => item(p.question, t('vote_now'), () => go('#/Polls/' + p.id)) }));
+  D.Meetings.filter((m) => m.date >= today() && m.date <= lim).forEach((m) => out.push({ k: 'M' + m.id + m.date, el: () => item(m.title, t('next_meeting') + ' · ' + prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : ''), () => go('#/Meetings/' + m.id)) }));
+  (D.Applications || []).filter((a) => a.status === 'new').forEach((a) => out.push({ k: 'A' + a.id, el: () => item(a.name, t('new_app'), () => { F.reqSeg = 'apps'; go('#/Requests'); }) }));
+  return out;
+}
+function alertsUnread() { if (!D) return false; let seen = []; try { seen = JSON.parse(ls.get(LS.seen) || '[]'); } catch (e) {} return alertsList().some((a) => !seen.includes(a.k)); }
+const inDialog = (el) => { el.addEventListener('click', (e) => { if (e.target.closest('.open,.item') && sheetEl) setTimeout(closeSheet, 0); }); return el; };
+function alertsPanel() {
+  const l = alertsList(); ls.set(LS.seen, JSON.stringify(l.map((a) => a.k))); render();
+  openSheet([h('h3', null, t('alerts')), l.length ? inDialog(h('div', null, l.map((a) => a.el()))) : stateBox('success', 'check', t('alerts_none'), t('alerts_none_d'))]);
+}
+function profilePanel() {
+  const th = themePref();
+  openSheet([h('h3', null, t('my_account')), h('div', { class: 'person' }, h('span', { class: 'avatar' }, initials(me())), h('span', { class: 'who' }, me(), h('small', null, L('role', D.me.role)))),
+    h('div', { class: 'meta' }, t('appearance')), tabs([['day', t('th_day')], ['night', t('th_night')], ['system', t('th_system')]], th, (v) => { ls.set(LS.theme, v); render(); profilePanel(); }),
+    inDialog(h('div', null, item(t('card'), t('card_d'), () => setTimeout(cardPanel, 30)), item(t('devices'), t(D.me.admin ? 'devices_admin_d' : 'devices_d'), () => go('#/Devices')), item(t('settings'), t('settings_d'), () => go('#/Settings')))),
+    h('button', { class: 'btn', style: 'margin-top:16px', onclick: () => { closeSheet(); logout(); } }, I('logout'), t('logout'))]);
+}
+/* The card shows only what the records hold: there is no official membership number yet, so none is printed. */
+function cardPanel(m) {
+  m = m && m.name ? m : (memberOf(me()) || { name: me(), role: D.me.role });
+  openSheet([h('h3', null, t('card')), h('div', { class: 'idcard' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'row', style: 'align-items:center' }, h('img', { src: 'icons/seal.webp', alt: '', width: 50, height: 50 }), h('div', { class: 'caps' }, 'HETA DAKMA', h('br'), 'FOUNDATION')),
+    h('h2', null, m.name), h('small', null, L('role', m.role || 'member')), h('div', { class: 'caps', style: 'margin-top:22px' }, 'MEMBER' + (m.joinedDate ? '  ·  SINCE ' + m.joinedDate.slice(0, 4) : '')))]);
+}
+const DRAFTS = () => { try { return JSON.parse(ls.get(LS.drafts) || '[]'); } catch (e) { return []; } };
+const setDrafts = (l) => ls.set(LS.drafts, JSON.stringify(l.slice(0, 20)));
+function draftTitle(d) { return d.item.title || d.item.question || d.item.name || d.item.description || t(FORMS[d.type].title); }
+function draftsPanel() {
+  const l = DRAFTS().filter((d) => FORMS[d.type]);
+  openSheet([h('h3', null, t('drafts')), h('p', { class: 'meta' }, t('drafts_d')), l.length ? h('div', null, l.map((d) => h('div', { class: 'row', style: 'align-items:center;gap:4px' }, h('div', { class: 'grow' }, item(draftTitle(d), t(FORMS[d.type].title) + ' · ' + ago(d.at), () => { closeSheet(); setTimeout(() => openForm(d.type, Object.assign({}, d.item, { _draft: d.id })), 60); })),
+    h('button', { class: 'iconbtn', 'aria-label': t('delete') + ': ' + draftTitle(d), onclick: () => { setDrafts(DRAFTS().filter((x) => x.id !== d.id)); draftsPanel(); } }, I('x'))))) : stateBox('small', 'edit', t('drafts_none'), t('drafts_none_d')),
+    h('button', { class: 'btn primary', style: 'margin-top:14px', onclick: () => { closeSheet(); setTimeout(quickAdd, 60); } }, I('plus'), t('new_entry'))]);
+}
+/* Find first, then every page once, in the area it belongs to. */
+function menuBody() {
+  const tile = (icon, label, fn, n, full) => h('button', { 'aria-label': (full || label) + (n ? ' · ' + n : ''), title: full && full !== label ? full : null, onclick: () => { closeSheet(); fn(); } }, h('b', { class: 'ic' }, I(icon), n ? h('i', null, n > 99 ? '99+' : n) : null), h('span', null, label));
+  const g = (k) => () => go('#/' + k), late = (fn) => () => setTimeout(fn, 60);
+  return [h('button', { class: 'person', onclick: () => { closeSheet(); setTimeout(profilePanel, 60); } }, h('span', { class: 'avatar' }, initials(me())), h('span', { class: 'who' }, me(), h('small', null, L('role', D.me.role))), I('chev')),
+    h('button', { class: 'findbar', onclick: () => { closeSheet(); setTimeout(lookup, 60); } }, I('search'), h('span', null, t('find_all'))),
+    NAV().map((x) => h('section', { class: 'area', 'aria-label': t(x.g) }, h('div', { class: 'menu-g' }, t(x.g)), h('div', { class: 'tiles2' },
+      x.own ? [tile('idcard', t('card'), late(cardPanel)), tile('edit', t('drafts'), late(draftsPanel), DRAFTS().length)] : null,
+      x.items.map(([k, icon, label, n]) => tile(icon, k === 'Fees' ? t('fees_s') : shortName(k, label), g(k), n, t(label))),
+      x.own ? tile('refresh', t('m_Refresh'), () => { toast(t('refreshing')); load(); }, 0, t('refresh')) : null)))];
+}
+/* All menu tiles share one height: the tallest one's, whichever group it is in (56 px or more; grows with larger text). */
+let tileRO = null;
+function evenTiles(box) {
+  const tiles = [...box.querySelectorAll('.tiles2 button')]; if (!tiles.length) return;
+  const fit = () => { box.style.removeProperty('--menu-tile'); const m = Math.ceil(Math.max(...tiles.map((b) => b.getBoundingClientRect().height / (Number(getComputedStyle(b).scale) || 1)))); box.style.setProperty('--menu-tile', m + 'px'); };
+  fit(); if (tileRO) tileRO.disconnect();
+  if ('ResizeObserver' in window) { tileRO = new ResizeObserver(() => requestAnimationFrame(() => box.isConnected && fit())); tiles.forEach((b) => tileRO.observe(b.lastChild)); tileRO.observe(box); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => box.isConnected && fit());
+}
+function openMenu() { openSheet([h('h3', null, t('menu')), menuBody()]); }
+const norm = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\u200b-\u200d]/g, '');
+function finderList() {
+  const o = [], add = (k, label, title, text, fn, sub) => { if (title) o.push({ k, label, title, text: norm(title + ' ' + text.filter(Boolean).join(' ')), fn, sub }); };
+  (D.Projects || []).forEach((x) => add('proj', t('projects'), x.title, [x.description, x.why, x.notes, x.owner], () => go('#/Projects/' + x.id), L('projStatus', x.status)));
+  D.Topics.forEach((x) => add('dec', x.decision || x.status === 'decided' ? t('tl_decision') : t('topic'), x.title, [plainText(x.details), x.decision, x.raisedBy], () => go('#/Topics/' + x.id), x.decisionDate ? shortDate(x.decisionDate) : ''));
+  D.Tasks.forEach((x) => add('task', t('task'), x.title, [plainText(x.details), x.owner], () => go('#/Tasks/' + x.id), x.owner));
+  D.Meetings.forEach((x) => { add('meet', t('meeting'), x.title, [x.agenda, x.place, prettyDate(x.date)], () => go('#/Meetings/' + x.id), prettyDate(x.date)); if (x.minutes) add('meet', t('minutes'), x.title, [x.minutes], () => go('#/Minutes/' + x.id), prettyDate(x.date)); });
+  D.Polls.forEach((x) => add('other', t('tl_poll'), x.question, x.options || [], () => go('#/Polls/' + x.id)));
+  D.Members.forEach((x) => add('other', t('member'), x.name, [x.nameEn, L('role', x.role), x.phone], () => go('#/Members/' + x.id), L('role', x.role)));
+  D.Finance.forEach((x) => add('other', t('finance'), words(x.description) || L('finCat', x.category), [L('finCat', x.category), x.member, x.receipt], () => go('#/Finance/' + x.id), prettyDate(x.date)));
+  (D.Registration || []).forEach((x) => add('other', t('registration'), x.title, [x.org, x.details, x.why, x.nextAction], () => regSheet(x), prettyDate(x.date)));
+  (D.Contacts || []).forEach((x) => add('other', t('contacts'), x.name, [x.org, x.role, x.stance, x.notes], () => contactSheet(x), x.org));
+  (D.Ideas || []).forEach((x) => add('other', t('ideas'), x.title, [x.details, x.proposedBy], () => ideaSheet(x)));
+  (D.Officers || []).forEach((x) => add('other', t('officers'), x.name, [L('position', x.position), x.notes], () => go('#/Officers'), L('position', x.position)));
+  [...NAV().flatMap((g) => g.items), ['Speak', 'mic', 'speak'], ['Voice', 'mic', 'sp_sum']].forEach(([k, , label]) => add('other', t('page'), t(label), [I18N.en[label], I18N.si[label]], () => go('#/' + k)));
+  return o;
+}
+function finderBody(inPage) {
+  const all = finderList(), filt = h('div'), res = h('div', { class: 'results', 'aria-live': 'polite' });
+  let scope = F.scope || 'all';
+  const draw = () => {
+    const q = norm((F.q || '').trim()).split(/\s+/).filter(Boolean);
+    const l = all.filter((x) => (scope === 'all' || x.k === scope) && q.every((w) => x.text.includes(w)));
+    filt.replaceChildren(tabs([['all', t('f_all')], ['proj', t('projects')], ['dec', t('decisions')], ['task', t('tasks')], ['meet', t('meetings')], ['other', t('other')]], scope, (v) => { scope = F.scope = v; draw(); }));
+    res.replaceChildren(h('div', { class: 'meta' }, t('results') + ' · ' + l.length), ...(l.length ? l.slice(0, 60).map((x) => item(x.title, x.label + (x.sub ? ' · ' + x.sub : ''), () => { closeSheet(); setTimeout(x.fn, 30); })) : [stateBox('small', 'search', t('no_results'), '', t('clear_search'), () => { F.q = inp.value = ''; draw(); inp.focus(); })]));
+  };
+  const inp = h('input', { type: 'search', autocomplete: 'off', 'aria-label': t('search'), placeholder: t('search_ph'), value: F.q || '', oninput: (e) => { F.q = e.target.value; draw(); } });
+  draw(); setTimeout(() => inp.focus(), 60);
+  return inPage ? h('div', null, inp, filt, res) : [inp, filt, res];
+}
+function lookup() { F.q = ''; F.scope = 'all'; openSheet([h('h3', null, t('search')), finderBody()], 'finder'); }
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && D && !sheetEl && !GATE) { e.preventDefault(); lookup(); } });
+
+/* ------------------------------------------------------------------ V11 · home lane, meetings, decisions, projects, fund */
+function nextMeeting(withLink) {
+  const m = D.Meetings.filter((x) => x.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  if (!m) return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), emptyBox(t('no_meeting')));
+  const days = Math.round((new Date(m.date) - new Date(today())) / 86400000);
+  return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), h('div', { class: 'date link', onclick: () => go('#/Meetings/' + m.id) }, h('div', { class: 'd' }, monShort(m.date), h('strong', null, Number(m.date.slice(8, 10)))), h('div', null, h('b', null, m.title), h('small', null, [clock(m.time), m.place].filter(Boolean).join(' · ')), withLink ? null : h('small', null, days ? t('days_left', days) : t('f_today')))),
+    withLink ? h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => go('#/Meetings') }, t('see_meetings')) : null);
+}
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+/* An iPhone never offers to install by itself: say how. */
+function iosPanel() {
+  openSheet([h('h3', null, t('install')), h('ol', { class: 'rd-list' }, ['ios_1', 'ios_2', 'ios_3', 'ios_4'].map((k) => h('li', null, t(k)))),
+    h('button', { class: 'btn', style: 'margin-top:14px;width:100%', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide'))]);
+}
+function homeLane() {
+  const pv = pollsToVote(), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
+  const approval = (icon, title, sub, n, fn) => h('button', { class: 'approval', onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
+  if (installEvt) out.push(approval('download', t('install'), t('install_help'), 0, doInstall));
+  else if (IOS && !navigator.standalone && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('ios_tip'), 0, iosPanel));
+  if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
+  if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
+  const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel));
+  const dec = decisionsList()[0], min = minutesList()[0], ev = NAV()[0].items.find((x) => x[0] === 'Signups');
+  return [out.length ? h('div', { class: 'stack', style: 'gap:10px;border:0;padding:0' }, out) : null, nextMeeting(true),
+    h('section', null, h('h2', { class: 'sec' }, t('news')), ev ? item(t('signups'), t('su_when'), () => go('#/Signups')) : null, dec ? item(t('latest_decision'), dec.title + (dec.decisionDate ? ' · ' + shortDate(dec.decisionDate) : ''), () => go('#/Topics/' + dec.id)) : null, min ? item(t('latest_minutes'), min.title + ' · ' + shortDate(min.date), () => go('#/Minutes/' + min.id)) : null, !ev && !dec && !min ? emptyBox() : null),
+    (D.Activity || []).length ? h('section', null, h('h2', { class: 'sec' }, t('recent'), h('button', { onclick: () => go('#/Activity') }, t('see_all'), I('chev'))), activityFeed(4)) : null];
+}
+function viewActivity() { return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('recent'))), activityFeed(60) || emptyBox()); }
+/* Decisions: only real links are used (Tasks.topicId). A decision with no linked task says so instead of showing 0%. */
+const decisionsList = () => D.Topics.filter((x) => x.status === 'decided' || x.decision).sort((a, b) => String(b.decisionDate || b.date || '').localeCompare(String(a.decisionDate || a.date || '')));
+const decisionTasks = (x) => D.Tasks.filter((k) => k.topicId === x.id);
+const decisionState = (x) => { const l = decisionTasks(x); return !l.length ? 'none' : l.some((k) => k.status !== 'done') ? 'waiting' : 'done'; };
+function decisionRow(x) { const l = decisionTasks(x), left = l.filter((k) => k.status !== 'done').length, st = decisionState(x); return item(x.title, st === 'none' ? t('dec_none') : left ? t('tasks_left') + ' · ' + left : t('tasks_all_done'), () => go('#/Topics/' + x.id), h('i', { class: 'signal ' + st })); }
+function viewDecisions() {
+  const all = decisionsList(), f = F.dec || 'all', by = (k) => all.filter((x) => decisionState(x) === k), sets = { all, waiting: by('waiting'), done: by('done'), none: by('none') }, l = sets[f] || all;
+  const meets = [...new Set(all.map((x) => x.meetingId).filter(Boolean))].map((id) => findItem('Meetings', id)).filter(Boolean).sort(desc('date'));
+  return h('div', null, pageHead(t('decisions'), 'Topics', { status: 'decided' }), h('div', { class: 'grid' }, h('div', { class: 'stack flat' },
+    tabs([['all', t('f_all'), all.length], ['waiting', t('d_waiting'), sets.waiting.length], ['done', t('f_done'), sets.done.length], ['none', t('d_none'), sets.none.length]], f, (v) => { F.dec = v; render(); }), l.length ? l.map(decisionRow) : emptyBox(t('no_dec'))),
+    h('div', { class: 'stack lane' }, h('section', null, h('h2', { class: 'sec' }, t('source')), meets.length ? meets.slice(0, 8).map((m) => item(m.title, prettyDate(m.date), () => go((m.minutes ? '#/Minutes/' : '#/Meetings/') + m.id))) : emptyBox(t('no_source'))), item(t('topics_all'), t('topics_all_d'), () => { F.topics = 'active'; go('#/Topics'); }))));
+}
+/* Which project does a task or decision belong to?
+   Confirmed: 1. the link written by the Project field, kept at the end of the details as [#ID] (no new sheet column);
+              2. otherwise exactly one project's ID standing on its own in the text (PR1 never matches PR10);
+              3. a task whose linked topic (Tasks.topicId) is itself confirmed for that project.
+   A project's title in the text, or several IDs, is only a suggestion: shown for review, never counted. */
+const TAG = /\s*\[#([\w-]+)\]/g;
+const plainText = (s) => String(s || '').replace(TAG, '').trim();
+const withProject = (s, id) => plainText(s) + (id ? (plainText(s) ? '\n' : '') + '[#' + id + ']' : '');
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const keyOf = (v) => String(v == null ? '' : v).trim();
+const hasId = (text, id) => !!keyOf(id) && new RegExp('(^|[^\\w-])' + escRe(keyOf(id)) + '(?![\\w-])').test(text);
+const hasTitle = (text, title) => keyOf(title).length > 3 && new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])' + escRe(keyOf(title).normalize('NFC')) + '(?![\\p{L}\\p{M}\\p{N}\\u200d])', 'u').test(text.normalize('NFC'));
+function projectLink(x) {
+  const all = (D.Projects || []).filter((p) => keyOf(p.id)), raw = [x.details, x.decision].filter(Boolean).join('\n');
+  const tags = [...raw.matchAll(TAG)].map((m) => m[1]);
+  if (tags.length) { const ids = [...new Set(tags)].filter((id) => all.some((p) => keyOf(p.id) === id)); return { ids: ids.slice(0, 1), maybe: ids.slice(1) }; }
+  const byId = all.filter((p) => hasId(raw, p.id)).map((p) => keyOf(p.id));
+  if (byId.length === 1) return { ids: byId, maybe: [] };
+  const tp = x.topicId && (D.Topics || []).find((k) => k.id === x.topicId), viaTopic = tp ? projectLink(Object.assign({}, tp, { topicId: '' })).ids : [];
+  if (!byId.length && viaTopic.length) return { ids: viaTopic, maybe: [] };
+  return { ids: [], maybe: [...new Set(byId.concat(all.filter((p) => hasTitle(raw, p.title)).map((p) => keyOf(p.id))))] };
+}
+const linkedTo = (x, p) => !!keyOf(p.id) && projectLink(x).ids.includes(keyOf(p.id));
+const maybeFor = (x, p) => !!keyOf(p.id) && projectLink(x).maybe.includes(keyOf(p.id));
+const projectTasks = (p) => D.Tasks.filter((x) => linkedTo(x, p)).sort(byDue);
+const projectMaybe = (p) => D.Tasks.filter((x) => maybeFor(x, p)).map((x) => ['Tasks', x]).concat(decisionsList().filter((x) => maybeFor(x, p)).map((x) => ['Topics', x]));
+const projectField = () => ['_project', t('project'), 'sel', [['', '—']].concat((D.Projects || []).filter((p) => keyOf(p.id)).map((p) => [p.id, p.title + ((D.Projects || []).filter((q) => q.title === p.title).length > 1 ? ' (' + (p.targetDate ? prettyDate(p.targetDate) : p.id) + ')' : '')]))];
+function projectRow(x) { const id = projectLink(x).ids[0], p = id && (D.Projects || []).find((q) => keyOf(q.id) === id); return p ? h('div', { class: 'block' }, h('h4', null, t('project')), item(p.title, L('projStatus', p.status), () => go('#/Projects/' + p.id))) : null; }
+async function confirmLink(sheet, x, p) { await save(sheet, Object.assign({}, x, { details: withProject(x.details, p.id) }), t('link_ok')); }
+function projectView(id) {
+  const p = (D.Projects || []).find((x) => x.id === id); if (!p) return emptyBox();
+  const ts = projectTasks(p), dn = ts.filter((x) => x.status === 'done'), dec = decisionsList().filter((x) => linkedTo(x, p)), maybe = projectMaybe(p);
+  const assign = () => openForm('Tasks', { _project: p.id });
+  const ev = [p.startDate ? [p.startDate, t('start_date')] : null].concat(dec.map((x) => [x.decisionDate || x.date, x.title]), dn.map((x) => [(x.completedAt || '').slice(0, 10), x.title])).filter((x) => x && x[0]).sort((a, b) => a[0].localeCompare(b[0]));
+  if (p.targetDate) ev.push([p.targetDate, t('target_date'), p.targetDate >= today()]);
+  return h('div', null, h('div', { class: 'grid' }, h('div', { class: 'stack' },
+    h('section', { class: 'ledger', style: 'margin:0' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('small', null, L('projStatus', p.status) + ' · ' + L('projCat', p.category) + (p.targetDate ? ' · ' + prettyDate(p.targetDate) : '')), h('h2', null, p.title), p.budget ? h('small', null, t('budget_s') + ' · ' + cash(p.budget)) : null, p.owner ? h('small', null, t('owner') + ' · ' + p.owner) : null,
+      ts.length ? [h('div', { class: 'bar' }, h('small', null, t('done_tasks') + ' · ' + dn.length + ' / ' + ts.length), h('b', null, Math.round(100 * dn.length / ts.length) + '%')), h('div', { class: 'meter', style: 'margin:8px 0 0' }, h('i', { style: 'width:' + Math.round(100 * dn.length / ts.length) + '%' }))] : h('small', { style: 'margin-top:8px' }, t('dec_none'))),
+    h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: assign }, I('plus'), t('assign')), h('button', { class: 'btn', onclick: () => openForm('Projects', p) }, t('edit'))),
+    para(t('description'), words(p.description)), para(t('why'), words(p.why)), para(t('notes'), words(p.notes)),
+    dec.length ? h('section', null, h('h2', { class: 'sec' }, t('decisions')), dec.map(decisionRow)) : null,
+    h('section', null, h('h2', { class: 'sec' }, t('tasks')), ts.length ? ts.map(taskCard) : emptyBox(t('proj_no_tasks'))),
+    maybe.length ? h('section', null, h('h2', { class: 'sec' }, h('div', null, t('maybe_t') + ' ', h('span', { class: 'cnt' }, '· ' + maybe.length))), h('p', { class: 'meta' }, t('maybe_d')), maybe.map(([sheet, x]) => h('div', { class: 'maybe' }, item(x.title, t(sheet === 'Tasks' ? 'task' : 'tl_decision') + (x.owner ? ' · ' + x.owner : ''), () => go('#/' + sheet + '/' + x.id)), h('button', { class: 'pill-btn', 'aria-label': t('link_it') + ': ' + x.title, onclick: (e) => { e.currentTarget.disabled = true; confirmLink(sheet, x, p); } }, t('link_it'))))) : null),
+  h('div', { class: 'stack lane' }, h('section', null, h('h2', { class: 'sec' }, t('timeline')), ev.length ? h('ol', { class: 'trail' }, ev.map(([d, s, next]) => h('li', { class: next ? 'next' : null }, h('small', null, prettyDate(d)), s))) : emptyBox(t('no_dates'))))));
+}
+/* Closing balance of each of the last six months, worked out from the transactions themselves. */
+function balanceChart() {
+  const months = []; let [yy, mm] = today().slice(0, 7).split('-').map(Number);
+  for (let i = 0; i < 6; i++) { months.unshift(yy + '-' + String(mm).padStart(2, '0')); mm--; if (!mm) { mm = 12; yy--; } }
+  const data = months.map((mo) => { const s = totals(D.Finance.filter((f) => (f.date || '').startsWith(mo))), c = totals(D.Finance.filter((f) => (f.date || '').slice(0, 7) <= mo)); return { mo, inc: s.inc, exp: s.exp, bal: (D.settings.openingBalance || 0) + c.inc - c.exp }; });
+  const sel = data.find((d) => d.mo === FMONTH) || data[5], lo = Math.min(0, ...data.map((d) => d.bal)), hi = Math.max(1, ...data.map((d) => d.bal)), pos = data.map((d, i) => [20 + 52 * i, 112 - 90 * (d.bal - lo) / (hi - lo)]);
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), add = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); };
+  svg.setAttribute('viewBox', '0 0 300 130'); svg.setAttribute('class', 'graph'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('monthly_bal') + ': ' + data.map((d) => monShort(d.mo) + ' ' + cash(d.bal)).join(', '));
+  add('path', { d: 'M20 22H280M20 67H280M20 112H280', stroke: 'currentColor', opacity: '.12' }); add('polyline', { points: pos.map((p) => p.join(',')).join(' '), stroke: 'currentColor', fill: 'none', 'stroke-width': 2.5 });
+  pos.forEach(([x, y], i) => add('circle', { cx: x, cy: y, r: data[i] === sel ? 6 : 4, fill: data[i] === sel ? '#D6B77A' : 'var(--paper)', stroke: 'currentColor', 'stroke-width': 2 }));
+  return h('section', null, h('h2', { class: 'sec' }, t('monthly_bal')), h('div', { class: 'bar2' }, h('b', null, monthName(sel.mo)), h('b', null, cash(sel.bal))), HIDE ? null : svg,
+    h('div', { class: 'months' }, data.map((d) => h('button', { class: d === sel ? 'on' : null, 'aria-pressed': String(d === sel), 'aria-label': monthName(d.mo), onclick: () => { FMONTH = d.mo; render(); } }, monShort(d.mo)))),
+    h('div', { class: 'split' }, h('div', null, h('small', null, t('income')), h('b', null, cash(sel.inc))), h('div', null, h('small', null, t('expense')), h('b', null, cash(sel.exp)))));
+}
+/* Puts a meeting in the phone's own calendar (an .ics file made on the device). */
+function addToCalendar(m) {
+  const z = (s) => s.replace(/[-:]/g, '').replace(/\.\d+/, ''), esc = (s) => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+  const st = new Date(m.date + 'T' + (/^\d\d:\d\d/.test(m.time || '') ? m.time.slice(0, 5) : '20:00') + ':00+05:30'), en = new Date(st.getTime() + 3600000);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Heta Dakma Foundation//App//EN', 'BEGIN:VEVENT', 'UID:' + m.id + '@hetadakma', 'DTSTAMP:' + z(new Date().toISOString()), 'DTSTART:' + z(st.toISOString()), 'DTEND:' + z(en.toISOString()), 'SUMMARY:' + esc(t('appName') + ' – ' + m.title), 'LOCATION:' + esc(m.place), 'DESCRIPTION:' + esc(m.agenda), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'HetaDakma_' + m.date + '.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(t('cal_ok'), 4000);
 }
 
 /* ------------------------------------------------------------------ cards */
 const who = (v) => (v === 'Archive' ? t('from_records') : v);
-function emptyBox(msg) { return h('div', { class: 'empty' }, I('inbox'), msg || t('empty')); }
+function emptyBox(msg) { return h('div', { class: 'state small' }, h('div', { class: 'ic' }, I('inbox')), h('p', null, msg || t('empty'))); }
 function taskCard(x) {
-  const late = isLate(x), done = x.status === 'done';
-  const chk = h('div', { class: 'check' + (done ? ' on' : ''), role: 'checkbox', 'aria-checked': String(done), title: t('mark_done'),
-    onclick: (e) => { e.stopPropagation(); if (chk.classList.contains('busy')) return; chk.classList.add('busy'); chk.classList.toggle('on'); save('Tasks', Object.assign({}, x, { status: done ? 'todo' : 'done' }), done ? t('reopen') : t('saved')); } });
-  const nc = commentsOf(x.id).length, nf = filesOf(x.id).length;
-  return h('div', { class: 'card' + (done ? ' done' : ''), onclick: () => go('#/Tasks/' + x.id) }, late ? h('div', { class: 'stripe' }) : null,
-    h('div', { class: 'row' }, chk, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title),
-      h('div', { class: 'meta' }, x.owner ? h('span', null, I('user'), x.owner) : null,
-        x.dueDate ? h('span', { style: late ? 'color:var(--red);font-weight:600' : '' }, I('cal'), prettyDate(x.dueDate)) : null,
-        x.priority === 'high' ? h('span', { class: 'badge red' }, L('priority', 'high')) : null,
-        x.status === 'doing' ? h('span', { class: 'badge amber' }, L('taskStatus', 'doing')) : null,
-        nc || nf ? h('span', { class: 'counts' }, nc ? h('span', null, I('chat'), nc) : null, nf ? h('span', null, I('clip'), nf) : null) : null))));
+  const late = isLate(x), done = x.status === 'done', nc = commentsOf(x.id).length, nf = filesOf(x.id).length;
+  const days = late ? Math.round((new Date(today()) - new Date(x.dueDate)) / 86400000) : 0;
+  const pill = done ? ['p2', t('f_done')] : late ? ['p0', t('days_late', days)] : x.dueDate === today() ? ['p1', t('f_today')] : x.dueDate ? ['p3', shortDate(x.dueDate)] : null;
+  const tick = h('button', { class: 'tick', 'aria-label': (done ? t('reopen') : t('mark_done')) + ': ' + x.title, onclick: () => { tick.classList.add('busy'); finishTask(x); } }, done ? I('check') : h('i'));
+  const sub = [x.owner || t('no_owner'), x.status === 'doing' ? L('taskStatus', 'doing') : ''].filter(Boolean).join(' · ');
+  return h('div', { class: 'todo' + (done ? ' done' : ''), 'data-id': x.id }, tick,
+    h('button', { class: 'open', onclick: () => go('#/Tasks/' + x.id) }, h('span', null, x.title, h('small', null, sub, x.priority === 'high' && !done ? h('span', { class: 'hi' }, ' · ' + L('priority', 'high')) : null, nc ? h('span', { class: 'n' }, '  ', I('chat'), nc) : null, nf ? h('span', { class: 'n' }, '  ', I('clip'), nf) : null)),
+      pill ? h('span', { class: 'pill ' + pill[0] }, pill[1]) : null));
 }
 function statusBadge(g, s) {
   const cls = { done: 'green', decided: 'green', doing: 'amber', discussing: 'amber', closed: 'gray', inactive: 'gray', open: '' }[s] ?? '';
@@ -428,13 +705,13 @@ function topicCard(x) {
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, x.title), statusBadge('topicStatus', x.status)),
     h('div', { class: 'meta' }, x.raisedBy ? h('span', null, I('user'), x.raisedBy) : null, x.date ? h('span', null, I('cal'), prettyDate(x.date)) : null,
       h('span', { class: 'counts' }, nt ? h('span', null, I('tasks'), nt) : null, np ? h('span', null, I('poll'), np) : null, nc ? h('span', null, I('chat'), nc) : null)),
-    x.decision ? h('div', { class: 'decision' }, x.decision) : (x.details ? h('div', { class: 'body' }, x.details.length > 160 ? x.details.slice(0, 160) + '…' : x.details) : null));
+    x.decision ? h('div', { class: 'decision' }, x.decision) : (plainText(x.details) ? h('div', { class: 'body' }, plainText(x.details).slice(0, 160)) : null));
 }
 function meetingCard(m) {
   const up = m.date >= today();
   return h('div', { class: 'card', onclick: () => go('#/Meetings/' + m.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, m.title), up ? h('span', { class: 'badge gold' }, t('upcoming')) : (m.minutes ? h('span', { class: 'badge ' + (m.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', m.minutesStatus || 'draft')) : null)),
-    h('div', { class: 'meta' }, h('span', null, I('cal'), prettyDate(m.date) + (m.time ? ' · ' + m.time : '')), m.place ? h('span', null, I('pin'), m.place) : null,
+    h('div', { class: 'meta' }, h('span', null, I('cal'), prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : '')), m.place ? h('span', null, I('pin'), m.place) : null,
       m.attendance ? h('span', null, I('users'), m.attendance) : null));
 }
 function pollCard(p) {
@@ -446,44 +723,38 @@ function pollCard(p) {
 function financeCard(f) {
   const out = f.type === 'expense';
   return h('div', { class: 'card', onclick: () => go('#/Finance/' + f.id) },
-    h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, f.description || L('finCat', f.category)),
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, words(f.description) || L('finCat', f.category)),
       h('div', { class: 'meta' }, h('span', null, prettyDate(f.date)), h('span', null, L('finCat', f.category)), f.member ? h('span', null, I('user'), f.member) : null, filesOf(f.id).length ? h('span', null, I('clip'), filesOf(f.id).length) : null)),
-      h('span', { class: 'amt ' + (out ? 'out' : 'in') }, (out ? '− ' : '+ ') + money(f.amount))));
+      h('span', { class: 'amt ' + (out ? 'out' : 'in') }, cash(f.amount, out ? '−' : '+'))));
 }
 
 /* ------------------------------------------------------------------ views */
-function greeting() { const hr = new Date().getHours(); return t(hr < 12 ? 'good_morning' : hr < 17 ? 'good_afternoon' : 'good_evening'); }
+function greeting() { const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Colombo' }).format()); return t(hr >= 5 && hr < 12 ? 'good_morning' : hr >= 12 && hr < 18 ? 'good_afternoon' : 'good_evening'); }
 function viewHome() {
-  const mine = myTasks().sort(byDue), late = openTasks().filter(isLate), pv = pollsToVote();
-  const next = D.Meetings.filter((m) => m.date >= today()).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const lastMin = minutesList()[0];
-  const first = (me().split(' ')[0]) || '';
-  const stat = (n, label, hash, warn) => h('div', { class: 'stat' + (warn && n ? ' warn' : ''), onclick: () => go(hash) }, h('b', null, n), h('span', null, label));
-  const tiles = NAV().flatMap((g) => g.items).filter((x) => ['Voice', 'Topics', 'Minutes', 'Members'].includes(x[0]));
-  return h('div', null,
-    installEvt ? h('div', { class: 'card install', onclick: doInstall }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'qa-ic' }, I('download')), h('div', { class: 'grow' }, h('div', { class: 't' }, t('install')), h('div', { class: 'meta' }, t('install_help'))))) : null,
-    h('div', { class: 'hero' }, h('small', null, greeting() + ' · ' + prettyDate(today())), h('h1', null, first || t('hello')),
-      h('div', { class: 'stats' }, stat(mine.length, t('my_open_tasks'), '#/Tasks'), stat(late.length, t('overdue'), '#/Tasks', true), stat(pv.length, t('polls_to_vote'), '#/Polls', true), stat(D.Meetings.filter((m) => m.date >= today()).length, t('upcoming'), '#/Meetings')),
-      h('div', { class: 'balance-strip', onclick: () => go('#/Finance') }, h('span', null, t('balance')), h('b', null, money(balance())))),
-    h('h2', { class: 'sec' }, t('quick_access')),
-    h('div', { class: 'qgrid' }, tiles.map(([k, icon, label, n]) => h('button', { class: 'qtile', onclick: () => go('#/' + k) }, h('span', { class: 'qi' }, I(icon)), h('span', { class: 'ql' }, t(label)), n ? h('span', { class: 'qn' }, n) : null))),
-    h('h2', { class: 'sec' }, t('next_meeting'), h('button', { onclick: () => go('#/Meetings') }, t('see_all'))),
-    next ? meetingCard(next) : emptyBox(t('no_meeting')),
-    lastMin ? [h('h2', { class: 'sec' }, t('latest_minutes'), h('button', { onclick: () => go('#/Minutes') }, t('see_all'))), minutesCard(lastMin)] : null,
-    pv.length ? [h('h2', { class: 'sec' }, t('vote_now')), pv.map(pollCard)] : null,
-    h('h2', { class: 'sec' }, t('my_tasks'), h('button', { onclick: () => { F.tasks = 'mine'; go('#/Tasks'); } }, t('see_all'))),
-    mine.length ? mine.slice(0, 5).map(taskCard) : emptyBox(t('no_my_tasks')),
-    late.filter((x) => x.owner !== me()).length ? [h('h2', { class: 'sec' }, t('overdue')), late.filter((x) => x.owner !== me()).sort(byDue).slice(0, 5).map(taskCard)] : null,
-    activityFeed(10));
+  const open = openTasks(), late = open.filter(isLate), mrec = memberOf(me()), first = firstName(lang === 'en' && mrec && mrec.nameEn || me());
+  const due = myTasks().filter((x) => x.dueDate === today())[0], meetNow = D.Meetings.find((m) => m.date === today());
+  const mine = myTasks().filter((x) => x !== due).sort(byDue), theirs = late.filter((x) => x.owner !== me()).sort(byDue);
+  const stat = (icon, n, label, fn, cls) => h('button', { class: cls || null, onclick: fn }, h('span', { class: 'medal' }, I(icon)), h('span', null, h('small', null, label), h('strong', null, n)));
+  const see = (fn) => h('button', { onclick: fn }, t('see_all'), I('chev'));
+  const wd = new Date(today() + 'T00:00:00');
+  const spot = due ? h('button', { class: 'spot', onclick: () => go('#/Tasks/' + due.id) }, I('clock'), h('span', null, h('small', null, t('due_today')), due.title), I('chev'))
+    : meetNow ? h('button', { class: 'spot', onclick: () => go('#/Meetings/' + meetNow.id) }, I('meet'), h('span', null, h('small', null, t('meet_today')), meetNow.title + (meetNow.time ? ' · ' + clock(meetNow.time) : '')), I('chev'))
+    : h('button', { class: 'spot', onclick: () => { F.tasks = 'open'; go('#/Tasks'); } }, I('check'), h('span', null, t('today_clear')), I('chev'));
+  return [
+    h('section', { class: 'hero' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'eyebrow' }, lang === 'en' ? WEEK.en[wd.getDay()] + ' · ' + fullDate(today()) : prettyDate(today()) + ' · ' + WEEK.si[wd.getDay()]),
+      h('h1', null, greeting() + (first ? ', ' + first : '')), h('small', null, L('role', D.me.role) + '  ·  ' + t('appName'))),
+    h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tasks = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tasks = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
+    h('div', { class: 'grid home-grid' },
+      h('div', { class: 'stack flat' }, spot,
+        D.settings.aiOn ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
+        h('h2', { class: 'sec' }, h('div', null, t('other_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tasks = 'mine'; go('#/Tasks'); })),
+        mine.length ? mine.slice(0, 5).map(taskCard) : emptyBox(t('no_my_tasks')),
+        null),
+      h('div', { class: 'stack lane' }, homeLane()),
+      theirs.length ? h('div', { class: 'after' }, h('h2', { class: 'sec' }, h('div', null, t('late_others') + ' ', h('span', { class: 'cnt' }, '· ' + theirs.length)), see(() => { F.tasks = 'late'; go('#/Tasks'); })), theirs.slice(0, 3).map(taskCard)) : null),
+  ];
 }
-function viewMenu() {
-  const item = (hash, icon, label, sub, gold) => h('button', { onclick: () => go('#/' + hash) }, h('span', { class: 'ic' + (gold ? ' gold' : '') }, I(icon)), h('span', { class: 'lbl' }, h('b', null, label), sub ? h('small', null, sub) : null), I('chev', 'chev'));
-  const subFor = (k, n, key) => k === 'Finance' ? money(balance()) : (n != null ? n + ' · ' + t(key) : t(key));
-  return h('div', null,
-    h('div', { class: 'profile-card', onclick: () => go('#/Settings') }, h('span', { class: 'avatar lg' }, initials(me())), h('div', { class: 'grow' }, h('b', null, me()), h('small', null, L('role', D.me.role))), I('chev', 'chev')),
-    NAV().map((grp) => [h('div', { class: 'menu-g' }, t(grp.g)), h('div', { class: 'menu' }, grp.items.map(([k, icon, label, n, key], i) => item(k, icon, t(label), subFor(k, n, key), false)))]),
-    h('div', { class: 'menu-g' }, t('recent')), activityFeed(25));
-}
+function viewMenu() { return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('menu'))), h('div', { style: 'max-width:640px' }, menuBody())); }
 /* ------------------------------------------------------------------ minutes library */
 const minutesList = () => D.Meetings.filter((m) => (m.minutes && m.minutes.trim()) || filesOf(m.id).length).sort(desc('date'));
 function minutesCard(m) {
@@ -497,9 +768,9 @@ function minutesCard(m) {
 function viewMinutes() {
   const box = h('div');
   const draw = () => { const q = (F.minq || '').trim().toLowerCase(); const l = minutesList().filter((m) => !q || [m.title, m.minutes, m.agenda].join(' ').toLowerCase().includes(q)); box.replaceChildren(...(l.length ? l.map(minutesCard) : [emptyBox(t('no_minutes'))])); };
-  const inp = h('input', { class: 'searchbox', placeholder: t('search') + '…', value: F.minq || '', oninput: (e) => { F.minq = e.target.value; draw(); } });
+  const inp = h('input', { class: 'searchbox', type: 'search', 'aria-label': t('search'), placeholder: t('search') + '…', value: F.minq || '', oninput: (e) => { F.minq = e.target.value; draw(); } });
   draw();
-  return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('minutes_lib'))), h('div', { class: 'meta', style: 'margin:-6px 2px 12px;color:var(--muted)' }, t('minutes_lib_d')), inp, box);
+  return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('minutes_lib'))), h('p', { class: 'lead' }, t('minutes_lib_d')), inp, box);
 }
 function minutesReader(id) {
   const m = findItem('Meetings', id); if (!m) return emptyBox();
@@ -507,9 +778,9 @@ function minutesReader(id) {
   return h('div', null,
     h('div', { class: 'toolbar' }, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: m.id }) }, I('print'), 'PDF'), h('button', { class: 'btn ghost', onclick: () => go('#/Meetings/' + m.id) }, t('open_meeting'))),
     h('article', { class: 'reader' },
-      h('div', { class: 'rd-head' }, h('img', { src: 'icons/logo.png', alt: '' }), h('div', null, h('b', null, lang === 'en' ? 'Heta Dakma Foundation' : 'හෙට දැක්ම පදනම'), h('small', null, t('minutes_lib')))),
+      h('div', { class: 'rd-head' }, h('img', { src: 'icons/seal.webp', alt: '' }), h('div', null, h('b', null, lang === 'en' ? 'Heta Dakma Foundation' : 'හෙට දැක්ම පදනම'), h('small', null, t('minutes_lib')))),
       h('h1', null, m.title),
-      h('div', { class: 'rd-meta' }, h('span', null, I('cal'), prettyDate(m.date) + (m.time ? ' · ' + m.time : '')), m.place ? h('span', null, I('pin'), m.place) : null, m.attendance ? h('span', null, I('users'), t('attendance') + ': ' + m.attendance) : null),
+      h('div', { class: 'rd-meta' }, h('span', null, I('cal'), prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : '')), m.place ? h('span', null, I('pin'), m.place) : null, m.attendance ? h('span', null, I('users'), t('attendance') + ': ' + m.attendance) : null),
       h('div', { class: 'rd-status ' + st }, I(st === 'approved' ? 'tasks' : 'info'), h('span', null, L('minutesStatus', st) + (st === 'approved' && m.approvedOn ? ' · ' + t('approved_on') + ' ' + prettyDate(m.approvedOn) : ''))),
       m.agenda ? [h('h2', null, t('agenda')), h('div', { class: 'rd-txt' }, m.agenda)] : null,
       h('h2', null, t('minutes')), h('div', { class: 'rd-txt' }, m.minutes || '—'),
@@ -518,123 +789,84 @@ function minutesReader(id) {
       files.length ? [h('h2', null, t('official_files')), files.map((f) => h('a', { class: 'rd-file', href: '#', onclick: (e) => openFile(f, e) }, I('file'), h('span', { class: 'grow' }, f.name), I('download')))] : null));
 }
 /* ------------------------------------------------------------------ search */
-function viewSearch() {
-  const res = h('div');
-  const run = () => {
-    const q = (F.q || '').trim().toLowerCase();
-    if (q.length < 2) { res.replaceChildren(h('div', { class: 'empty' }, I('search'), t('type_to_search'))); return; }
-    const has = (...v) => v.join(' ').toLowerCase().includes(q);
-    const groups = [
-      [t('tasks'), D.Tasks.filter((x) => has(x.title, x.details, x.owner)).map(taskCard)],
-      [t('topics_decisions'), D.Topics.filter((x) => has(x.title, x.details, x.decision, x.raisedBy)).map(topicCard)],
-      [t('polls'), D.Polls.filter((x) => has(x.question, (x.options || []).join(' '))).map(pollCard)],
-      [t('meetings'), D.Meetings.filter((x) => has(x.title, x.agenda, x.place)).map(meetingCard)],
-      [t('minutes_lib'), D.Meetings.filter((x) => x.minutes && has(x.minutes)).map(minutesCard)],
-      [t('members'), D.Members.filter((x) => has(x.name, x.nameEn, L('role', x.role), x.phone)).map((m) => h('div', { class: 'card', onclick: () => go('#/Members/' + m.id) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar' }, initials(m.name)), h('div', { class: 'grow' }, h('div', { class: 't' }, m.name), h('div', { class: 'meta' }, L('role', m.role))))))],
-      [t('finance'), D.Finance.filter((x) => has(x.description, L('finCat', x.category), x.member, x.receipt)).map(financeCard)],
-      [t('projects'), (D.Projects || []).filter((x) => has(x.title, x.description, x.why, x.notes, x.owner)).map(projectCard)],
-      [t('registration'), (D.Registration || []).filter((x) => has(x.title, x.org, x.details, x.why, x.nextAction)).map(regCard)],
-      [t('contacts'), (D.Contacts || []).filter((x) => has(x.name, x.org, x.role, x.stance, x.notes)).map(contactCard)],
-      [t('ideas'), (D.Ideas || []).filter((x) => has(x.title, x.details, x.proposedBy)).map(ideaCard)],
-      [t('officers'), (D.Officers || []).filter((x) => has(x.name, L('position', x.position), x.notes)).map(officerCard)],
-    ].filter((g) => g[1].length);
-    res.replaceChildren(...(groups.length ? groups.flatMap(([title, cards]) => [h('h2', { class: 'sec' }, title, h('span', { class: 'meta' }, cards.length)), ...cards.slice(0, 8)]) : [h('div', { class: 'empty' }, I('search'), t('no_results'))]));
-  };
-  const inp = h('input', { class: 'searchbox big', type: 'search', placeholder: t('search_ph'), value: F.q || '', oninput: (e) => { F.q = e.target.value; run(); } });
-  setTimeout(() => inp.focus(), 60);
-  run();
-  return h('div', null, inp, res);
-}
+function viewSearch() { return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('search'))), finderBody(true)); }
 function activityFeed(n) {
   const list = (D.Activity || []).slice(0, n);
   if (!list.length) return null;
-  return [h('h2', { class: 'sec' }, t('recent')), h('div', { class: 'feed' }, list.map((a) => h('div', { class: 'it', onclick: () => { if (DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId)) go('#/' + a.type + '/' + a.refId); } },
-    h('span', { class: 'avatar' }, initials(a.who)),
-    h('div', { class: 'tx' }, h('b', null, a.who), ' ', t('a_' + a.action), ' ', a.type && I18N[lang]['t_' + a.type] ? t('t_' + a.type) : '', a.summary ? [' ', h('q', null, a.summary)] : null, h('small', null, ago(a.at))))))];
+  return h('div', { class: 'feed' }, list.map((a) => { const can = DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId);
+    return h('div', { class: 'it', onclick: can ? () => go('#/' + a.type + '/' + a.refId) : null },
+      h('span', { class: 'avatar' }, initials(a.who)),
+      h('div', { class: 'tx' }, h('b', null, a.who), ' ', t('a_' + a.action), ' ', a.type && I18N[lang]['t_' + a.type] ? t('t_' + a.type) : '', a.summary ? [' ', h('q', null, words(a.summary))] : null, h('small', null, ago(a.at)))); }));
 }
 const findItem = (type, id) => (D[type] || []).find((x) => x.id === id);
 
-function chips(key, list) {
-  return h('div', { class: 'chips' }, list.map(([v, label, n]) => h('button', { class: 'chip' + (F[key] === v ? ' on' : ''), onclick: () => { F[key] = v; render(); } }, label, n != null ? h('i', null, n) : null)));
-}
-function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pagehead' }, h('h1', null, title), h('div', { class: 'ph-actions' }, extra || null, sheet ? h('button', { class: 'pill-btn', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null)); }
+function chips(key, list) { return tabs(list, F[key], (v) => { F[key] = v; render(); }); }
+function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pagehead' }, h('h1', null, title), h('div', { class: 'ph-actions' }, extra || null, sheet ? h('button', { class: 'pill-btn main', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null)); }
 const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
 function viewTasks() {
   const all = D.Tasks, f = F.tasks || 'open';
   const todo = all.filter((x) => x.status === 'todo' || !x.status), doing = all.filter((x) => x.status === 'doing'), done = all.filter((x) => x.status === 'done');
-  const sets = { open: openTasks(), mine: myTasks(), late: openTasks().filter(isLate), done, all };
+  const sets = { open: openTasks(), mine: myTasks(), late: openTasks().filter(isLate), done, today: openTasks().filter((x) => x.dueDate === today()), all };
   const pct = all.length ? Math.round((done.length / all.length) * 100) : 0;
-  const stat = (key, n, label, cls) => h('button', { class: 'tstat ' + cls + (f === key ? ' on' : ''), onclick: () => { F.tasks = key; render(); } }, h('b', null, n), h('span', null, label));
-  const board = h('div', { class: 'tboard' },
-    h('div', { class: 'tprog' }, h('div', { class: 'tprog-top' }, h('span', null, t('task_progress')), h('b', null, done.length + ' / ' + all.length + ' · ' + pct + '%')), h('div', { class: 'pbar dark' }, h('i', { style: 'width:' + pct + '%' }))),
-    h('div', { class: 'tstats' }, stat('open', sets.open.length, t('pending'), 'st-open'), stat('late', sets.late.length, t('f_late'), 'st-late'), stat('done', done.length, t('completed_tasks'), 'st-done')),
-    h('div', { class: 'tsub' }, t('st_todo') + ' ' + todo.length + ' · ' + t('st_doing') + ' ' + doing.length));
+  const sub = (label, n, cls) => h('h2', { class: 'sec' + (cls || '') }, h('div', null, label + ' ', h('span', { class: 'cnt' }, '· ' + n)));
   let body;
   if (f === 'done') {
     const groups = {}; done.slice().sort(desc('completedAt')).forEach((x) => { const k = (x.completedAt || '').slice(0, 7) || '—'; (groups[k] = groups[k] || []).push(x); });
-    body = Object.keys(groups).length ? Object.keys(groups).map((k) => [h('h2', { class: 'sec' }, (k === '—' ? '—' : monthName(k)) + ' · ' + groups[k].length), groups[k].map(taskCard)]) : emptyBox();
+    body = Object.keys(groups).length ? Object.keys(groups).map((k) => [sub(k === '—' ? t('no_date') : monthName(k), groups[k].length), groups[k].map(taskCard)]) : null;
   } else if (f === 'open') {
     const late = sets.open.filter(isLate), rest = sets.open.filter((x) => !isLate(x));
     const d = rest.filter((x) => x.status === 'doing').sort(byDue), td = rest.filter((x) => x.status !== 'doing').sort(byDue);
-    body = sets.open.length ? [late.length ? [h('h2', { class: 'sec warn' }, t('f_late') + ' · ' + late.length), late.sort(byDue).map(taskCard)] : null,
-      d.length ? [h('h2', { class: 'sec' }, t('st_doing') + ' · ' + d.length), d.map(taskCard)] : null,
-      td.length ? [h('h2', { class: 'sec' }, t('st_todo') + ' · ' + td.length), td.map(taskCard)] : null] : emptyBox();
-  } else {
-    const list = (sets[f] || sets.open).slice().sort(byDue);
-    body = list.length ? list.map(taskCard) : emptyBox();
-  }
-  return h('div', null, pageHead(t('tasks'), 'Tasks'), board,
-    chips('tasks', [['open', t('pending'), sets.open.length], ['mine', t('f_mine'), sets.mine.length], ['late', t('f_late'), sets.late.length], ['done', t('completed_tasks'), done.length], ['all', t('f_all'), all.length]]),
-    body);
+    body = sets.open.length ? [late.length ? [sub(t('f_late'), late.length), late.sort(byDue).map(taskCard)] : null,
+      d.length ? [sub(t('st_doing'), d.length), d.map(taskCard)] : null, td.length ? [sub(t('st_todo'), td.length), td.map(taskCard)] : null] : null;
+  } else { const list = (sets[f] || sets.open).slice().sort(byDue); body = list.length ? list.map(taskCard) : null; }
+  return h('div', null, pageHead(t('tasks'), 'Tasks'),
+    h('div', { class: 'grid' }, h('div', { class: 'stack flat' },
+      h('h3', { class: 'listname' }, t('task_list')),
+      chips('tasks', [['open', t('f_open'), sets.open.length], ['mine', t('f_mine'), sets.mine.length], ['late', t('f_late'), sets.late.length], ['done', t('f_done'), done.length], ['today', t('f_today'), sets.today.length], ['all', t('f_all'), all.length]]),
+      body || (f === 'open' ? stateBox('', 'tasks', t('st_empty_t'), t('st_empty_d'), t('new_task'), () => openForm('Tasks')) : stateBox('', 'tasks', t('no_tasks_here'), '', t('see_open'), () => { F.tasks = 'open'; render(); }))),
+    h('div', { class: 'stack lane' },
+      h('section', null, h('h2', { class: 'sec' }, t('task_progress')), meter(done.length, all.length), h('div', { class: 'meta' }, t('st_todo') + ' ' + todo.length + ' · ' + t('st_doing') + ' ' + doing.length)),
+      nextMeeting(true))));
 }
 function viewTopics() {
-  const seg = h('div', { class: 'seg' }, h('button', { class: F.topicSeg === 'topics' ? 'on' : '', onclick: () => { F.topicSeg = 'topics'; go('#/Topics'); } }, t('topics')),
-    h('button', { class: F.topicSeg === 'polls' ? 'on' : '', onclick: () => { F.topicSeg = 'polls'; go('#/Topics'); } }, t('polls') + (pollsToVote().length ? ' • ' + pollsToVote().length : '')));
   if (F.topicSeg === 'polls') {
     const open = D.Polls.filter((p) => p.status === 'open').sort(desc('createdAt')), closed = D.Polls.filter((p) => p.status !== 'open').sort(desc('createdAt'));
-    return h('div', null, pageHead(t('polls'), 'Polls'), seg, open.length ? open.map(pollCard) : emptyBox(), closed.length ? [h('h2', { class: 'sec' }, t('poll_closed')), closed.map(pollCard)] : null);
+    return h('div', null, pageHead(t('polls'), 'Polls'), open.length ? open.map(pollCard) : emptyBox(t('no_open_polls')), closed.length ? [h('h2', { class: 'sec' }, t('poll_closed')), closed.map(pollCard)] : null);
   }
   const act = D.Topics.filter((x) => x.status === 'open' || x.status === 'discussing'), dec = D.Topics.filter((x) => x.status === 'decided');
   const list = (F.topics === 'active' ? act : F.topics === 'decided' ? dec : D.Topics).slice().sort(F.topics === 'decided' ? desc('decisionDate') : desc('date'));
-  return h('div', null, pageHead(t('topics_decisions'), 'Topics'), seg,
+  return h('div', null, pageHead(t('topics_all'), 'Topics'),
     chips('topics', [['active', t('f_open'), act.length], ['decided', t('f_decided'), dec.length], ['all', t('f_all'), D.Topics.length]]),
     list.length ? list.map(topicCard) : emptyBox());
 }
 function viewMeetings() {
   const up = D.Meetings.filter((m) => m.date >= today()).sort((a, b) => a.date.localeCompare(b.date)), past = D.Meetings.filter((m) => !(m.date >= today())).sort(desc('date'));
+  const next = up[0], lastMin = minutesList()[0], left = decisionsList().filter((x) => decisionState(x) === 'waiting').length;
   return h('div', null, pageHead(t('meetings'), 'Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' }),
-    D.settings.calendarOn ? h('div', { class: 'meta', style: 'margin:-4px 2px 12px;font-size:12.5px;color:var(--muted)' }, I('cal'), t('add_to_calendar')) : null,
-    h('h2', { class: 'sec' }, t('upcoming')), up.length ? up.map(meetingCard) : emptyBox(t('no_meeting')),
-    h('h2', { class: 'sec' }, t('past')), past.length ? past.map(meetingCard) : emptyBox());
-}
-function barChart() {
-  const months = []; let [yy, mm] = today().slice(0, 7).split('-').map(Number);
-  for (let i = 0; i < 6; i++) { months.unshift(yy + '-' + String(mm).padStart(2, '0')); mm--; if (mm === 0) { mm = 12; yy--; } }
-  const data = months.map((m) => totals(D.Finance.filter((f) => (f.date || '').startsWith(m))));
-  const max = Math.max(1, ...data.map((x) => Math.max(x.inc, x.exp)));
-  const W = 320, H = 150, bw = 15, gap = W / 6;
-  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H + 22}`); svg.style.width = '100%';
-  const add = (tag, a, txt) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.append(e); };
-  add('line', { x1: 0, y1: H, x2: W, y2: H, stroke: '#E3E8F1' });
-  data.forEach((v, i) => {
-    const cx = gap * i + gap / 2, hi = (v.inc / max) * (H - 10), he = (v.exp / max) * (H - 10);
-    add('rect', { x: cx - bw - 1, y: H - hi, width: bw, height: Math.max(hi, 1), rx: 4, fill: '#102F82' });
-    add('rect', { x: cx + 1, y: H - he, width: bw, height: Math.max(he, 1), rx: 4, fill: '#DFB25E' });
-    add('text', { x: cx, y: H + 15, 'text-anchor': 'middle', 'font-size': 10, fill: '#6A7489' }, monShort(months[i]));
-  });
-  return h('div', { class: 'chart' }, h('h4', null, t('last6'), h('span', { class: 'legend' }, h('span', null, h('i', { style: 'background:#102F82' }), t('income')), h('span', null, h('i', { style: 'background:#DFB25E' }), t('expense')))), svg);
+    h('div', { class: 'grid' }, h('div', { class: 'stack' }, nextMeeting(false),
+      next && next.agenda ? h('section', null, h('h2', { class: 'sec' }, t('agenda')), h('div', { class: 'pre' }, next.agenda)) : null,
+      next ? h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: () => go('#/Meetings/' + next.id) }, t('open_meeting')), h('button', { class: 'btn', onclick: () => addToCalendar(next) }, I('meet'), t('cal_add'))) : null,
+      D.settings.calendarOn ? h('div', { class: 'meta' }, t('add_to_calendar')) : null,
+      up.length > 1 ? h('section', null, h('h2', { class: 'sec' }, t('upcoming')), up.slice(1).map(meetingCard)) : null,
+      h('section', null, h('h2', { class: 'sec' }, t('past')), past.length ? past.map(meetingCard) : emptyBox())),
+    h('div', { class: 'stack lane' }, h('section', null, h('h2', { class: 'sec' }, t('minutes_lib')),
+      item(t('recent_decisions'), left ? t('dec_left_n', left) : t('dec_all_done'), () => go('#/Decisions')),
+      lastMin ? item(t('latest_minutes'), lastMin.title + ' · ' + shortDate(lastMin.date), () => go('#/Minutes/' + lastMin.id)) : null,
+      item(t('minutes_lib'), t('minutes_lib_d'), () => go('#/Minutes'))))));
 }
 function viewFinance() {
   const tot = totals(), list = D.Finance.slice().sort(desc('date')), groups = {};
   list.forEach((f) => { const k = (f.date || '').slice(0, 7); (groups[k] = groups[k] || []).push(f); });
-  const fr = D.Finance.map((f) => f.date).filter(Boolean).sort();
-  return h('div', null, pageHead(t('finance'), 'Finance', { date: today(), type: 'income', category: 'contributions' }, D.Finance.length ? reportBtn('finance', { from: fr[0], to: today() }) : null),
-    !D.Finance.length ? h('div', { class: 'quiet-empty' }, I('wallet'), h('b', null, t('fin_empty_t')), h('p', null, t('fin_empty_d')), h('button', { class: 'btn primary', onclick: () => openForm('Finance', { date: today(), type: 'income', category: 'contributions' }) }, I('plus'), ' ' + t('fin_empty_btn'))) :
-    h('div', { class: 'money-hero' }, h('small', null, t('current_balance')), h('div', { class: 'big' }, money(balance())),
-      h('div', { class: 'split' }, h('div', null, h('span', null, t('income')), h('b', null, money(tot.inc))), h('div', null, h('span', null, t('expense')), h('b', null, money(tot.exp))))),
-    D.Finance.length ? barChart() : null,
-    Object.keys(groups).length ? Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h2', { class: 'sec' }, monthName(k), h('span', { style: 'font-size:12px;color:var(--muted);font-weight:600' }, '+' + money(s.inc) + '  −' + money(s.exp))), groups[k].map(financeCard)]; }) : null);
+  const fr = D.Finance.map((f) => f.date).filter(Boolean).sort(), add = { date: today(), type: 'income', category: 'contributions' };
+  const head = pageHead(t('finance'), 'Finance', add, D.Finance.length ? reportBtn('finance', { from: fr[0], to: today() }) : null);
+  if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), t('fin_empty_btn'), () => openForm('Finance', add)));
+  const g = feeGrid('payers'), members = D.Members.filter((m) => m.status !== 'inactive').length;
+  return h('div', null, head, ledger(t('current_balance'), cash(balance())),
+    h('div', { class: 'grid' }, h('div', { class: 'stack' }, balanceChart()), h('div', { class: 'stack lane' },
+      h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
+      h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))),
+      h('section', { class: 'after' }, h('h2', { class: 'sec' }, t('transactions')), Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h3', { class: 'menu-g' }, monthName(k), h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : ''))), groups[k].map(financeCard)]; }))));
 }
 function viewMembers() {
   const roleOrder = Object.keys(LABELS.role);
@@ -657,51 +889,53 @@ const DETAIL = { Tasks: 1, Topics: 1, Meetings: 1, Polls: 1, Finance: 1, Members
 function detailView(type, id) {
   const x = findItem(type, id);
   if (!x) return emptyBox(t('empty'));
-  const kv = (pairs) => h('div', { class: 'kv' }, pairs.filter((p) => p[1]).map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v))));
+  const kv = (pairs) => h('div', { class: 'kv', style: 'margin:0' }, pairs.filter((p) => p[1]).map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v))));
   const editBtn = h('button', { class: 'btn ghost', onclick: () => openForm(type, x) }, t('edit'));
   const block = (title, txt, cls) => txt ? h('div', { class: 'block' }, h('h4', null, title), h('div', { class: 'txt' + (cls ? ' ' + cls : '') }, txt)) : null;
   const linked = (title, list, card, addLabel, addFn) => h('div', { class: 'block' }, h('h4', null, title, addFn ? h('button', { class: 'linkbtn', onclick: addFn }, addLabel) : null), list.length ? list.map(card) : h('div', { class: 'meta', style: 'color:var(--muted);font-size:13px' }, t('empty')));
   let head, body = [];
   if (type === 'Tasks') {
     const topic = x.topicId && findItem('Topics', x.topicId), done = x.status === 'done';
-    head = [h('div', { class: 'row' }, statusBadge('taskStatus', x.status), x.priority === 'high' ? h('span', { class: 'badge red' }, L('priority', 'high')) : null, isLate(x) ? h('span', { class: 'badge red' }, t('overdue')) : null), h('h1', null, x.title),
+    head = [h('div', { class: 'row' }, statusBadge('taskStatus', x.status), x.priority === 'high' ? h('span', { class: 'badge red' }, L('priority', 'high')) : null, isLate(x) ? h('span', { class: 'badge red' }, t('overdue')) : null), h('h2', null, x.title),
       kv([[t('owner'), x.owner], [t('due'), prettyDate(x.dueDate)], [t('created_by'), who(x.createdBy)], [t('completed'), x.completedAt ? ago(x.completedAt) : '']])];
-    body = [h('div', { class: 'toolbar' }, h('button', { class: 'btn ' + (done ? 'ghost' : 'primary'), onclick: () => save('Tasks', Object.assign({}, x, { status: done ? 'todo' : 'done' })) }, done ? t('reopen') : '✓ ' + t('mark_done')), editBtn),
+    body = [h('div', { class: 'toolbar' }, h('button', { class: 'btn ' + (done ? 'ghost' : 'primary'), onclick: (e) => { e.currentTarget.disabled = true; finishTask(x); } }, done ? null : I('check'), done ? t('reopen') : t('mark_done')), editBtn),
       (x.owner && !isUser(x.owner) && !done) ? (() => { const m = memberOf(x.owner), tel = ((m && (m.whatsapp || m.phone)) || '').replace(/[^0-9+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
         const msg = t('remind_msg', x.owner.split(' ').slice(-2)[0], x.title, x.dueDate ? prettyDate(x.dueDate) : '-');
         return h('div', { class: 'block' }, h('h4', null, t('not_app_user')), h('div', { class: 'meta', style: 'margin:-4px 0 10px;font-size:12.5px' }, t('not_app_user_d')),
           h('a', { class: 'btn ghost', style: 'width:100%;text-align:center', href: 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, I('send'), ' ' + t('remind_wa'))); })() : null,
-      block(t('details'), x.details), topic ? h('div', { class: 'block' }, h('h4', null, t('related_topic')), topicCard(topic)) : null];
+      block(t('details'), plainText(x.details)), projectRow(x), topic ? h('div', { class: 'block' }, h('h4', null, t('related_topic')), decisionRow(topic)) : null];
   } else if (type === 'Topics') {
-    head = [statusBadge('topicStatus', x.status), h('h1', null, x.title), kv([[t('raised_by'), x.raisedBy], [t('date'), prettyDate(x.date)], [t('related_meeting'), (findItem('Meetings', x.meetingId) || {}).title]])];
-    body = [h('div', { class: 'toolbar' }, editBtn), block(t('details'), x.details),
-      x.decision ? h('div', { class: 'block', style: 'border-left:4px solid var(--gold)' }, h('h4', null, h('span', null, I('star', 'h4i'), t('decision')), h('span', { class: 'meta' }, prettyDate(x.decisionDate))), h('div', { class: 'txt' }, x.decision)) : null,
+    head = [statusBadge('topicStatus', x.status), h('h2', null, x.title), kv([[t('raised_by'), x.raisedBy], [t('date'), prettyDate(x.date)], [t('related_meeting'), (findItem('Meetings', x.meetingId) || {}).title]])];
+    body = [h('div', { class: 'toolbar' }, editBtn), block(t('details'), plainText(x.details)), projectRow(x),
+      decisionTasks(x).length ? meter(decisionTasks(x).filter((k) => k.status === 'done').length, decisionTasks(x).length) : null,
+      x.decision ? h('div', { class: 'block mark' }, h('h4', null, h('span', null, I('star', 'h4i'), t('decision')), h('span', { class: 'meta' }, prettyDate(x.decisionDate))), h('div', { class: 'txt' }, x.decision)) : null,
       linked(t('related_tasks'), D.Tasks.filter((k) => k.topicId === x.id).sort(byDue), taskCard, t('new_task_for'), () => openForm('Tasks', { topicId: x.id })),
       linked(t('related_polls'), D.Polls.filter((p) => p.topicId === x.id), pollCard, t('new_poll_for'), () => openForm('Polls', { topicId: x.id, question: '' }))];
   } else if (type === 'Meetings') {
-    head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h1', null, x.title),
-      kv([[t('date'), prettyDate(x.date)], [t('time'), x.time], [t('place'), x.place], [t('attendance'), x.attendance]])];
-    body = [h('div', { class: 'toolbar' }, x.minutes ? h('button', { class: 'btn primary', style: 'flex-basis:100%', onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, h('button', { class: 'btn ghost', style: 'flex-basis:100%', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF')),
+    head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
+      kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance]])];
+    body = [h('div', { class: 'toolbar' }, x.minutes ? h('button', { class: 'btn primary wide', onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF')),
       block(t('agenda'), x.agenda), block(t('minutes'), x.minutes),
       linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', () => openForm('Topics', { meetingId: x.id, status: 'decided' })),
       linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), () => openForm('Tasks', { meetingId: x.id }))];
   } else if (type === 'Polls') {
-    head = [p_status(x), h('h1', null, x.question), kv([[t('created_by'), who(x.createdBy)], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
+    head = [p_status(x), h('h2', null, x.question), kv([[t('created_by'), who(x.createdBy)], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
     body = [pollBlock(x), h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
   } else if (type === 'Finance') {
     const out = x.type === 'expense';
-    head = [statusBadge('finType', x.type), h('h1', { style: 'color:' + (out ? 'var(--red)' : 'var(--green)') }, (out ? '− ' : '+ ') + money(x.amount)), h('div', { class: 't' }, x.description),
+    head = [statusBadge('finType', x.type), h('h2', { style: 'color:' + (out ? 'var(--red)' : 'var(--green)') }, cash(x.amount, out ? '−' : '+')), HIDE ? h('button', { class: 'linkbtn', onclick: toggleHide }, I('eye'), t('show_amounts')) : null, h('div', { class: 't' }, words(x.description)),
       kv([[t('date'), prettyDate(x.date)], [t('category'), L('finCat', x.category)], [t('member'), x.member], [t('receipt'), x.receipt], [t('created_by'), x.recordedBy]])];
     body = [h('div', { class: 'toolbar' }, editBtn)];
   } else if (type === 'Members') {
     const tel = String(x.phone || '').replace(/[^\d+]/g, ''), wa = String(x.whatsapp || x.phone || '').replace(/[^\d+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
-    head = [h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar lg' }, initials(x.name)), h('div', { class: 'grow' }, h('h1', { style: 'margin:0' }, x.name), h('div', { class: 'meta' }, L('role', x.role)))),
+    head = [h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar lg' }, initials(x.name)), h('div', { class: 'grow' }, h('h2', { style: 'margin:0' }, x.name), h('div', { class: 'meta' }, L('role', x.role)))),
       kv([[t('phone'), x.phone], [t('whatsapp'), x.whatsapp && x.whatsapp !== x.phone ? x.whatsapp : ''], [t('email'), x.email], [t('joined'), prettyDate(x.joinedDate)], [t('status'), L('memberStatus', x.status)]])];
     body = [h('div', { class: 'toolbar' }, tel ? h('a', { class: 'btn primary', href: 'tel:' + tel, style: 'text-align:center' }, I('phone'), t('call')) : null,
-      wa ? h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp') : null, editBtn), block(t('notes'), x.notes), feeHistory(x.name)];
+      wa ? h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp') : null, editBtn), block(t('notes'), x.notes), feeHistory(x.name), h('button', { class: 'btn', onclick: () => cardPanel(x) }, I('idcard'), t('card'))];
   }
   const withExtras = type !== 'Members';
-  return h('div', null, h('div', { class: 'detail-head' }, head), body, withExtras ? filesBlock(type, x.id) : null, withExtras ? commentsBlock(type, x.id) : null);
+  const left = h('div', { class: 'stack' }, h('div', { class: 'detail-head', style: 'margin:0' }, head), body);
+  return h('div', null, withExtras ? h('div', { class: 'grid' }, left, h('div', { class: 'stack lane' }, filesBlock(type, x.id), commentsBlock(type, x.id))) : left);
 }
 function p_status(x) { return x.status === 'open' ? (me() in (x.votes || {}) ? h('span', { class: 'badge green' }, t('voted')) : h('span', { class: 'badge red' }, t('vote_now'))) : h('span', { class: 'badge gray' }, t('poll_closed')); }
 function pollBlock(p) {
@@ -728,7 +962,7 @@ async function closePoll(p, close) {
 /* --- comments --- */
 function commentsBlock(type, id) {
   const list = commentsOf(id).sort((a, b) => a.at.localeCompare(b.at));
-  const ta = h('textarea', { rows: '1', placeholder: t('write_comment'), oninput: (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; } });
+  const ta = h('textarea', { rows: '1', 'aria-label': t('write_comment'), placeholder: t('write_comment'), oninput: (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; } });
   const send = async () => {
     const text = ta.value.trim(); if (!text) return; ta.disabled = true;
     try { const c = await api('comment', { parentType: type, parentId: id, text }); D.Comments.push(c); cache(); render(); }
@@ -769,7 +1003,7 @@ function openFile(f, e) {
         h('a', { class: 'btn primary', href: url, download: f.name }, I('download'), ' ' + t('file_download'))));
   };
   if (!f.driveId) { if (f.thumb) show(f.thumb); else if (f.url && f.url !== '#') show(f.url); else body.replaceChildren(emptyBox(t('empty'))); return; }
-  fileBlob(f).then(show).catch((err) => body.replaceChildren(h('div', { class: 'empty' }, errMsg(err))));
+  fileBlob(f).then(show).catch((err) => body.replaceChildren(stateBox('error small', 'alert', errMsg(err))));
 }
 let PASTE_TO = null; // the files block currently on screen, for Ctrl+V
 const clipName = (mime) => { const d = new Date(), p = (n) => String(n).padStart(2, '0');
@@ -848,9 +1082,9 @@ async function upload(type, id, files) {
 /* ------------------------------------------------------------------ forms */
 const FORMS = {
   Tasks: { title: 'qa_task', fields: () => [['title', t('task') + ' *', 'text'], ['details', t('details'), 'area'], ['owner', t('owner'), 'person'], ['dueDate', t('due'), 'date'],
-    ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.slice().sort(desc('date')).map((x) => [x.id, x.title]))]], req: ['title'] },
+    ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.slice().sort(desc('date')).map((x) => [x.id, x.title]))], projectField()], req: ['title'] },
   Topics: { title: 'qa_topic', fields: () => [['title', t('topic') + ' *', 'text'], ['details', t('details'), 'area'], ['raisedBy', t('raised_by'), 'list', people()],
-    ['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))]], req: ['title'] },
+    ['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))], projectField()], req: ['title'] },
   Meetings: { title: 'qa_meeting', fields: () => [['title', t('title') + ' *', 'text'], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
     ['agenda', t('agenda'), 'area'], ['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']], req: ['title', 'date'] },
   Finance: { title: 'qa_finance', fields: () => [['type', t('type'), 'sel', opts('finType')], ['amount', t('amount') + ' *', 'number'], ['date', t('date') + ' *', 'date'], ['category', t('category'), 'sel', opts('finCat')],
@@ -868,14 +1102,22 @@ const FORMS = {
     ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.slice().sort(desc('date')).map((x) => [x.id, x.title]))]], req: ['question'] },
 };
 let sheetEl = null;
-function openSheet(content) {
+function openSheet(content, kind) {
   closeSheet(); document.body.classList.add('lock');
-  sheetEl = h('div', { class: 'overlay', onclick: (e) => { if (e.target === sheetEl) closeSheet(); } }, h('div', { class: 'sheet' }, h('div', { class: 'grab' }), content));
-  document.body.append(sheetEl);
+  const box = h('div', { class: 'sheet' }, h('div', { class: 'grab' }), content), from = document.activeElement;
+  // every dialog gets the same head: its title and a close button
+  const h3 = box.querySelector('h3'), title = h('h2', { id: 'dlgTitle' }); if (h3) { title.append(...h3.childNodes); h3.remove(); }
+  box.insertBefore(h('div', { class: 'bar' }, title, h('button', { class: 'iconbtn', type: 'button', 'aria-label': t('close'), onclick: closeSheet }, I('x'))), box.children[1] || null);
+  const el = h('dialog', { class: 'overlay ' + (kind || ''), 'aria-labelledby': 'dlgTitle', onclick: (e) => { if (e.target === el) closeSheet(); }, oncancel: (e) => { e.preventDefault(); closeSheet(); } }, box);
+  sheetEl = el; el._from = focusKey(from);
+  tieLabels(box); document.body.append(el); el.showModal(); evenTiles(box); box.querySelector('.bar .iconbtn').focus(); box.scrollTop = 0;
 }
-function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; document.body.classList.remove('lock'); } }
-function openForm(type, item) {
-  const it = Object.assign({}, item || {}), isEdit = !!it.id, cfg = FORMS[type], inputs = {};
+function closeSheet() { if (sheetEl) { const el = sheetEl; sheetEl = null; el.close(); el.remove(); document.body.classList.remove('lock'); refocus(el._from); } }
+/* A form that would show a recorded amount asks first while amounts are hidden. */
+function openForm(type, item) { return item && ['amount', 'budget', 'estCost'].some((k) => Number(item[k])) ? reveal(() => drawForm(type, item)) : drawForm(type, item); }
+function drawForm(type, item) {
+  const it = Object.assign({}, item || {}), draftId = it._draft; delete it._draft; const isEdit = !!it.id, cfg = FORMS[type], inputs = {}, linkable = type === 'Tasks' || type === 'Topics';
+  if (linkable) { it._project = it._project || (projectLink(it).ids[0] || ''); it.details = plainText(it.details); }
   const form = h('form', { onsubmit: (e) => { e.preventDefault(); submit(); } });
   cfg.fields().forEach(([k, label, kind, list]) => {
     let inp;
@@ -889,28 +1131,38 @@ function openForm(type, item) {
     else if (kind === 'list') { const dl = 'dl_' + k; inp = h('input', { name: k, list: dl, autocomplete: 'off' }); form.append(h('datalist', { id: dl }, list.map((v) => h('option', { value: v })))); }
     else if (kind === 'options') {
       const box = h('div'); const arr = (Array.isArray(it.options) && it.options.length ? it.options : ['', '']).slice();
-      const draw = () => box.replaceChildren(...arr.map((v, i) => h('div', { class: 'opt' }, h('input', { value: v, placeholder: t('option') + ' ' + (i + 1), oninput: (e) => { arr[i] = e.target.value; } }),
-        arr.length > 2 ? h('button', { type: 'button', onclick: () => { arr.splice(i, 1); draw(); } }, '✕') : null)), arr.length < 8 ? h('button', { type: 'button', class: 'linkbtn', onclick: () => { arr.push(''); draw(); } }, t('add_option')) : null);
+      const draw = () => box.replaceChildren(...arr.map((v, i) => h('div', { class: 'opt' }, h('input', { value: v, 'aria-label': t('option') + ' ' + (i + 1), placeholder: t('option') + ' ' + (i + 1), oninput: (e) => { arr[i] = e.target.value; } }),
+        arr.length > 2 ? h('button', { type: 'button', class: 'iconbtn', 'aria-label': t('delete'), onclick: () => { arr.splice(i, 1); draw(); } }, I('x')) : null)), arr.length < 8 ? h('button', { type: 'button', class: 'linkbtn', onclick: () => { arr.push(''); draw(); } }, t('add_option')) : null);
       draw(); inputs[k] = { get value() { return arr.map((s) => s.trim()).filter(Boolean); } };
       form.append(h('div', { class: 'field' }, h('label', null, label), box)); return;
     } else inp = h('input', { name: k, type: kind === 'text' ? 'text' : kind, inputmode: kind === 'number' ? 'decimal' : null, step: kind === 'number' ? 'any' : null });
     inp.value = it[k] == null ? '' : it[k];
-    inputs[k] = inp; form.append(h('div', { class: 'field' }, h('label', null, label), inp));
+    inp.id = 'f_' + k; inputs[k] = inp; form.append(h('div', { class: 'field' }, h('label', { for: inp.id }, label), inp));
+    inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); const er = inp.parentNode.querySelector('.err'); if (er) er.remove(); });
   });
   if (!isEdit && type === 'Tasks' && !it.owner) inputs.owner.value = '';
   const actions = h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeSheet }, t('cancel')), h('button', { class: 'btn primary', type: 'submit' }, t('save')));
   if (isEdit) actions.prepend(h('button', { class: 'btn danger', type: 'button', onclick: () => remove(type, it.id) }, t('delete')));
   form.append(actions);
+  if (!isEdit && type !== 'Members') form.append(h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: () => {
+    const o = Object.assign({}, it); for (const k in inputs) o[k] = inputs[k].value; delete o._fromIdea; delete o._fromApp;
+    setDrafts([{ id: draftId || String(Date.now()), type, item: o, at: new Date(Date.now() + 19800000).toISOString().slice(0, 16) }].concat(DRAFTS().filter((d) => d.id !== draftId))); closeSheet(); render(); toast(t('draft_ok')); } }, I('edit'), t('draft_save')));
   const submit = async () => {
     const out = Object.assign({}, it);
     for (const k in inputs) { const v = inputs[k].value; out[k] = Array.isArray(v) ? v : String(v).trim(); }
     const miss = cfg.req.filter((k) => !out[k]);
     if (type === 'Polls' && out.options.length < 2) miss.push('options');
-    if (miss.length) { toast(t('required')); return; }
+    form.querySelectorAll('.err').forEach((x) => x.remove());
+    if (miss.length) {
+      miss.forEach((k) => { const el = inputs[k]; if (el && el.nodeType) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'e_' + k); el.after(h('div', { class: 'err', id: 'e_' + k }, t('field_need'))); } });
+      const f1 = inputs[miss[0]]; if (f1 && f1.focus) f1.focus(); toast(t('required')); return;
+    }
+    if (linkable) { out.details = withProject(out.details, out._project); delete out._project; }
     const btn = form.querySelector('.btn.primary'); btn.disabled = true; btn.textContent = t('loading');
     const fromIdea = out._fromIdea; delete out._fromIdea;
     const fromApp = out._fromApp; delete out._fromApp;
     const r = await save(type, out);
+    if (r && draftId) { setDrafts(DRAFTS().filter((d) => d.id !== draftId)); render(); }
     if (r && fromApp) { try { upsert('Applications', await api('appSet', { id: fromApp, status: 'added' })); render(); } catch (e) {} }
     if (r && fromIdea) { const idea = H().Ideas.find((i) => i.id === fromIdea); if (idea) await save('Ideas', Object.assign({}, idea, { status: 'used' }), t('idea_promoted')); }
     if (!r) { btn.disabled = false; btn.textContent = t('save'); }
@@ -920,18 +1172,22 @@ function openForm(type, item) {
   if (!isEdit) setTimeout(() => { const f = form.querySelector('input,textarea'); if (f) f.focus(); }, 280);
 }
 function quickAdd() {
-  const qa = (icon, label, type, preset) => h('button', { class: 'qa', onclick: () => { closeSheet(); setTimeout(() => openForm(type, preset), 60); } }, h('span', { class: 'ic' }, I(icon)), label);
-  openSheet([h('h3', null, t('quick_add')), h('button', { class: 'qa-voice', onclick: () => { closeSheet(); go('#/Voice'); } }, h('span', { class: 'ic' }, I('mic')), h('div', null, h('b', null, t('voice_notes')), h('small', null, t('voice_d')))), h('div', { class: 'qa-grid' },
-    qa('tasks', t('qa_task'), 'Tasks'), qa('topics', t('qa_topic'), 'Topics'), qa('poll', t('qa_poll'), 'Polls'),
-    qa('meet', t('qa_meeting'), 'Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' }),
-    qa('money', t('qa_finance'), 'Finance', { date: today(), type: 'expense', category: 'project' }), qa('users', t('qa_member'), 'Members', { role: 'member', status: 'active' }))]);
+  const run = (fn) => () => { closeSheet(); setTimeout(fn, 60); }, f = (type, preset) => run(() => openForm(type, preset));
+  const tile = (icon, label, fn) => h('button', { onclick: fn }, h('b', { class: 'ic' }, I(icon)), h('span', null, label));
+  openSheet([h('h3', null, t('quick_add')),
+    D.settings.aiOn ? [h('button', { class: 'qa-mic', onclick: run(() => go('#/Speak')) }, h('span', { class: 'ic' }, I('mic')), h('span', null, t('speak'), h('small', null, t('sp_help'))), I('chev')), h('div', { class: 'menu-g' }, t('qa_type'))] : null,
+    h('div', { class: 'tiles2 qa-grid' },
+      tile('tasks', t('qa_task'), f('Tasks')), tile('wallet', t('qa_finance'), f('Finance', { date: today(), type: 'expense', category: 'project' })),
+      tile('meet', t('qa_meeting'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' })), tile('topics', t('qa_topic'), f('Topics')),
+      tile('folder', t('qa_project'), f('Projects')), tile('bulb', t('qa_idea'), f('Ideas')),
+      tile('poll', t('qa_poll'), f('Polls')), tile('users', t('qa_member'), f('Members', { role: 'member', status: 'active' })))], 'bottom');
 }
 
 /* ------------------------------------------------------------------ reports */
 function viewReports() {
   const ym = today().slice(0, 7);
-  const card = (icon, title, sub, controls, run) => h('div', { class: 'block' }, h('div', { class: 'row', style: 'align-items:center;margin-bottom:10px' }, h('span', { class: 'avatar', style: 'background:var(--gold-soft);color:var(--gold-2)' }, I(icon)),
-    h('div', { class: 'grow' }, h('b', null, title), h('div', { class: 'meta' }, sub))), controls, h('button', { class: 'btn primary', style: 'width:100%;margin-top:8px', onclick: run }, I('print'), ' ' + t('generate')));
+  const card = (icon, title, sub, controls, run) => h('div', { class: 'block panel' }, h('div', { class: 'row', style: 'align-items:center;margin-bottom:12px' }, h('span', { class: 'avatar', style: 'background:var(--soft);color:var(--bronze);border-color:transparent' }, I(icon)),
+    h('div', { class: 'grow' }, h('b', null, title), h('div', { class: 'meta' }, sub))), controls, h('button', { class: 'btn primary', style: 'margin-top:8px', onclick: run }, I('print'), t('generate')));
   const month = h('input', { type: 'month', value: ym, class: 'searchbox', style: 'margin:0' });
   const from = h('input', { type: 'date', value: today().slice(0, 4) + '-01-01', class: 'searchbox', style: 'margin:0' }), to = h('input', { type: 'date', value: today(), class: 'searchbox', style: 'margin:0' });
   const mSel = h('select', { class: 'searchbox', style: 'margin:0' }, D.Meetings.slice().sort(desc('date')).map((m) => h('option', { value: m.id }, prettyDate(m.date) + ' – ' + m.title)));
@@ -949,10 +1205,12 @@ function table(headers, rows, opts2) {
   return h('table', null, h('thead', null, h('tr', null, headers.map((x, i) => h('th', { class: (o.right || []).includes(i) ? 'r' : null }, x)))),
     h('tbody', null, rows.length ? rows.map((r, ri) => h('tr', { class: o.totalLast && ri === rows.length - 1 ? 'tot' : null }, r.map((c, i) => h('td', { class: (o.right || []).includes(i) ? 'r' : null }, c)))) : h('tr', null, h('td', { colspan: headers.length }, t('no_data')))));
 }
-function openReport(kind, p) {
+const MONEY_REPORTS = ['monthly', 'finance', 'fees', 'timeline'];
+function openReport(kind, p) { return MONEY_REPORTS.includes(kind) ? reveal(() => drawReport(kind, p)) : drawReport(kind, p); }
+function drawReport(kind, p) {
   const paper = h('div', { class: 'paper' });
   let xl = null; // v1.6.3: data for the Excel export of this report
-  const head = (title, period) => [h('div', { class: 'rh' }, h('img', { src: 'icons/logo.png', alt: '' }), h('div', null, h('b', null, lang === 'en' ? 'Heta Dakma Foundation' : 'හෙට දැක්ම පදනම'), h('span', null, lang === 'en' ? 'හෙට දැක්ම පදනම' : 'Heta Dakma Foundation'))),
+  const head = (title, period) => [h('div', { class: 'rh' }, h('img', { src: 'icons/seal.webp', alt: '' }), h('div', null, h('b', null, lang === 'en' ? 'Heta Dakma Foundation' : 'හෙට දැක්ම පදනම'), h('span', null, lang === 'en' ? 'හෙට දැක්ම පදනම' : 'Heta Dakma Foundation'))),
     h('h2', null, title), period ? h('div', { class: 'period' }, period) : null];
   const sig = (a, b) => h('div', { class: 'sig' }, h('div', null, t('prepared_by') + ': ' + (a || '')), h('div', null, t('approved_by') + ': ' + (b || '')));
   const roleName = (r) => ((D.users || []).find((u) => u.role === r) || {}).name || L('role', r);
@@ -987,7 +1245,7 @@ function openReport(kind, p) {
   } else if (kind === 'minutes') {
     const m = findItem('Meetings', p.meetingId); if (!m) return;
     const dec = D.Topics.filter((x) => x.meetingId === m.id), tasks = D.Tasks.filter((x) => x.meetingId === m.id);
-    paper.append(...head(m.title, prettyDate(m.date) + (m.time ? ' · ' + m.time : '') + (m.place ? ' · ' + m.place : '')),
+    paper.append(...head(m.title, prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : '') + (m.place ? ' · ' + m.place : '')),
       m.attendance ? h('p', null, h('b', null, t('attendance') + ': '), m.attendance) : null,
       h('h3', null, t('agenda')), h('div', { class: 'pre' }, m.agenda || '-'), h('h3', null, t('minutes')), h('div', { class: 'pre' }, m.minutes || '-'),
       h('h3', null, t('decisions')), table([t('topic'), t('decision')], dec.map((x) => [x.title, x.decision || L('topicStatus', x.status)])),
@@ -1018,16 +1276,16 @@ function openReport(kind, p) {
       h('p', { style: 'font-size:11px;color:var(--muted)' }, t('fees_note')), foot].flat(Infinity));
   }
   if (kind === 'timeline') {
-    const ev = timelineEvents().filter((e) => e.date >= p.from && e.date <= p.to + 'T99');
+    const ev = timelineEvents(true).filter((e) => e.date >= p.from && e.date <= p.to + 'T99');
     const months = [...new Set(ev.map((e) => e.date.slice(0, 7)))].sort();
     paper.append(...[head(t('r_timeline'), prettyDate(p.from) + ' – ' + prettyDate(p.to)),
       months.length ? months.map((mo) => [h('h3', null, monthName(mo) + ' · ' + t('tl_items', ev.filter((e) => e.date.startsWith(mo)).length)),
         table([t('date'), t('type'), t('title'), t('details')], ev.filter((e) => e.date.startsWith(mo)).sort((x, y) => x.date.localeCompare(y.date)).map((e) => [prettyDate(e.date), e.label, e.title, e.sub || '']))]) : h('p', null, t('no_data')),
       foot].flat(Infinity));
   }
-  const wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')),
-    xl ? h('button', { class: 'btn ghost', style: 'flex:none;padding:9px 16px;margin-right:8px', onclick: () => exportXlsx(xl) }, I('download'), ' Excel') : null,
-    h('button', { class: 'btn gold', style: 'flex:none;padding:9px 16px', onclick: () => { api('logExport', { kind: (xl && xl.title) || kind, format: 'PDF/Print' }).catch(() => {}); try { window.print(); } catch (e) {} if (CFG.demo) toast(lang === 'en' ? 'PDF/Print works in the installed app (blocked in this preview)' : 'PDF/Print ස්ථාපිත app එකේ වැඩ කරයි (මෙම preview එකේ අවහිරයි)', 4000); } }, I('print'), ' ' + t('print_pdf'))), paper);
+  const wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', style: 'color:#fff', 'aria-label': t('close'), onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')),
+    xl ? h('button', { class: 'btn ghost', onclick: () => exportXlsx(xl) }, I('download'), ' Excel') : null,
+    h('button', { class: 'btn primary', onclick: () => { api('logExport', { kind: (xl && xl.title) || kind, format: 'PDF/Print' }).catch(() => {}); try { window.print(); } catch (e) {} if (CFG.demo) toast(lang === 'en' ? 'PDF/Print works in the installed app (blocked in this preview)' : 'PDF/Print ස්ථාපිත app එකේ වැඩ කරයි (මෙම preview එකේ අවහිරයි)', 4000); } }, I('print'), ' ' + t('print_pdf'))), paper);
   document.body.append(wrap);
 }
 
@@ -1059,7 +1317,8 @@ async function exportXlsx(x) {
 }
 
 /* ------------------------------------------------------------------ timeline */
-function timelineEvents() {
+function timelineEvents(plain) {
+  const amt = plain ? (n, s) => s + ' ' + money(n) : cash, txt = plain ? (s) => s : words;
   const ev = [];
   (D.Registration || []).filter((x) => x.date).forEach((x) => ev.push({ date: x.date, kind: 'decisions', icon: 'shield', color: '#2E7D6B', label: t('registration'), title: x.title, sub: x.org || '', hash: '#/Registration' }));
   D.Tasks.filter((x) => x.status === 'done' && x.completedAt).forEach((x) => ev.push({ date: x.completedAt.slice(0, 10), kind: 'tasks', icon: 'tasks', color: 'var(--green)', label: t('tl_task_done'), title: x.title, sub: x.owner, hash: '#/Tasks/' + x.id }));
@@ -1068,8 +1327,8 @@ function timelineEvents() {
   D.Polls.filter((p) => p.createdAt).forEach((p) => { const v = p.votes || {}, n = Object.keys(v).length; const cnt = (p.options || []).map((_, i) => Object.values(v).filter((x) => Number(x) === i).length); const best = cnt.length ? cnt.indexOf(Math.max(...cnt)) : -1;
     ev.push({ date: p.createdAt.slice(0, 10), kind: 'decisions', icon: 'poll', color: '#7B5CC4', label: t('tl_poll'), title: p.question, sub: n ? (p.options[best] + ' · ' + cnt[best] + '/' + n) : '', hash: '#/Polls/' + p.id }); });
   const fp = feePayments(), byMo = {}; fp.forEach((f) => { (byMo[f.forMonth] = byMo[f.forMonth] || []).push(f); });
-  Object.keys(byMo).forEach((mo) => { const l = byMo[mo]; ev.push({ date: mo + '-28' > today() ? today() : mo + '-28', kind: 'finance', icon: 'wallet', color: 'var(--green)', label: t('tl_contrib'), title: monthName(mo) + ' · ' + l.length + ' ' + (lang === 'en' ? 'members' : 'දෙනා'), sub: '+ ' + money(l.reduce((s, f) => s + Number(f.amount || 0), 0)), hash: '#/Fees' }); });
-  D.Finance.filter((f) => !f.forMonth).forEach((f) => ev.push({ date: f.date, kind: 'finance', icon: 'money', color: f.type === 'expense' ? 'var(--red)' : 'var(--green)', label: f.type === 'expense' ? t('tl_expense') : t('tl_income'), title: f.description || L('finCat', f.category), sub: (f.type === 'expense' ? '− ' : '+ ') + money(f.amount), hash: '#/Finance/' + f.id }));
+  Object.keys(byMo).forEach((mo) => { const l = byMo[mo]; ev.push({ date: mo + '-28' > today() ? today() : mo + '-28', kind: 'finance', icon: 'wallet', color: 'var(--green)', label: t('tl_contrib'), title: monthName(mo) + ' · ' + l.length + ' ' + (lang === 'en' ? 'members' : 'දෙනා'), sub: amt(l.reduce((s, f) => s + Number(f.amount || 0), 0), '+'), hash: '#/Fees' }); });
+  D.Finance.filter((f) => !f.forMonth).forEach((f) => ev.push({ date: f.date, kind: 'finance', icon: 'money', color: f.type === 'expense' ? 'var(--red)' : 'var(--green)', label: f.type === 'expense' ? t('tl_expense') : t('tl_income'), title: txt(f.description) || L('finCat', f.category), sub: amt(f.amount, f.type === 'expense' ? '−' : '+'), hash: '#/Finance/' + f.id }));
   D.Members.filter((m) => m.joinedDate).forEach((m) => ev.push({ date: m.joinedDate, kind: 'members', icon: 'users', color: 'var(--brand-2)', label: t('tl_member'), title: m.name, sub: L('role', m.role), hash: '#/Members/' + m.id }));
   return ev.filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -1086,10 +1345,10 @@ function viewJourney(allCount) {
     h('div', { class: 'block', style: 'margin-bottom:12px' }, h('div', { class: 'meta', style: 'font-size:13px;line-height:1.6' }, t('j_intro')),
       h('div', { class: 'row', style: 'margin-top:10px;gap:8px;flex-wrap:wrap' }, share, h('button', { class: 'pill-btn', onclick: () => openForm('Journey', { date: today(), category: 'decision', public: 'yes' }) }, I('plus'), ' ' + t('j_add')))),
     list.length ? months.map((mo) => h('div', { class: 'tl-month' }, h('div', { class: 'tl-mh' }, h('b', null, monthName(mo))),
-      h('div', { class: 'tl' }, list.filter((e) => String(e.date).startsWith(mo)).map((e) => { n++; const col = 'var(--brand-2)', next = e.category === 'upcoming';
-        return h('div', { class: 'tl-item', onclick: () => openForm('Journey', e) }, h('span', { class: 'tl-dot', style: (next ? 'background:var(--bg);border:1.5px dashed var(--gold);color:var(--gold-2)' : 'background:var(--gold-soft);color:var(--brand)') + ';font-family:\'Noto Serif\',serif;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center' }, String(n).padStart(2, '0')),
+      h('div', { class: 'tl' }, list.filter((e) => String(e.date).startsWith(mo)).map((e) => { n++; const next = e.category === 'upcoming';
+        return h('div', { class: 'tl-item', onclick: () => openForm('Journey', e) }, h('span', { class: 'tl-dot' + (next ? ' next' : '') }, String(n).padStart(2, '0')),
           h('div', { class: 'tl-card' },
-            h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl', style: 'color:' + col }, L('jCat', e.category)), h('span', { class: 'tl-date' }, jDate(e.date))),
+            h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl' }, L('jCat', e.category)), h('span', { class: 'tl-date' }, jDate(e.date))),
             h('div', { class: 't', style: 'font-size:15px' }, e.title),
             e.body ? h('div', { class: 'tl-sub', style: 'max-height:none;font-size:13.5px;color:var(--ink);line-height:1.65;margin-top:4px' }, e.body) : null,
             e.why ? h('div', { class: 'tl-sub', style: 'max-height:none;font-size:13px;margin-top:6px;line-height:1.6' }, h('b', null, t('j_why') + ' '), e.why) : null,
@@ -1105,8 +1364,8 @@ function viewTimeline() {
     chips('tl', [['journey', t('tl_journey'), H().Journey.length], ['all', t('tl_activity'), all.length], ['tasks', t('tasks'), cnt('tasks')], ['decisions', t('decisions'), cnt('decisions')], ['meetings', t('meetings'), cnt('meetings')], ['finance', t('finance'), cnt('finance')]]),
     F.tl === 'journey' ? viewJourney() : months.length ? months.map((mo) => { const items = list.filter((e) => e.date.startsWith(mo));
       return h('div', { class: 'tl-month' }, h('div', { class: 'tl-mh' }, h('b', null, monthName(mo)), h('span', null, t('tl_items', items.length))),
-        h('div', { class: 'tl' }, items.map((e) => h('div', { class: 'tl-item', onclick: () => go(e.hash) }, h('span', { class: 'tl-dot', style: 'background:' + e.color }, I(e.icon)),
-          h('div', { class: 'tl-card' }, h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl', style: 'color:' + e.color }, e.label), h('span', { class: 'tl-date' }, prettyDate(e.date))),
+        h('div', { class: 'tl' }, items.map((e) => h('div', { class: 'tl-item', onclick: () => go(e.hash) }, h('span', { class: 'tl-dot' }, I(e.icon)),
+          h('div', { class: 'tl-card' }, h('div', { class: 'tl-top' }, h('span', { class: 'tl-lbl' }, e.label), h('span', { class: 'tl-date' }, prettyDate(e.date))),
             h('div', { class: 't' }, e.title), e.sub ? h('div', { class: 'tl-sub' }, e.sub) : null))))); }) : emptyBox());
 }
 
@@ -1125,9 +1384,9 @@ const AUDIO_MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac:
 function viewAI(mid) {
   const m = findItem('Meetings', mid); if (!m) return emptyBox();
   if (!AI || AI.mid !== mid) aiReset(mid);
-  const head = h('div', { class: 'detail-head' }, h('span', { class: 'badge gold' }, t('ai_btn')), h('h1', null, m.title), h('div', { class: 'meta' }, prettyDate(m.date) + (m.time ? ' · ' + m.time : '')), h('div', { class: 'meta', style: 'margin-top:6px' }, t('ai_sub')));
-  if (!D.settings.aiOn) return h('div', null, head, h('div', { class: 'empty' }, I('spark'), t('ai_off')));
-  if (AI.step === 'working') return h('div', null, head, h('div', { class: 'block', style: 'text-align:center;padding:30px 16px' }, h('div', { class: 'ai-orb' }, I('spark')), h('div', { id: 'aiMsg', style: 'margin-top:14px;font-weight:600;color:var(--ink)' }, AI.audio && AI.progress < 100 ? t('ai_uploading', AI.progress) : t('ai_working')), h('div', { class: 'prog' }, h('i', { id: 'aiBar', style: 'width:' + (AI.audio ? AI.progress : 100) + '%' }))));
+  const head = h('div', { class: 'detail-head' }, h('span', { class: 'badge gold' }, t('ai_btn')), h('h1', null, m.title), h('div', { class: 'meta' }, prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : '')), h('div', { class: 'meta', style: 'margin-top:6px' }, t('ai_sub')));
+  if (!D.settings.aiOn) return h('div', null, head, stateBox('small', 'spark', t('ai_off')));
+  if (AI.step === 'working') return h('div', null, head, h('div', { class: 'block', style: 'text-align:center;padding:30px 0' }, h('div', { class: 'ai-orb' }, I('spark')), h('div', { id: 'aiMsg', style: 'margin-top:14px;font-weight:600;color:var(--ink)' }, AI.audio && AI.progress < 100 ? t('ai_uploading', AI.progress) : t('ai_working')), h('div', { class: 'prog' }, h('i', { id: 'aiBar', style: 'width:' + (AI.audio ? AI.progress : 100) + '%' }))));
   if (AI.step === 'review') return h('div', null, head, aiReview(m));
   // ---- input step
   const ta = h('textarea', { class: 'ai-ta', placeholder: t('ai_paste'), value: AI.transcript, oninput: (e) => { AI.transcript = e.target.value; } });
@@ -1192,8 +1451,8 @@ function aiReview(m) {
   };
   const applyBtn = h('button', { class: 'btn primary', onclick: (e) => save2(e.currentTarget) }, t('ai_apply'));
   return h('div', null, dl,
-    h('div', { class: 'block', style: 'border-left:4px solid var(--gold)' }, h('h4', null, t('ai_review')), h('div', { class: 'meta', style: 'margin:-4px 0 8px;color:var(--muted)' }, t('ai_review_help')), h('div', { class: 'txt' }, d.summary || '')),
-    d.openQuestions.length ? h('div', { class: 'block', style: 'background:var(--amber-soft)' }, h('h4', { style: 'color:var(--amber)' }, h('span', null, I('alert', 'h4i'), t('ai_check'))), d.openQuestions.map((q) => h('div', { class: 'txt', style: 'margin-bottom:4px' }, '• ' + q))) : null,
+    h('div', { class: 'block mark' }, h('h4', null, t('ai_review')), h('div', { class: 'meta', style: 'margin:-4px 0 8px;color:var(--muted)' }, t('ai_review_help')), h('div', { class: 'txt' }, d.summary || '')),
+    d.openQuestions.length ? h('div', { class: 'block panel', style: 'background:var(--cream)' }, h('h4', { style: 'color:var(--amber)' }, h('span', null, I('alert', 'h4i'), t('ai_check'))), d.openQuestions.map((q) => h('div', { class: 'txt', style: 'margin-bottom:4px' }, '• ' + q))) : null,
     h('div', { class: 'block' }, h('div', { class: 'field' }, h('label', null, t('attendance')), att), d.attendees.length ? h('div', null, h('label', { style: 'font-size:12.5px;color:var(--muted);font-weight:600' }, t('ai_attendees')), h('div', { class: 'meta', style: 'margin-top:6px;gap:6px' }, d.attendees.map((n) => h('span', { class: 'badge' }, n)))) : null),
     h('div', { class: 'block' }, h('h4', null, t('minutes')), mins),
     h('div', { class: 'block' }, h('h4', null, t('decisions') + ' (' + d.decisions.length + ')'), d.decisions.length ? d.decisions.map((x, i) => h('div', { class: 'ai-item' + (AI.selD[i] ? '' : ' off') },
@@ -1203,7 +1462,7 @@ function aiReview(m) {
       h('div', { class: 'check' + (AI.selT[i] ? ' on' : ''), onclick: (e) => { AI.selT[i] = !AI.selT[i]; e.currentTarget.classList.toggle('on'); e.currentTarget.parentNode.classList.toggle('off'); } }),
       h('div', { class: 'grow' }, h('input', { value: x.title, oninput: (e) => { x.title = e.target.value; } }),
         h('div', { class: 'two' }, h('input', { value: x.owner || '', list: 'ai_people', placeholder: t('owner'), oninput: (e) => { x.owner = e.target.value; } }), h('input', { type: 'date', value: x.dueDate || '', oninput: (e) => { x.dueDate = e.target.value; } }))))) : h('div', { class: 'meta' }, t('empty'))),
-    h('div', { class: 'actions', style: 'position:sticky;bottom:calc(84px + var(--safe-b));background:var(--bg);padding:8px 0' }, h('button', { class: 'btn ghost', onclick: () => { AI.step = 'input'; render(); } }, t('ai_again')), applyBtn));
+    h('div', { class: 'actions stickybar' }, h('button', { class: 'btn ghost', onclick: () => { AI.step = 'input'; render(); } }, t('ai_again')), applyBtn));
 }
 
 
@@ -1218,28 +1477,27 @@ function infoSheet(type, x, head, body) {
 }
 const PSTAT_C = { idea: 'gray', planned: '', active: 'gold', postponed: 'red', done: 'green', cancelled: 'gray' };
 function projectCard(p) {
-  return h('div', { class: 'card', onclick: () => projectSheet(p) }, h('div', { class: 'row' }, h('div', { class: 'grow' },
-    h('div', { class: 't' }, p.title), h('div', { class: 'meta' }, [L('projCat', p.category), p.owner, p.targetDate ? prettyDate(p.targetDate) : ''].filter(Boolean).join(' · ')),
-    p.description ? h('div', { class: 'meta clamp', style: 'margin-top:4px' }, p.description) : null),
-    h('div', { style: 'text-align:right' }, h('span', { class: 'badge ' + (PSTAT_C[p.status] || 'gray') }, L('projStatus', p.status)), p.budget ? h('div', { class: 'meta', style: 'margin-top:6px;font-weight:700' }, money(p.budget)) : null)));
+  const ts = projectTasks(p), mb = projectMaybe(p).length;
+  return h('button', { class: 'ptile', onclick: () => go('#/Projects/' + p.id) }, h('span', null,
+    h('small', { class: 'sum' }, h('span', { class: 'badge ' + (PSTAT_C[p.status] || 'gray') }, L('projStatus', p.status)), p.targetDate ? h('span', null, prettyDate(p.targetDate)) : null, h('span', null, L('projCat', p.category)), p.owner ? h('span', null, p.owner) : null),
+    h('h2', null, p.title), p.budget ? h('small', null, t('budget_s') + ' · ' + cash(p.budget)) : null,
+    ts.length ? meter(ts.filter((x) => x.status === 'done').length, ts.length) : h('small', null, t('dec_none')), mb ? h('small', null, t('maybe_t') + ' · ' + mb) : null), I('chev'));
 }
-function projectSheet(p) {
-  const tasks = D.Tasks.filter((x) => (x.details || '').includes(p.title) || (x.details || '').includes(p.id));
-  infoSheet('Projects', p, p.title, [kv([[t('status'), L('projStatus', p.status)], [t('category'), L('projCat', p.category)], [t('budget'), p.budget ? money(p.budget) : ''], [t('owner'), p.owner], [t('start_date'), p.startDate ? prettyDate(p.startDate) : ''], [t('target_date'), p.targetDate ? prettyDate(p.targetDate) : '']]),
-    para(t('description'), p.description), para(t('why'), p.why), para(t('notes'), p.notes), tasks.length ? h('div', { class: 'block' }, h('h4', null, t('tasks')), tasks.map(taskCard)) : null]);
-}
+function projectSheet(p) { go('#/Projects/' + p.id); }
 function viewProjects() {
-  const all = H().Projects, f = F.proj || 'all';
+  const all = H().Projects, f = F.proj = F.proj || 'all';
   const order = ['active', 'planned', 'postponed', 'idea', 'done', 'cancelled'];
   const list = (f === 'all' ? all : all.filter((p) => p.status === f)).slice().sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-  const total = all.filter((p) => ['active', 'planned'].includes(p.status)).reduce((s, p) => s + Number(p.budget || 0), 0);
+  const total = all.filter((p) => ['active', 'planned'].includes(p.status)).reduce((s, p) => s + Number(p.budget || 0), 0), dec = decisionsList();
+  const open = H().Ideas.filter((i) => !['used', 'dropped'].includes(i.status)).length;
   return h('div', null, pageHead(t('projects'), 'Projects'),
-    h('div', { class: 'tboard' }, h('div', { class: 'tstats', style: 'grid-template-columns:repeat(4,1fr)' }, ['active', 'planned', 'postponed', 'done'].map((s) => h('button', { class: 'tstat' + (f === s ? ' on' : ''), onclick: () => { F.proj = f === s ? 'all' : s; render(); } }, h('b', null, all.filter((p) => p.status === s).length), h('span', null, L('projStatus', s))))),
-      total ? h('div', { class: 'tsub' }, t('planned_budget') + ': ' + money(total)) : null),
-    chips('proj', [['all', t('f_all'), all.length]].concat(order.map((s) => [s, L('projStatus', s), all.filter((p) => p.status === s).length]).filter((x) => x[2]))),
-    list.length ? list.map(projectCard) : emptyBox(),
-    (() => { const open = H().Ideas.filter((i) => !['used', 'dropped'].includes(i.status)).length; return open ? h('button', { class: 'card', style: 'width:100%;text-align:left;display:flex;align-items:center;gap:12px;margin-top:6px;background:var(--gold-soft);border-color:rgba(210,163,58,.45)', onclick: () => go('#/Ideas') },
-      h('span', { class: 'avatar', style: 'background:#fff;color:var(--gold-2)' }, I('bulb')), h('div', { class: 'grow' }, h('div', { class: 't' }, t('ideas_more', open)), h('div', { class: 'meta' }, t('ideas_more_d')))) : null; })());
+    h('div', { class: 'grid' }, h('div', { class: 'stack flat' },
+      chips('proj', [['all', t('f_all'), all.length]].concat(order.map((s) => [s, L('projStatus', s), all.filter((p) => p.status === s).length]).filter((x) => x[2]))),
+      list.length ? h('div', null, list.map(projectCard)) : emptyBox()),
+    h('div', { class: 'stack lane' },
+      total ? h('section', null, h('div', { class: 'meta' }, t('planned_budget')), h('b', { style: 'font-size:22px' }, cash(total))) : null,
+      open ? h('button', { class: 'approval', onclick: () => go('#/Ideas') }, I('bulb'), h('span', null, t('ideas_more', open), h('small', null, t('ideas_more_d'))), I('chev')) : null,
+      h('section', null, h('h2', { class: 'sec' }, t('recent_decisions'), h('button', { onclick: () => go('#/Decisions') }, t('see_all'), I('chev'))), dec.length ? dec.slice(0, 5).map(decisionRow) : emptyBox()))));
 }
 const RSTAT = { done: ['var(--green)', 'check'], pending: ['var(--gold-2)', 'clock'], blocked: ['var(--red)', 'alert'], info: ['var(--brand)', 'info'] };
 function regCard(x) { return h('div', { class: 'card', onclick: () => regSheet(x) }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : ''))); }
@@ -1248,10 +1506,10 @@ function viewRegistration() {
   const list = H().Registration.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const last = list[list.length - 1], next = list.slice().reverse().find((x) => x.nextAction);
   return h('div', null, pageHead(t('registration'), 'Registration'),
-    last ? h('div', { class: 'money-hero' }, h('small', null, t('reg_now')), h('div', { style: 'font-size:17px;font-weight:700;margin:4px 0 8px' }, last.title), h('small', null, prettyDate(last.date) + (last.org ? ' · ' + last.org : '')),
-      next ? h('div', { style: 'margin-top:12px;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;font-size:13px' }, h('b', null, t('next_action') + ': '), next.nextAction) : null) : null,
+    last ? h('section', { class: 'ledger' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('small', null, t('reg_now')), h('h2', { style: 'margin:4px 0' }, last.title), h('small', null, prettyDate(last.date) + (last.org ? ' · ' + last.org : '')),
+      next ? h('div', { style: 'margin-top:14px' }, h('small', null, t('next_action')), next.nextAction) : null) : null,
     list.length ? h('div', { class: 'stepper' }, list.map((x) => { const [c, ic] = RSTAT[x.status] || RSTAT.info;
-      return h('div', { class: 'step', onclick: () => regSheet(x) }, h('span', { class: 'dot', style: 'background:' + c }, I(ic)), h('div', { class: 'grow' }, h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : '')), h('div', { class: 't' }, x.title), x.details ? h('div', { class: 'meta clamp' }, x.details) : null)); })) : emptyBox());
+      return h('div', { class: 'step', onclick: () => regSheet(x) }, h('span', { class: 'dot', style: 'color:' + c }, I(ic)), h('div', { class: 'grow' }, h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : '')), h('div', { class: 't' }, x.title), x.details ? h('div', { class: 'meta clamp' }, x.details) : null)); })) : emptyBox());
 }
 function officerCard(o) { return h('div', { class: 'card', onclick: () => infoSheet('Officers', o, o.name, [kv([[t('position'), L('position', o.position)], [t('from_date'), prettyDate(o.fromDate)], [t('to_date'), o.toDate ? prettyDate(o.toDate) : t('to_now')], [t('appointed_at'), o.meetingRef]]), para(t('notes'), o.notes)]) },
   h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar' }, initials(o.name)), h('div', { class: 'grow' }, h('div', { class: 't' }, o.name), h('div', { class: 'meta' }, L('position', o.position))))); }
@@ -1264,7 +1522,7 @@ function viewOfficers() {
     return [h('h2', { class: 'sec' }, (i === 0 ? t('current_board') : t('board_from')) + ' · ' + prettyDate(k), ref ? h('span', { class: 'meta' }, ref.meetingRef) : null), h('div', { class: 'board' + (i === 0 ? ' now' : '') }, l.map((o) => h('div', { class: 'bm', onclick: () => infoSheet('Officers', o, o.name, [kv([[t('position'), L('position', o.position)], [t('from_date'), prettyDate(o.fromDate)], [t('to_date'), o.toDate ? prettyDate(o.toDate) : t('to_now')], [t('appointed_at'), o.meetingRef]]), para(t('notes'), o.notes)]) },
       h('span', { class: 'avatar' }, initials(o.name)), h('div', null, h('b', null, o.name), h('small', null, L('position', o.position))))))]; }) : emptyBox());
 }
-function contactCard(c) { return h('div', { class: 'card', onclick: () => contactSheet(c) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar', style: 'background:var(--soft);color:var(--brand)' }, I('phone')), h('div', { class: 'grow' }, h('div', { class: 't' }, c.name), h('div', { class: 'meta' }, [c.role, c.org].filter(Boolean).join(' · '))))); }
+function contactCard(c) { return h('div', { class: 'card', onclick: () => contactSheet(c) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar', style: 'background:var(--soft);color:var(--bronze);border-color:transparent' }, I('phone')), h('div', { class: 'grow' }, h('div', { class: 't' }, c.name), h('div', { class: 'meta' }, [c.role, c.org].filter(Boolean).join(' · '))))); }
 function contactSheet(c) { const tel = (c.phone || '').replace(/[^0-9+]/g, ''), wa = tel.replace(/^0/, '94').replace(/^\+/, '');
   infoSheet('Contacts', c, c.name, [kv([[t('org'), c.org], [t('position'), c.role], [t('phone'), c.phone], [t('email'), c.email], [t('last_contact'), c.lastContact ? prettyDate(c.lastContact) : '']]),
     tel ? h('div', { class: 'two', style: 'margin:8px 0' }, h('a', { class: 'btn ghost', href: 'tel:' + tel, style: 'text-align:center' }, t('call')), h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp')) : null,
@@ -1281,12 +1539,12 @@ function ideaToProject(x) {
 }
 function ideaSheet(x) {
   const canPromote = !['used', 'dropped'].includes(x.status);
-  openSheet([h('h3', null, x.title), kv([[t('category'), L('projCat', x.category)], [t('status'), L('ideaStatus', x.status)], [t('proposed_by'), x.proposedBy], [t('date'), x.date ? prettyDate(x.date) : ''], [t('budget'), x.estCost ? money(x.estCost) : '']]), para(t('details'), x.details),
+  openSheet([h('h3', null, x.title), kv([[t('category'), L('projCat', x.category)], [t('status'), L('ideaStatus', x.status)], [t('proposed_by'), x.proposedBy], [t('date'), x.date ? prettyDate(x.date) : ''], [t('budget'), x.estCost ? cash(x.estCost) : '']]), para(t('details'), x.details),
     canPromote ? h('button', { class: 'btn gold', style: 'width:100%;margin-top:14px', onclick: () => ideaToProject(x) }, I('flag'), ' ' + t('idea_to_project')) : null,
     h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')), h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openForm('Ideas', x), 60); } }, t('edit')))].filter(Boolean));
 }
 function ideaCard(x) { return h('div', { class: 'card', onclick: () => ideaSheet(x) },
-  h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), x.details ? h('div', { class: 'meta clamp' }, x.details) : null), h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
+  h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), words(x.details) ? h('div', { class: 'meta clamp' }, words(x.details)) : null), h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
 function viewIdeas() {
   const all = H().Ideas, f = F.idea || 'all';
   const list = (f === 'all' ? all : all.filter((x) => x.category === f));
@@ -1331,7 +1589,7 @@ function policeState(p) {
 }
 const maskNic = (n) => n ? '•••• ' + String(n).slice(-4) : '—';
 function viewRegister() {
-  if (!D.canPrivate) return h('div', { class: 'empty' }, I('lock'), t('no_access'));
+  if (!D.canPrivate) return stateBox('small', 'lock', t('no_access'));
   if (!PRIV) { api('getPrivate', {}).then((r) => { PRIV = { rows: r, shown: {} }; render(); }).catch((e) => { toast(errMsg(e)); go('#/menu'); }); return h('div', null, pageHead(t('register'), null), h('div', { class: 'skel' }), h('div', { class: 'skel' })); }
   const byId = {}; PRIV.rows.forEach((p) => { byId[p.memberId] = p; });
   const roleOrder = Object.keys(LABELS.role);
@@ -1397,23 +1655,250 @@ function wavEncode(chunks, rate) {
   let o = 44; chunks.forEach((c) => { for (let i = 0; i < c.length; i++, o += 2) { const s = Math.max(-1, Math.min(1, c[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); } });
   return new Blob([buf], { type: 'audio/wav' });
 }
+/* ------------------------------------------------------------------ speak and file it */
+/* The officer talks; Gemini writes it down and sorts it into tasks, money, topics…; nothing is stored until the
+   officer has looked at the cards and pressed save. Uses the same recorder as the voice notes page. */
+const VNS = {};
+const vnUse = (k) => { if (!VNS[k]) { VN = null; VNS[k] = vnInit(); VNS[k].kind = k; } VN = VNS[k]; return VN; };
+const SPMAX = 3 * 60;
+const SPK = { task: ['tasks', 'sp_task'], done: ['check', 'sp_done'], money: ['wallet', 'sp_money'], topic: ['topics', 'sp_topic'], decision: ['star', 'sp_decision'], meeting: ['meet', 'sp_meeting'], idea: ['spark', 'sp_idea'] };
+const spMonth = (s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '') ? s : '', spDate = (s) => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(new Date(s)) ? s : '';
+const spIsFee = (x) => x.kind === 'money' && x.finType === 'income' && x.category === 'contributions';
+/* the months of a contribution that are already on record for that member */
+const spDup = (x) => spIsFee(x) && x.member ? x.months.filter((m) => D.Finance.some((f) => f.member === x.member && f.forMonth === m && f.type !== 'expense')) : [];
+/* Whatever the AI returned is only a suggestion: unknown names, ids and dates are emptied, never guessed. */
+function spClean(r) {
+  const names = people(), who = (n) => names.includes(n) ? n : '';
+  return (Array.isArray(r.items) ? r.items : []).slice(0, 15).filter((x) => x && SPK[x.kind]).map((x) => {
+    const o = { kind: x.kind, title: String(x.title || '').slice(0, 200), details: String(x.details || ''), owner: who(x.owner), date: spDate(x.date), time: /^\d\d:\d\d$/.test(x.time || '') ? x.time : '', place: String(x.place || ''),
+      amount: Number(x.amount) > 0 ? String(Number(x.amount)) : '', finType: x.finType === 'expense' ? 'expense' : 'income', category: LABELS.finCat[x.category] ? x.category : 'other', member: who(x.member), months: (x.months || []).map(spMonth).filter(Boolean).slice(0, 24),
+      project: D.Projects.some((p) => p.id === x.projectId) ? x.projectId : '', taskId: openTasks().some((k) => k.id === x.taskId) ? x.taskId : '', ask: String(x.unsure || '') };
+    const heard = [x.owner, x.member].filter((n) => n && !who(n)); if (heard.length) o.ask = [o.ask, t('sp_unknown', heard.join(', '))].filter(Boolean).join(' · ');
+    if (o.kind === 'money' && !o.date) o.date = today();
+    if (spDup(o).length) o.off = true;
+    return o;
+  });
+}
+/* Nobody should stand waiting: every SPHEDGE another model is asked as well (three at most) and whichever answers first is
+   used. After the limit it gives up: words are then sorted by the app itself (spLocal), a recording is kept with the reason. */
+const SPHEDGE = 4000, SPLIMIT = 40000, SPTEXT = 14000;
+function spAsk(body) {
+  return new Promise((ok, no) => {
+    let open = 0, sent = 0, over = false, last = null; const timers = [], end = (f, x) => { if (over) return; over = true; timers.forEach(clearTimeout); f(x); };
+    const ask = () => { if (over || sent > 2) return; const turn = sent++; open++; api('aiFeed', Object.assign({ turn }, body)).then((r) => end(ok, r), (e) => { last = e; open--; if (sent < 3) ask(); else if (!open) end(no, last); }); };
+    ask(); timers.push(setTimeout(ask, SPHEDGE), setTimeout(ask, SPHEDGE * 2), setTimeout(() => end(no, new Error('ai_busy')), body.text ? SPTEXT : SPLIMIT));
+  });
+}
+/* Sorting without any AI, for when Google does not answer: looks for the words people really use. Simple on purpose; whatever
+   it cannot find stays empty and has to be chosen by hand. */
+const SPNUM = { 'සීයක්': 100, 'දෙසීයක්': 200, 'තුන්සීයක්': 300, 'හාරසීයක්': 400, 'පන්සීයක්': 500, 'දාහක්': 1000, 'දහසක්': 1000, 'දෙදාහක්': 2000, 'දෙදහසක්': 2000, 'තුන්දාහක්': 3000, 'පන්දාහක්': 5000, 'දහදාහක්': 10000 };
+const SPDAY = ['ඉරිදා', 'සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා'];
+const spNorm = (w) => w.replace(/[\u200c\u200d.,!?]/g, '');
+function spNear(a, b) { // the same, or one letter apart in a longer word
+  if (a === b) return true; if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; } }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+function spLocal(text) {
+  const iso = (d) => { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }, now = new Date(today() + 'T12:00:00'), plus = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return iso(d); };
+  const END = /^(ඕන|ඕනේ|ඕනෑ|ඕනි|දුන්නා|දුන්නේ|ගෙව්වා|ලැබුණා|ලැබුනා|ඉවරයි|වුණා|වුනා|උනා|කරමු|ගියා)$/, parts = []; let cur = [];
+  text.split(/\s+/).filter(Boolean).forEach((w) => { cur.push(w); if (END.test(spNorm(w)) || /[.!?]$/.test(w)) { parts.push(cur); cur = []; } }); if (cur.length) { if (cur.length < 3 && parts.length) parts[parts.length - 1].push(...cur); else parts.push(cur); }
+  return parts.map((ws) => {
+    const n = ws.map(spNorm), s = n.join(' '), used = new Set(), has = (re) => re.test(s), x = { kind: 'task', title: '', months: [] };
+    let hit = [], at = -1; n.forEach((w, i) => { if (hit.length) return; const f = (p) => spNorm(p.split(/\s+/)[0]), by = (g) => people().filter((p) => g(f(p))); let m = by((q) => q === w); if (!m.length) m = by((q) => q.length >= 4 && w.startsWith(q)); if (!m.length) m = by((q) => spNear(w, q)); if (m.length) { hit = m; at = i; } });
+    if (hit.length) { used.add(at); const sur = hit.filter((p) => n[at + 1] && p.split(/\s+/).slice(1).some((q) => spNear(spNorm(q), n[at + 1]) || spNorm(q).slice(0, 3) === n[at + 1].slice(0, 3))); if (sur.length) { hit = sur; used.add(at + 1); } }
+    const who = hit.length === 1 ? hit[0] : ''; if (hit.length > 1) x.unsure = hit.join(' / ') + ' – ' + t('sp_who');
+    let sum = 0; n.forEach((w, i) => { const d = /^(\d[\d,]*)(ක්)?$/.exec(w.replace(/^රු/, '')); if (/^(රුපියල්|රු)$/.test(w)) used.add(i); if (SPNUM[w]) { sum += SPNUM[w]; used.add(i); } else if (d && (/^(රුපියල්|රු)$/.test(n[i - 1] || '') || /^රුපියල්/.test(n[i + 1] || '') || /^රු/.test(w))) { sum = Number(d[1].replace(/,/g, '')); used.add(i); } });
+    n.forEach((w, i) => { const mi = MONTHS.si.findIndex((m) => spNorm(m) === w || (w.length > 4 && w.startsWith(spNorm(m)))); if (mi < 0) return; used.add(i);
+      const best = [-1, 0, 1].map((y) => new Date(now.getFullYear() + y, mi, 15)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0], ym = iso(best).slice(0, 7), day = /^(\d{1,2})(වෙනිදා|වැනිදා|වෙනදා)?$/.exec(n[i + 1] || '');
+      if (day && Number(day[1]) > 0 && Number(day[1]) < 32) { x.date = ym + '-' + day[1].padStart(2, '0'); used.add(i + 1); } else x.months.push(ym); if (/^(මාසෙට|මාසයට|මාසේ|මාසෙ|මාස)$/.test(n[i + 1] || '')) used.add(i + 1); });
+    n.forEach((w, i) => { const k = { 'අද': 0, 'හෙට': 1, 'අනිද්දා': 2 }[w], di = SPDAY.findIndex((d) => spNear(spNorm(d), w) || spNear(spNorm(d).replace('ඳ', 'ද'), w)); if (k !== undefined) { x.date = plus(k); used.add(i); } else if (di >= 0) { x.date = plus(((di - now.getDay() + 7) % 7) || 7); used.add(i); } if (/^(ලබන|වෙනකොට|වෙද්දී|වෙනකන්|වෙනකම්|කලින්)$/.test(w)) used.add(i); });
+    const rest = ws.filter((w, i) => !used.has(i) && !/^(ඕන|ඕනේ|ඕනෑ|ඕනි)$/.test(n[i])).join(' ').replace(/[.,]+$/, '');
+    if (sum) { const out = has(/වියදම්|මිලදී|බිල|ගියා/); Object.assign(x, { kind: 'money', amount: x.months.length > 1 && !has(/ගානේ|බැගින්/) ? sum / x.months.length : sum, finType: out ? 'expense' : 'income', category: !out && x.months.length ? 'contributions' : 'other', member: out ? '' : who, title: out ? rest : t('sp_given'), date: today() }); if (out) x.months = []; if (!who && !out && !x.unsure) x.unsure = t('sp_nowho'); }
+    else if (has(/ඉවරයි/)) { const sc = openTasks().map((k) => [k, k.title.split(/\s+/).map(spNorm).filter((q) => q.length > 2 && n.some((w) => w.slice(0, 4) === q.slice(0, 4))).length]).sort((a, b) => b[1] - a[1])[0]; Object.assign(x, { kind: 'done', title: rest, taskId: sc && sc[1] ? sc[0].id : '', unsure: t('sp_whichtask') }); }
+    else if (has(/කතා කර|සාකච්ඡා|ඇජෙන්ඩා|agenda|න්.?යාය පත්/i)) Object.assign(x, { kind: 'topic', title: rest, details: rest.length < s.length ? ws.join(' ') : '' });
+    else Object.assign(x, { owner: who, title: rest });
+    if (x.kind !== 'money') x.months = [];
+    return x;
+  }).filter((x) => x.kind === 'money' || x.title).filter((x, i, l) => { // the same matter said again, straight after, is one topic
+    if (!i || x.kind !== 'topic' || l[i - 1].kind !== 'topic' || !/^(ඒක|ඒ|ඒකත්|මේක)\s/.test(x.title)) return true; l[i - 1].details = [l[i - 1].details || l[i - 1].title, x.details || x.title].join('. '); return false; });
+}
+async function spRun(text) {
+  const V = VN, job = V.job = {}, t0 = Date.now(); V.step = 'working'; V.err = ''; render();
+  const tick = setInterval(() => { const el = document.getElementById('spSecs'); if (el) el.textContent = fmtSecs((Date.now() - t0) / 1000); }, 500);
+  try {
+    const r = await spAsk(text ? { text } : { base64: await toB64(V.blob), mime: 'audio/wav' });
+    if (V.job !== job) return;
+    V.heard = String(r.transcript || text || ''); V.items = spClean(r); V.unclear = (r.unclear || []).filter(Boolean); V.seen = false; V.local = false; V.check = false; V.step = 'result'; V.took = Math.round((Date.now() - t0) / 1000) + 's' + (r.model ? ' · ' + r.model : '');
+  } catch (e) { if (V.job !== job) return; V.err = errMsg(e);
+    const own = text && !V.items && !/^(auth|device|not_allowed)/.test(e.message || '') ? spClean({ items: spLocal(text) }) : [];
+    if (own.length) { Object.assign(V, { heard: text, items: own, unclear: [], seen: false, check: false, local: true, took: 'app', step: 'result' }); return; } if (V.items) toast(V.err, 6000); V.step = V.items ? 'result' : 'ready'; } finally { clearInterval(tick); if (V.job === job && route().a === 'Speak') setTimeout(render, 0); }
+}
+/* Live words: the browser's own speech recognition writes Sinhala on the screen while the person talks, and only the
+   text goes to Gemini. Where the browser cannot do it (or refuses Sinhala) the sound recorder is used instead. */
+/* Apple devices (Safari, and every browser on an iPhone or iPad): no Sinhala dictation there. Asked for Sinhala it may write
+   down English-sounding words, or nothing at all in the home-screen app, so the recorder is used from the start. */
+const APPLE = /^Apple/.test(navigator.vendor || '');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let srOff = APPLE;
+/* Some phones repeat the whole sentence in every result instead of only the new words: keep the longer one, not both. */
+function srText(list) { const parts = []; for (const r of list) { const s = r[0].transcript.trim(), n = parts.length; if (!s) continue; if (n && s.startsWith(parts[n - 1])) parts[n - 1] = s; else parts.push(s); } return parts.join(' '); }
+function spPaint(V) { const el = document.getElementById('spLive'), s = [V.said, V.now].filter(Boolean).join(' '); if (!el) return; el.textContent = s ? words(s) : t('sp_listening'); el.classList.toggle('empty', !s); el.scrollTop = el.scrollHeight; }
+function spStart() {
+  const V = VN; if (!SR || srOff) return vnStart();
+  Object.assign(V, { said: '', now: '', text: '', err: '', blob: null, url: null, stopped: false, secs: 0 });
+  const t0 = Date.now(); let heardAny = false, quick = 0;
+  const listen = () => {
+    const at = Date.now(), r = V.sr = new SR(); r.lang = 'si-LK'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onresult = (e) => { if (V.sr !== r) return; heardAny = true; V.now = srText(e.results); spPaint(V); };
+    r.onerror = (e) => { if (V.sr !== r) return; V.srErr = e.error; };
+    r.onend = () => {
+      if (V.sr !== r) return; V.said = [V.said, V.now].filter(Boolean).join(' '); V.now = ''; const er = V.srErr; V.srErr = '';
+      if (!V.stopped && !heardAny && (['language-not-supported', 'service-not-allowed', 'network'].includes(er) || (CFG.demo && er))) { spLiveEnd(V); srOff = true; V.step = 'idle'; vnStart(); return; }
+      if (!V.stopped && (er === 'not-allowed' || er === 'audio-capture')) { spLiveEnd(V); V.step = 'idle'; render(); toast(t(er === 'audio-capture' ? 'sp_nomic' : 'sp_micoff'), 8000); return; }
+      quick = Date.now() - at < 400 ? quick + 1 : 0;   // a browser that keeps closing at once is not asked for ever
+      if (!V.stopped && quick < 4 && Date.now() - t0 < SPMAX * 1000) { try { listen(); return; } catch (e) { /* finish with what was heard */ } }
+      spLiveDone(V);
+    };
+    r.start();
+  };
+  try { listen(); } catch (e) { srOff = true; return vnStart(); }
+  V.step = 'live'; V.srTick = setInterval(() => { V.secs = (Date.now() - t0) / 1000; const el = document.getElementById('spTime'); if (el) el.textContent = fmtSecs(V.secs); if (V.secs >= SPMAX && !V.stopped) spStop(); }, 300); render(); spPaint(V);
+}
+function spLiveEnd(V) { clearInterval(V.srTick); clearTimeout(V.srWait); const r = V.sr; V.sr = null; if (r) try { r.abort(); } catch (e) { /* already closed */ } }
+function spStop() { const V = VN; V.stopped = true; V.srWait = setTimeout(() => { V.said = [V.said, V.now].filter(Boolean).join(' '); V.now = ''; spLiveDone(V); }, 1500); try { V.sr.stop(); } catch (e) { spLiveDone(V); } }
+function spLiveDone(V) {
+  if (V.step !== 'live') return; spLiveEnd(V); V.text = V.said.trim();
+  if (!V.text) { V.step = 'idle'; render(); toast(t('sp_nothing'), 6000); return; }
+  VN = V; spRun(V.text);
+}
+/* What still has to be filled in before a card can be stored. */
+function spMissing(x) {
+  if (x.kind === 'done') return x.taskId ? [] : ['taskId'];
+  if (x.kind === 'money') return [!(Number(x.amount) > 0) && 'amount', !x.date && 'date', spIsFee(x) && !x.member && 'member', spIsFee(x) && !x.months.length && 'months'].filter(Boolean);
+  if (x.kind === 'meeting') return [!x.title.trim() && 'title', !x.date && 'date'].filter(Boolean);
+  if (x.kind === 'decision') return [!x.title.trim() && 'title', !x.details.trim() && 'details'].filter(Boolean);
+  return x.title.trim() ? [] : ['title'];
+}
+async function spStore(x) {
+  const put = async (sheet, item) => { const r = await api('save', { sheet, item }); RECENT[sheet + '|' + r.id] = { sheet, obj: r, at: Date.now() }; upsert(sheet, r); return '#/' + sheet + '/' + r.id; };
+  if (x.kind === 'task') return put('Tasks', { title: x.title.trim(), details: withProject(x.details, x.project), owner: x.owner, dueDate: x.date, status: 'todo', priority: 'normal' });
+  if (x.kind === 'done') return put('Tasks', Object.assign({}, findItem('Tasks', x.taskId), { status: 'done' }));
+  if (x.kind === 'topic') return put('Topics', { title: x.title.trim(), details: withProject(x.details, x.project), raisedBy: me(), status: 'open', date: today() });
+  if (x.kind === 'decision') return put('Topics', { title: x.title.trim(), details: withProject('', x.project), decision: x.details.trim(), status: 'decided', date: today(), decisionDate: x.date || today() });
+  if (x.kind === 'meeting') return put('Meetings', { title: x.title.trim(), date: x.date, time: x.time, place: x.place, agenda: x.details });
+  if (x.kind === 'idea') { await put('Ideas', { title: x.title.trim(), details: x.details, category: 'social', status: 'new', proposedBy: me(), date: today(), estCost: x.amount }); return '#/Ideas'; }
+  if (spIsFee(x)) { const l = await api('savePayments', { member: x.member, months: x.months, amount: Number(x.amount), date: x.date, receipt: '' }); l.forEach((r) => { RECENT['Finance|' + r.id] = { sheet: 'Finance', obj: r, at: Date.now() }; upsert('Finance', r); }); return '#/Finance/' + l[0].id; }
+  return put('Finance', { type: x.finType, amount: Number(x.amount), date: x.date, category: x.category, description: x.title.trim(), member: x.member, forMonth: '', receipt: '' });
+}
+async function spSave() {
+  const V = VN, todo = V.items.filter((x) => !x.off && !x.link);
+  if (HIDE && !V.seen && todo.some((x) => x.kind === 'money')) { reveal(() => { V.seen = true; render(); }); return; }
+  V.check = true; const bad = todo.find((x) => spMissing(x).length);
+  if (bad) { render(); toast(t('required')); const el = document.querySelector('.sp-card [aria-invalid=true]'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } return; }
+  V.saving = true; render();
+  // one at a time, each marked as it is stored: after a lost connection, pressing save again sends only the rest
+  try { for (const x of todo) x.link = await spStore(x); V.step = 'saved'; buzz(); } catch (e) { toast(errMsg(e), 6000); }
+  V.saving = false; render();
+}
+/* The card in plain words, so one look is enough: who, how much, for when. */
+function spSay(x) {
+  const pr = (D.Projects.find((p) => p.id === x.project) || {}).title, day = x.date && prettyDate(x.date);
+  if (x.kind === 'done') return [(findItem('Tasks', x.taskId) || {}).title, t('sp_isdone')];
+  if (x.kind === 'money') { const sum = HIDE && !VN.seen ? MASK : money(x.amount); return spIsFee(x) ? [x.member + ' – ' + sum, x.months.map(monthName).join(', ') + (x.months.length > 1 ? ' · ' + t('sp_each') : '')] : [(x.member ? x.member + ' – ' : '') + sum, [L('finType', x.finType), x.title, day].filter(Boolean).join(' · ')]; }
+  if (x.kind === 'task') return [x.title, [x.owner || t('sp_noowner'), day || t('sp_nodate'), pr].filter(Boolean).join(' · ')];
+  if (x.kind === 'meeting') return [x.title, [day, x.time, x.place].filter(Boolean).join(' · ')];
+  return [x.title, [x.details, pr].filter(Boolean).join(' · ')];
+}
+function spCard(x, i) {
+  if (x.open === undefined) x.open = !!(x.ask || spMissing(x).length);   // something to answer: open; otherwise just the plain words
+  if (VN.check && !x.off && spMissing(x).length) x.open = true;
+  const V = VN, miss = V.check && !x.off ? spMissing(x) : [], id = (k) => 'sp' + i + '_' + k;
+  const wrap = (k, label, el, wide) => { el.id = id(k); if (miss.includes(k)) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id(k) + '_e'); }
+    return h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { for: el.id }, label), el, miss.includes(k) ? h('div', { class: 'err', id: id(k) + '_e' }, t('field_need')) : null); };
+  const inp = (k, label, type, wide) => wrap(k, label, h('input', { type, value: x[k], inputmode: type === 'number' ? 'decimal' : null, oninput: (e) => { x[k] = e.target.value; }, onchange: k === 'date' ? render : null }), wide);
+  const area = (k, label) => { const el = h('textarea', { rows: '2', oninput: (e) => { x[k] = e.target.value; } }); el.value = x[k]; return wrap(k, label, el, true); };
+  const sel = (k, label, list, wide) => { const el = h('select', { onchange: (e) => { x[k] = e.target.value; render(); } }, list.map(([v, l]) => h('option', { value: v }, l))); el.value = x[k]; return wrap(k, label, el, wide); };
+  const names = [['', '—']].concat(people().map((n) => [n, n])), proj = () => sel('project', t('project'), [['', '—']].concat(D.Projects.map((p) => [p.id, p.title])), true);
+  const f = { task: () => [inp('title', t('task'), 'text', true), sel('owner', t('owner'), names), inp('date', t('due'), 'date'), x.details ? area('details', t('details')) : null, proj()],
+    done: () => [sel('taskId', t('task'), [['', '—']].concat(openTasks().map((k) => [k.id, k.title + (k.owner ? ' – ' + k.owner : '')])), true)],
+    money: () => [sel('finType', t('type'), opts('finType')), HIDE && !V.seen ? h('div', { class: 'field' }, h('label', null, t('amount')), h('button', { class: 'btn', type: 'button', onclick: () => reveal(() => { V.seen = true; render(); }) }, I('eye'), MASK)) : inp('amount', t('amount') + (spIsFee(x) && x.months.length > 1 ? ' · ' + t('sp_each') : ''), 'number'),
+      sel('category', t('category'), opts('finCat')), inp('date', t('date'), 'date'), sel('member', t('member'), names, true),
+      spIsFee(x) ? h('div', { class: 'field wide' }, h('label', null, t('for_month')), h('div', { class: 'sp-months', id: id('months') }, x.months.map((m, j) => h('button', { type: 'button', class: 'pill-btn', 'aria-label': t('delete') + ': ' + monthName(m), onclick: () => { x.months.splice(j, 1); render(); } }, monthName(m), I('x'))),
+        h('input', { type: 'month', 'aria-label': t('for_month'), 'aria-invalid': miss.includes('months') ? 'true' : null, onchange: (e) => { const m = spMonth(e.target.value); if (m && !x.months.includes(m)) { x.months.push(m); x.months.sort(); } render(); } })), miss.includes('months') ? h('div', { class: 'err' }, t('field_need')) : null) : HIDE && !V.seen ? null : inp('title', t('description'), 'text', true)],
+    topic: () => [inp('title', t('topic'), 'text', true), area('details', t('details')), proj()],
+    decision: () => [inp('title', t('topic'), 'text', true), area('details', t('decision')), proj()],
+    meeting: () => [inp('title', t('title'), 'text', true), inp('date', t('date'), 'date'), inp('time', t('time'), 'time'), inp('place', t('place'), 'text', true), area('details', t('agenda'))],
+    idea: () => [inp('title', t('title'), 'text', true), area('details', t('details'))] }[x.kind];
+  const dup = spDup(x), kindSel = h('select', { 'aria-label': t('sp_where'), onchange: (e) => { x.kind = e.target.value; if (x.kind === 'money' && !x.date) x.date = today(); render(); } }, Object.keys(SPK).map((k) => h('option', { value: k }, t(SPK[k][1])))); kindSel.value = x.kind;
+  return h('section', { class: 'block panel sp-card' + (x.off ? ' off' : ''), 'aria-label': t(SPK[x.kind][1]) },
+    h('div', { class: 'sp-head' }, h('span', { class: 'medal' }, I(x.link ? 'check' : SPK[x.kind][0])), x.link ? h('b', null, t(SPK[x.kind][1]) + ' · ' + t('sp_in')) : x.open && !x.off ? kindSel : h('b', null, t(SPK[x.kind][1])),
+      x.link ? null : h('button', { class: x.off ? 'pill-btn' : 'iconbtn', type: 'button', 'aria-label': x.off ? null : t('sp_leave'), title: x.off ? null : t('sp_leave'), onclick: () => { x.off = !x.off; render(); } }, x.off ? t('sp_include') : I('x'))),
+    x.open && !x.off && !x.link ? null : h('div', { class: 'sp-say' }, h('b', null, words(spSay(x)[0] || '')), h('span', null, words(spSay(x)[1] || ''))),
+    dup.length ? h('p', { class: 'sp-ask' }, I('alert'), t('sp_dup', dup.map(monthName).join(', '))) : null,
+    x.ask && !x.off && !x.link ? h('p', { class: 'sp-ask' }, I('info'), words(x.ask)) : null,
+    x.off || x.link ? null : x.open ? h('div', { class: 'sp-fields' }, f()) : h('button', { class: 'linkbtn sp-edit', type: 'button', onclick: () => { x.open = true; render(); } }, I('edit'), t('sp_edit')));
+}
+/* One microphone page, two results: put it into the app, or write it up as text to copy. */
+function micTabs(cur) { return tabs([['Speak', t('sp_put')], ['Voice', t('sp_sum')]], cur, (v) => go('#/' + v)); }
+function viewSpeak() {
+  const V = vnUse('feed'), head = [h('div', { class: 'pagehead' }, h('h1', null, t('speak'))), V.step === 'idle' ? micTabs('Speak') : null];
+  const again = () => { if (V.url) URL.revokeObjectURL(V.url); Object.assign(V, { url: null, blob: null, items: null, err: '', heard: '', text: '', check: false, local: false, step: 'idle' }); render(); };
+  const page = (...k) => h('div', { class: 'sp-page', style: 'max-width:760px' }, head, ...k);
+  if (!D.settings.aiOn) return page(stateBox('small', 'mic', t('ai_off')));
+  if (V.step === 'working') return page(V.text && !V.items ? h('div', { class: 'sp-live done' }, words(V.text)) : null, h('div', { class: 'block', role: 'status', style: 'text-align:center;padding:30px 0' }, h('div', { class: 'ai-orb' }, I('mic')), h('div', { style: 'margin-top:14px;font-weight:600' }, t('sp_working')), h('div', { class: 'meta', id: 'spSecs', 'aria-hidden': 'true' }, '00:00'), h('button', { class: 'btn ghost', style: 'margin-top:16px', onclick: () => { V.job = null; V.step = V.items ? 'result' : V.blob || V.text ? 'ready' : 'idle'; render(); } }, t('cancel'))));
+  if (V.step === 'saved') { const l = V.items.filter((x) => x.link);
+    return page(stateBox('small', 'check', t('sp_saved', l.length), t('sp_saved_d'), t('sp_again'), again), l.map((x) => item(words(x.kind === 'done' ? (findItem('Tasks', x.taskId) || {}).title : [x.member, x.title].filter(Boolean).join(' · ')) || t(SPK[x.kind][1]), t(SPK[x.kind][1]), () => go(x.link)))); }
+  if (V.step === 'result') {
+    const n = V.items.filter((x) => !x.off && !x.link).length, ta = h('textarea', { class: 'ai-ta', id: 'spHeard', style: 'min-height:96px', oninput: (e) => { V.heard = e.target.value; } }); ta.value = HIDE && !V.seen ? words(V.heard) : V.heard; ta.readOnly = HIDE && !V.seen;
+    setTimeout(() => { if (ta.isConnected) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + 'px'; } }, 0);
+    // cards first, then the button, then the words: nobody can press yes without passing every card
+    return page(CFG.demo ? h('p', { class: 'sp-ask' }, I('info'), t('sp_demo')) : null, V.local ? h('p', { class: 'sp-ask', role: 'status' }, I('info'), t('sp_local')) : null,
+      V.items.length ? h('h2', { class: 'sec', style: 'margin-top:0' }, t('sp_check')) : stateBox('small', 'mic', t('sp_none'), t('sp_none_d')),
+      V.items.map(spCard),
+      V.unclear.length ? h('p', { class: 'sp-ask' }, I('info'), t('sp_unclear') + ': ' + words(V.unclear.join(' · '))) : null,
+      h('div', { class: 'actions sp-actions' }, V.items.length ? h('button', { class: 'btn primary', disabled: !n || V.saving, onclick: spSave }, I('check'), V.saving ? t('loading') : t(n > 1 ? 'sp_ok' : 'sp_ok1')) : null, h('button', { class: 'btn', disabled: V.saving, onclick: again }, I('mic'), t('sp_again'))),
+      h('div', { class: 'block sp-heard' }, h('label', { for: 'spHeard', class: 'meta' }, t('sp_heard')), ta, CFG.test && V.took ? h('p', { class: 'meta' }, V.took) : null, h('button', { class: 'linkbtn', disabled: ta.readOnly || V.saving || V.items.some((x) => x.link), onclick: () => { if (V.heard.trim()) spRun(V.heard.trim()); } }, I('refresh'), t('sp_resort'))));
+  }
+  if (V.step === 'live') return page(h('div', { class: 'vstage rec' }, h('div', { class: 'sp-live empty', id: 'spLive', role: 'log', 'aria-live': 'polite', lang: 'si' }, t('sp_listening')),
+    h('div', { class: 'vmic-wrap' }, h('div', { class: 'vring' }), h('button', { class: 'vmic on', onclick: spStop, 'aria-label': t('sp_stop') }, h('span', { class: 'vstop' }))), h('div', { class: 'vtime', id: 'spTime' }, fmtSecs(V.secs)), h('div', { class: 'vhint' }, t('sp_stop')),
+    h('div', { class: 'vctl', style: 'grid-template-columns:1fr' }, h('button', { class: 'btn ghost', onclick: () => { spLiveEnd(V); again(); } }, t('cancel')))));
+  if (V.step === 'rec') return page(h('div', { class: 'vstage rec' },
+    h('div', { class: 'vmic-wrap' }, h('div', { class: 'vring', id: 'vnRing' }), h('button', { class: 'vmic on', onclick: vnStop, 'aria-label': t('sp_stop') }, h('span', { class: 'vstop' }))),
+    h('div', { class: 'vtime', id: 'vnTime' }, fmtSecs(V.secs)), h('div', { class: 'vn-wave' }, Array.from({ length: 24 }, () => h('i'))), h('div', { class: 'vhint' }, t('sp_stop')), h('div', { class: 'vhint' }, t('sp_after')),
+    h('div', { class: 'vctl', style: 'grid-template-columns:1fr' }, h('button', { class: 'btn ghost', onclick: vnCancel }, t('cancel')))));
+  if (V.step === 'ready' && V.text) { const ta = h('textarea', { class: 'ai-ta', id: 'spText', style: 'min-height:120px', 'aria-label': t('sp_heard'), oninput: (e) => { V.text = e.target.value; } }); ta.value = V.text;
+    return page(V.err ? h('p', { class: 'sp-ask', role: 'alert' }, I('alert'), V.err) : null, h('div', { class: 'block' }, ta), h('button', { class: 'btn primary', style: 'width:100%', onclick: () => { if (V.text.trim()) spRun(V.text.trim()); } }, I('refresh'), t('sp_retry')), h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: again }, I('mic'), t('sp_again'))); }
+  if (V.step === 'ready') return page(h('div', { class: 'vstage' }, h('div', { class: 'vhint', style: 'margin-bottom:14px' }, t('sp_kept')), V.err ? h('p', { class: 'sp-ask', role: 'alert' }, I('alert'), V.err) : null, V.url ? h('audio', { controls: true, src: V.url, style: 'width:100%;margin-bottom:12px' }) : null,
+    h('button', { class: 'btn gold', style: 'width:100%', onclick: () => spRun() }, I('refresh'), t('sp_retry')), h('button', { class: 'btn ghost', style: 'width:100%;margin-top:8px', onclick: again }, t('vn_redo'))));
+  return page(h('div', { class: 'vstage' }, h('div', { class: 'vmic-wrap' }, h('div', { class: 'vring' }), h('button', { class: 'vmic', onclick: spStart, 'aria-label': t('sp_tap') }, I('mic'))), h('div', { class: 'vtitle' }, t('sp_tap')), h('div', { class: 'vhint' }, t('sp_help'))),
+    h('h2', { class: 'sec' }, t('sp_eg')), h('ul', { class: 'rd-list' }, ['sp_e1', 'sp_e2', 'sp_e3', 'sp_e4'].map((k) => h('li', null, t(k)))),
+    h('p', { class: 'meta', style: 'margin-top:16px' }, t(srOff || !SR ? 'sp_private_rec' : 'sp_private')));
+}
+/* Leaving the page while it is listening turns the microphone off. */
+window.addEventListener('hashchange', () => { const V = VNS.feed; if (V && route().a !== 'Speak') { if (V.step === 'rec') { VN = V; vnCancel(); } else if (V.step === 'live') { spLiveEnd(V); V.step = 'idle'; } } });
+
+if (CFG.demo) Object.assign(window, { __spLocal: spLocal, __people: people });   // sample-data preview only, for the tests
 const VMAX = 15 * 60;
 async function vnStart() {
   const V = vnInit(); V.chunks = []; V.secs = 0; V.result = null; V.text = ''; V.blob = null; if (V.url) { URL.revokeObjectURL(V.url); V.url = null; }
   const RATE = 16000;
   try {
+    const AC = window.AudioContext || window.webkitAudioContext; V.ctx = new AC(); V.peak = 0;   // made inside the tap: an iPhone keeps it silent otherwise
     V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-    const AC = window.AudioContext || window.webkitAudioContext; V.ctx = new AC();
+    if (V.ctx.state !== 'running') await Promise.race([V.ctx.resume(), new Promise((r) => setTimeout(r, 1500))]);
+    V.ctx.onstatechange = () => { if (V.step === 'rec' && V.ctx.state !== 'running' && V.ctx.state !== 'closed') V.ctx.resume().catch(() => {}); };   // after a phone call
     const src = V.ctx.createMediaStreamSource(V.stream), proc = V.ctx.createScriptProcessor(4096, 1, 1), ratio = V.ctx.sampleRate / RATE;
     proc.onaudioprocess = (e) => {
       if (V.paused) return;
       const x = e.inputBuffer.getChannelData(0), out = new Float32Array(Math.floor(x.length / ratio)); let sum = 0;
       for (let i = 0; i < out.length; i++) { const a = Math.floor(i * ratio), b = Math.min(x.length, Math.floor((i + 1) * ratio)); let s = 0; for (let j = a; j < b; j++) s += x[j]; out[i] = s / Math.max(1, b - a); sum += out[i] * out[i]; }
-      V.chunks.push(out); V.level = Math.min(1, Math.sqrt(sum / Math.max(1, out.length)) * 6);
+      V.chunks.push(out); V.peak = Math.max(V.peak, sum / Math.max(1, out.length)); V.level = Math.min(1, Math.sqrt(sum / Math.max(1, out.length)) * 6);
     };
     src.connect(proc); proc.connect(V.ctx.destination); V.proc = proc; V.sim = false;
   } catch (e) {
-    if (!CFG.demo) { toast(t('vn_mic_denied'), 5000); return; }
+    try { V.ctx && V.ctx.close(); } catch (x) { /* never opened */ }
+    if (!CFG.demo) { toast(t(e && e.name === 'NotFoundError' ? 'sp_nomic' : e && e.name === 'NotReadableError' ? 'sp_micbusy' : 'sp_micoff'), 8000); return; }
     V.sim = true; toast(t('vn_demo_sim'), 4000);   // preview sandbox: simulate so the flow can be seen
   }
   V.step = 'rec'; V.paused = false; V.t0 = Date.now(); V.acc = 0; render(); vnTick();
@@ -1426,7 +1911,7 @@ function vnTick() {
   if (tm) tm.textContent = fmtSecs(V.secs);
   if (ring) ring.style.transform = 'scale(' + (1 + (V.paused ? 0 : V.level) * 0.45) + ')';
   bars.forEach((b, i) => { b.style.height = (V.paused ? 4 : 4 + V.level * 34 * (0.4 + Math.abs(Math.sin(Date.now() / 140 + i * 0.9)) * 0.6)) + 'px'; });
-  if (V.secs >= VMAX) { vnStop(); return; }
+  if (V.secs >= (V.kind === 'feed' ? SPMAX : VMAX)) { vnStop(); return; }
   V.raf = requestAnimationFrame(vnTick);
 }
 const fmtSecs = (s) => { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -1436,8 +1921,9 @@ function vnStop() {
   if (!V.paused) V.acc += (Date.now() - V.t0) / 1000; V.secs = V.acc;
   try { V.proc && V.proc.disconnect(); V.ctx && V.ctx.close(); V.stream && V.stream.getTracks().forEach((tr) => tr.stop()); } catch (e) {}
   if (V.secs < 1.5) { V.step = 'idle'; toast(t('vn_too_short')); render(); return; }
+  if (!V.sim && !(V.peak > 1e-7)) { V.step = 'idle'; V.chunks = []; toast(t('sp_nothing'), 6000); render(); return; }   // a silent recording is never sent
   V.blob = V.sim ? wavEncode([new Float32Array(16000)], 16000) : wavEncode(V.chunks, 16000); V.chunks = [];
-  V.url = URL.createObjectURL(V.blob); V.name = 'voice-note-' + today() + '.wav'; V.step = 'ready'; render();
+  V.url = URL.createObjectURL(V.blob); V.name = 'voice-note-' + today() + '.wav'; V.step = 'ready'; if (V.kind === 'feed') { spRun(); return; } render();
 }
 function vnCancel() { const V = VN; cancelAnimationFrame(V.raf); try { V.proc && V.proc.disconnect(); V.ctx && V.ctx.close(); V.stream && V.stream.getTracks().forEach((tr) => tr.stop()); } catch (e) {} V.step = 'idle'; V.chunks = []; render(); }
 async function vnRun() {
@@ -1455,14 +1941,14 @@ async function vnRun() {
 }
 function vnChip(key, val, label) { const V = VN; return h('button', { class: 'vchip' + (V[key] === val ? ' on' : ''), onclick: () => { V[key] = val; ls.set({ mode: 'hd_vmode', outLang: 'hd_vout', speechLang: 'hd_vin' }[key], val); if (V.step === 'result' && V.result) { if (key === 'mode') V.text = voiceText(V.result, V.mode, V.outLang); else { vnRun(); return; } } render(); } }, label); }
 function viewVoice() {
-  const V = vnInit();
-  const head = h('div', { class: 'pagehead' }, h('h1', null, t('voice_notes')));
-  if (!D.settings.aiOn) return h('div', null, head, h('div', { class: 'empty' }, I('mic'), t('ai_off')));
+  const V = vnUse('note');
+  const head = [h('div', { class: 'pagehead' }, h('h1', null, t('speak'))), V.step === 'idle' ? micTabs('Voice') : null];
+  if (!D.settings.aiOn) return h('div', null, head, stateBox('small', 'mic', t('ai_off')));
   const opts = h('div', { class: 'block vopts' },
     h('div', { class: 'vrow' }, h('label', null, t('vn_mode')), h('div', { class: 'vchips' }, vnChip('mode', 'decisions', t('vn_m_dec')), vnChip('mode', 'summary', t('vn_m_sum')), vnChip('mode', 'transcript', t('vn_m_tr')))),
     h('div', { class: 'vrow' }, h('label', null, t('vn_speak')), h('div', { class: 'vchips' }, vnChip('speechLang', 'si', 'සිංහල'), vnChip('speechLang', 'en', 'English'), vnChip('speechLang', 'mix', t('vn_mix')))),
     h('div', { class: 'vrow' }, h('label', null, t('vn_out')), h('div', { class: 'vchips' }, vnChip('outLang', 'si', 'සිංහල'), vnChip('outLang', 'en', 'English'))));
-  if (V.step === 'working') return h('div', null, head, h('div', { class: 'block', style: 'text-align:center;padding:30px 16px' }, h('div', { class: 'ai-orb' }, I('mic')), h('div', { id: 'aiMsg', style: 'margin-top:14px;font-weight:600;color:var(--ink)' }, V.progress < 100 ? t('ai_uploading', V.progress) : t('vn_working')), h('div', { class: 'prog' }, h('i', { id: 'aiBar', style: 'width:' + V.progress + '%' }))));
+  if (V.step === 'working') return h('div', null, head, h('div', { class: 'block', style: 'text-align:center;padding:30px 0' }, h('div', { class: 'ai-orb' }, I('mic')), h('div', { id: 'aiMsg', style: 'margin-top:14px;font-weight:600;color:var(--ink)' }, V.progress < 100 ? t('ai_uploading', V.progress) : t('vn_working')), h('div', { class: 'prog' }, h('i', { id: 'aiBar', style: 'width:' + V.progress + '%' }))));
   if (V.step === 'result') {
     const ta = h('textarea', { class: 'ai-ta vresult', value: V.text, oninput: (e) => { V.text = e.target.value; } });
     const r = V.result, canSave = r.decisions.length || r.tasks.length;
@@ -1488,7 +1974,7 @@ function viewVoice() {
       h('div', { class: 'vctl' }, h('button', { class: 'btn ghost', onclick: vnCancel }, t('cancel')), h('button', { class: 'btn ghost', onclick: vnPause }, V.paused ? t('vn_resume') : t('vn_pause')), h('button', { class: 'btn primary', onclick: vnStop }, t('vn_stop'))));
   } else if (V.step === 'ready') {
     stage = h('div', { class: 'vstage' },
-      h('div', { class: 'vready' }, h('span', { class: 'avatar', style: 'background:var(--green-soft);color:var(--green)' }, I('mic')), h('div', { class: 'grow' }, h('b', null, V.file ? V.file.name : t('vn_recorded')), h('small', null, V.file ? (V.file.size / 1048576).toFixed(1) + 'MB' : fmtSecs(V.secs)))),
+      h('div', { class: 'vready' }, h('span', { class: 'avatar', style: 'background:var(--soft);color:var(--bronze);border-color:transparent' }, I('mic')), h('div', { class: 'grow' }, h('b', null, V.file ? V.file.name : t('vn_recorded')), h('small', null, V.file ? (V.file.size / 1048576).toFixed(1) + 'MB' : fmtSecs(V.secs)))),
       V.url && !V.file ? h('audio', { controls: true, src: V.url, style: 'width:100%;margin:10px 0' }) : null,
       h('button', { class: 'btn gold', style: 'width:100%;padding:15px;font-size:16px', onclick: vnRun }, I('spark'), ' ' + t('vn_make')),
       h('button', { class: 'btn ghost', style: 'width:100%;margin-top:8px', onclick: () => { V.file = null; vnStart(); } }, t('vn_redo')));
@@ -1529,25 +2015,24 @@ function feeGrid(scope) {
 }
 function viewFees() {
   F.feeScope = F.feeScope || 'payers';
-  const g = feeGrid(F.feeScope), pct = g.expected ? Math.round((g.received / g.expected) * 100) : 0;
-  const short = monShort;
-  const head = h('tr', null, h('th', { class: 'fname' }, t('name')), g.months.map((mo) => h('th', null, short(mo), h('small', null, mo.slice(2, 4)))), h('th', null, '∑'));
-  const rows = g.people.map((n) => h('tr', null,
-    h('td', { class: 'fname', onclick: () => payForm(n) }, n),
-    g.months.map((mo) => { const p = g.paid(n, mo); return h('td', { class: 'fcell' + (p ? ' paid' : '') , onclick: () => p ? paymentInfo(p) : payForm(n, [mo]) }, p ? I('tasks') : ''); }),
+  const g = feeGrid(F.feeScope), pct = g.expected ? Math.round((g.received / g.expected) * 100) : 0, payers = feeGrid('payers').people.length, all = feeGrid('all').people.length;
+  const head = h('div', { class: 'pagehead' }, h('div', null, h('small', { class: 'over' }, g.months.length ? monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]) : ''), h('h1', null, t('fees'))),
+    h('div', { class: 'ph-actions' }, g.people.length ? reportBtn('fees') : null, h('button', { class: 'pill-btn main', onclick: () => payForm('') }, I('plus'), t('record_s'))));
+  if (HIDE) return h('div', null, head, stateBox('', 'eye', t('hidden_t'), t('hidden_d'), t('show_amounts'), toggleHide));
+  const cols = g.months.slice().reverse();
+  const th = h('tr', null, h('th', { class: 'fname', scope: 'col' }, t('member')), cols.map((mo) => h('th', { scope: 'col' }, monShort(mo), h('small', null, mo.slice(0, 4)))), h('th', { scope: 'col' }, t('total')));
+  const rows = g.people.map((n) => h('tr', null, h('td', { class: 'fname' }, h('button', { onclick: () => payForm(n) }, n)),
+    cols.map((mo) => { const p = g.paid(n, mo); return h('td', { class: 'fcell' + (p ? ' paid' : '') }, h('button', { 'aria-label': n + ', ' + monthName(mo) + ': ' + t(p ? 'fee_yes' : 'fee_no'), onclick: () => p ? paymentInfo(p) : payForm(n, [mo]) }, p ? I('check') : '—')); }),
     h('td', { class: 'fsum' }, g.count(n) + '/' + g.months.length)));
-  const foot = h('tr', { class: 'ftot' }, h('td', { class: 'fname' }, t('total')), g.months.map((mo) => h('td', null, g.people.filter((n) => g.paid(n, mo)).length)), h('td', { class: 'fsum' }, g.totalCount));
-  return h('div', null,
-    h('div', { class: 'pagehead' }, h('h1', null, t('fees')), h('div', { class: 'ph-actions' }, g.people.length ? reportBtn('fees') : null, h('button', { class: 'pill-btn', onclick: () => payForm('') }, I('plus'), t('record_payment')))),
-    VOLUNTARY
-      ? h('div', { class: 'money-hero' }, h('small', null, t('received') + ' · ' + t('fees')), h('div', { class: 'big' }, money(g.received)),
-          h('div', { class: 'split' }, h('div', null, h('span', null, t('f_payers')), h('b', null, String(feeGrid('payers').people.length))), h('div', null, h('span', null, t('vol_months')), h('b', null, String(g.totalCount)))))
-      : h('div', { class: 'money-hero' }, h('small', null, t('received') + ' · ' + t('monthly_fee') + ' ' + money(g.rate)), h('div', { class: 'big' }, money(g.received)),
-          h('div', { class: 'split' }, h('div', null, h('span', null, t('expected')), h('b', null, money(g.expected))), h('div', null, h('span', null, t('outstanding')), h('b', null, money(g.expected - g.received)))),
-          h('div', { class: 'pbar' }, h('i', { style: 'width:' + pct + '%' })), h('small', null, t('rate_pct') + ': ' + pct + '%')),
-    chips('feeScope', [['payers', t('f_payers'), feeGrid('payers').people.length], ['all', t('f_all'), feeGrid('all').people.length]]),
-    g.people.length ? h('div', { class: 'ftable-wrap' }, h('table', { class: 'ftable' }, h('thead', null, head), h('tbody', null, rows, foot))) : emptyBox(),
-    h('div', { class: 'meta', style: 'margin:10px 4px;font-size:12px;color:var(--muted)' }, I('info'), t('fees_note')));
+  const foot = h('tr', { class: 'ftot' }, h('td', { class: 'fname' }, t('total')), cols.map((mo) => h('td', null, g.people.filter((n) => g.paid(n, mo)).length)), h('td', { class: 'fsum' }, g.totalCount));
+  return h('div', null, head,
+    ledger(t('fee_received'), cash(g.received), { side: h('div', { style: 'text-align:right' }, h('small', null, t('f_payers')), h('div', { class: 'frac' }, payers + ' / ' + all)),
+      foot: VOLUNTARY ? t('vol_months') + ' · ' + g.totalCount : [t('expected') + ' · ' + cash(g.expected) + ' · ' + t('outstanding') + ' · ' + cash(g.expected - g.received), h('div', { class: 'meter' }, h('i', { style: 'width:' + pct + '%' })), t('rate_pct') + ' · ' + pct + '%'] }),
+    h('h2', { class: 'sec' }, t('monthly_records')),
+    chips('feeScope', [['payers', t('f_payers'), payers], ['all', t('f_all'), all]]),
+    h('p', { class: 'meta', style: 'margin-bottom:10px' }, t('fee_key')),
+    g.people.length ? h('div', { class: 'ftable-wrap', tabindex: '0', role: 'region', 'aria-label': t('monthly_records') }, h('table', { class: 'ftable' }, h('thead', null, th), h('tbody', null, rows, foot))) : emptyBox(),
+    h('p', { class: 'meta', style: 'margin-top:14px;max-width:80ch' }, t('fees_note')));
 }
 function payForm(member, preset) {
   const g = feeGrid('all'), sel = new Set(preset || []);
@@ -1571,24 +2056,25 @@ function payForm(member, preset) {
     h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeSheet }, t('cancel')), saveBtn)]);
 }
 function paymentInfo(p) {
-  openSheet([h('h3', null, p.member), h('div', { class: 'kv', style: 'margin-top:0' }, [[t('for_month'), monthName(p.forMonth)], [t('amount'), money(p.amount)], [t('paid_on'), prettyDate(p.date)], [t('receipt'), p.receipt || '—'], [t('created_by'), p.recordedBy || '—']].map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v)))),
+  openSheet([h('h3', null, p.member), h('div', { class: 'kv', style: 'margin-top:0' }, [[t('for_month'), monthName(p.forMonth)], [t('amount'), cash(p.amount)], [t('paid_on'), prettyDate(p.date)], [t('receipt'), p.receipt || '—'], [t('created_by'), p.recordedBy || '—']].map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v)))),
     h('div', { class: 'actions' }, h('button', { class: 'btn danger', onclick: () => remove('Finance', p.id) }, t('undo_payment')), h('button', { class: 'btn ghost', onclick: closeSheet }, t('cancel')))]);
 }
 function feeHistory(name) {
   const l = feePayments().filter((f) => f.member === name).sort((a, b) => b.forMonth.localeCompare(a.forMonth));
-  return h('div', { class: 'block' }, h('h4', null, t('fee_history'), h('button', { class: 'linkbtn', onclick: () => payForm(name) }, '+ ' + t('record_payment'))),
-    l.length ? [h('div', { class: 'mchips' }, l.map((f) => h('span', { class: 'mchip done' }, monthName(f.forMonth)))), h('div', { class: 'meta', style: 'margin-top:8px' }, t('total_paid') + ': ' + money(l.reduce((s, f) => s + Number(f.amount || 0), 0)))] : h('div', { class: 'meta' }, t('empty')));
+  return h('div', { class: 'block' }, h('h4', null, t('fee_history'), h('button', { class: 'linkbtn', onclick: () => payForm(name) }, '+ ' + t('record_s'))),
+    l.length ? [h('div', { class: 'mchips' }, l.map((f) => h('span', { class: 'mchip done' }, monthName(f.forMonth)))), h('div', { class: 'meta', style: 'margin-top:8px' }, t('total_paid') + ': ' + cash(l.reduce((s, f) => s + Number(f.amount || 0), 0)))] : h('div', { class: 'meta' }, t('empty')));
 }
 
 /* ------------------------------------------------------------------ settings */
 function viewSettings() {
   const email = h('input', { type: 'email', value: (D.me && D.me.email) || '', placeholder: 'name@gmail.com', readonly: !(D.me && D.me.admin), title: D.me && D.me.admin ? '' : t('email_locked_h') }), phone = h('input', { type: 'tel', value: (D.me && D.me.phone) || '' });
   const notifState = !CFG.firebase || !CFG.vapidKey ? t('notif_off_cfg') : (typeof Notification !== 'undefined' && Notification.permission === 'denied' ? t('notif_denied') : (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? t('notif_on') : ''));
-  return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('settings'))),
+  return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('settings'))),
     h('div', { class: 'block' }, h('h4', null, t('language')), langSwitch(true)),
+    h('div', { class: 'block' }, h('h4', null, t('appearance')), tabs([['day', t('th_day')], ['night', t('th_night')], ['system', t('th_system')]], themePref(), setTheme)),
     h('div', { class: 'block' }, h('h4', null, t('notifications')), notifState ? h('div', { class: 'meta', style: 'margin-bottom:10px' }, notifState) : null,
       CFG.firebase && CFG.vapidKey ? h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: enablePush }, I('bell'), ' ' + t('enable_notif')), h('button', { class: 'btn ghost', onclick: () => api('testPush').then(() => toast('✓')).catch((e) => toast(errMsg(e))) }, t('test_notif'))) : null),
-    h('div', { class: 'block' }, h('h4', null, 'AI'), h('div', { class: 'meta' }, D.settings.aiOn ? '✨ Gemini ✓' : t('ai_off'))),
+    h('div', { class: 'block' }, h('h4', null, 'AI'), h('div', { class: 'meta' }, D.settings.aiOn ? 'Gemini ✓' : t('ai_off'))),
     h('div', { class: 'block' }, h('h4', null, t('profile')), h('div', { class: 'meta', style: 'margin:-4px 0 10px' }, t('profile_help')),
       h('div', { class: 'field' }, h('label', null, t('email')), email, D.me && D.me.admin ? null : h('div', { class: 'meta', style: 'margin-top:4px;font-size:12.5px' }, t('email_locked_h'))), h('div', { class: 'field' }, h('label', null, t('phone')), phone),
       h('button', { class: 'btn primary', style: 'width:100%', onclick: async () => { try { D.me = await api('setProfile', D.me && D.me.admin ? { email: email.value, phone: phone.value } : { phone: phone.value }); cache(); toast(t('saved')); } catch (e) { toast(errMsg(e)); } } }, t('save'))),
@@ -1629,8 +2115,8 @@ function viewDevices() {
         d.status === 'pending_admin' ? h('button', { class: 'pill-btn', onclick: () => devSet(d, 'active') }, t('dv_approve')) : null,
         d.status === 'revoked' ? h('button', { class: 'pill-btn ghostish', onclick: () => devSet(d, 'active') }, t('dv_restore')) : null,
         d.status !== 'revoked' && !d.mine ? h('button', { class: 'pill-btn ghostish danger-t', onclick: () => devSet(d, 'revoked') }, d.status === 'pending_admin' ? t('dv_reject') : t('dv_remove')) : null) : null); };
-  return h('div', null, pageHead(t('devices'), null, null, h('button', { class: 'pill-btn ghostish', onclick: () => loadDevices(true) }, I('refresh'))),
-    h('div', { class: 'block dv-intro' }, h('div', { class: 'meta', style: 'line-height:1.7' }, admin ? t('dv_intro_admin') : t('dv_intro'))),
+  return h('div', null, pageHead(t('devices'), null, null, h('button', { class: 'pill-btn', onclick: () => loadDevices(true) }, I('refresh'), t('refresh'))),
+    h('div', { class: 'dv-intro' }, h('div', { class: 'meta', style: 'line-height:1.7' }, admin ? t('dv_intro_admin') : t('dv_intro'))),
     admin && waiting.length ? h('div', { class: 'dv-wait' }, I('alert'), h('b', null, t('dv_wait_n', waiting.length))) : null,
     order.map((n) => { const list = (byUser[n] || []).sort((a, b) => (a.status === 'revoked') - (b.status === 'revoked') || String(b.lastSeen).localeCompare(String(a.lastSeen)));
       const u = (D.users || []).find((x) => x.name === n);
@@ -1667,18 +2153,18 @@ function viewRequests() {
     h('a', { class: 'pill-btn', href: 'https://wa.me/?text=' + encodeURIComponent(msg + '\n' + url), target: '_blank', rel: 'noopener' }, I('send'), ' ' + label),
     h('button', { class: 'pill-btn ghostish', onclick: async () => { if (await copyText(url)) toast(t('j_copied'), 3000); } }, I('copy'), ' ' + t('su_copy')),
     h('a', { class: 'pill-btn ghostish', href: url, target: '_blank', rel: 'noopener' }, I('globe'), ' ' + t('su_open')));
-  const tabs = h('div', { class: 'seg', style: 'margin-bottom:12px' }, [['apps', t('rq_apps') + (apps.filter((a) => a.status === 'new').length ? ' · ' + apps.filter((a) => a.status === 'new').length : '')], ['skills', t('rq_skills') + ' · ' + skills.length], ['links', t('rq_links')]].map(([k, l]) => h('button', { class: seg === k ? 'on' : '', onclick: () => { F.reqSeg = k; render(); } }, l)));
+  const nNew = apps.filter((a) => a.status === 'new').length, tabsEl = tabs([['apps', t('rq_apps'), nNew || null], ['skills', t('rq_skills'), skills.length], ['links', t('rq_links')]], seg, (v) => { F.reqSeg = v; render(); });
   let body;
   if (seg === 'skills') body = skills.length ? [h('div', { class: 'meta', style: 'margin-bottom:8px' }, t('rq_skills_d')), Object.keys(bySkill).sort((a, b) => bySkill[b].length - bySkill[a].length).map((s) => h('div', { class: 'block', style: 'margin-bottom:8px' }, h('h4', null, s, ' ', h('span', { class: 'meta' }, bySkill[s].length)), h('div', { class: 'meta', style: 'color:var(--ink);line-height:1.8' }, bySkill[s].map((k) => k.name + ((k.availability || []).length ? ' (' + k.availability.join(', ') + ')' : '')).join(' · ')))) ,
-    skills.some((k) => k.note) ? h('div', { class: 'block' }, h('h4', null, t('notes')), skills.filter((k) => k.note).map((k) => h('div', { class: 'meta', style: 'color:var(--ink);margin:4px 0' }, h('b', null, k.name + ': '), k.note))) : null] : h('div', { class: 'quiet-empty' }, I('users'), h('b', null, t('rq_skills_empty')), h('p', null, t('rq_skills_empty_d')));
+    skills.some((k) => k.note) ? h('div', { class: 'block' }, h('h4', null, t('notes')), skills.filter((k) => k.note).map((k) => h('div', { class: 'meta', style: 'color:var(--ink);margin:4px 0' }, h('b', null, k.name + ': '), k.note))) : null] : h('div', { class: 'state' }, h('div', { class: 'ic' }, I('users')), h('h3', null, t('rq_skills_empty')), h('p', null, t('rq_skills_empty_d')));
   else if (seg === 'links') body = [
     h('div', { class: 'block', style: 'margin-bottom:10px' }, h('h4', null, t('rq_mpage')), h('div', { class: 'meta', style: 'line-height:1.7' }, t('rq_mpage_d')), share(membersPageUrl(), t('su_share_wa'), t('rq_mpage_msg'))),
     h('div', { class: 'block' }, h('h4', null, t('rq_join')), h('div', { class: 'meta', style: 'line-height:1.7' }, t('rq_join_d')), share(joinUrl(), t('rq_share'), t('rq_join_msg')))];
   else body = apps.length ? h('div', { class: 'su-list' }, apps.map((a) => { const st = APP_ST[a.status] || APP_ST.new;
     return h('div', { class: 'su-row', style: 'cursor:pointer' + (a.status === 'rejected' ? ';opacity:.55' : ''), onclick: () => appSheet(a) }, h('span', { class: 'avatar', style: 'width:36px;height:36px;font-size:13px' }, initials(a.nameEn || a.name)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, a.name), h('div', { class: 'meta' }, h('span', { class: 'badge ' + st[0] }, t(st[1])), ' ', [a.area, (a.interests || []).slice(0, 2).join(', '), ago(a.at)].filter(Boolean).join(' · '))), I('chev')); }))
-    : h('div', { class: 'quiet-empty' }, I('inbox'), h('b', null, t('rq_apps_empty')), h('p', null, t('rq_apps_empty_d')));
-  return h('div', null, pageHead(t('requests')), tabs, body);
+    : h('div', { class: 'state' }, h('div', { class: 'ic' }, I('inbox')), h('h3', null, t('rq_apps_empty')), h('p', null, t('rq_apps_empty_d')));
+  return h('div', null, pageHead(t('requests')), tabsEl, body);
 }
 
 /* ------------------------------------------------------------------ v1.7 event sign-ups (beach clean) */
@@ -1705,14 +2191,14 @@ function viewSignups() {
         h('a', { class: 'pill-btn', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, I('send'), ' ' + t('su_share_wa')),
         h('button', { class: 'pill-btn ghostish', onclick: async () => { if (await copyText(signupUrl())) toast(t('j_copied'), 3000); } }, I('copy'), ' ' + t('su_copy')),
         h('a', { class: 'pill-btn ghostish', href: signupUrl(), target: '_blank', rel: 'noopener' }, I('globe'), ' ' + t('su_open')))),
-    on.length ? h('div', { class: 'su-list' }, on.map(card)) : h('div', { class: 'quiet-empty' }, I('flag'), h('b', null, t('su_empty_t')), h('p', null, t('su_empty_d'))),
+    on.length ? h('div', { class: 'su-list' }, on.map(card)) : h('div', { class: 'state' }, h('div', { class: 'ic' }, I('flag')), h('h3', null, t('su_empty_t')), h('p', null, t('su_empty_d'))),
     off.length ? [h('h2', { class: 'sec' }, t('su_cancelled'), h('span', { class: 'meta' }, off.length)), h('div', { class: 'su-list' }, off.map(card))] : null);
 }
 
 /* ------------------------------------------------------------------ PWA: service worker, updates, install, push */
 function registerSW() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  navigator.serviceWorker.register('sw.js').then((reg) => {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     swReg = reg;
     const track = (w) => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) { waitingSW = w; render(); } });
     if (reg.waiting && navigator.serviceWorker.controller) { waitingSW = reg.waiting; render(); }

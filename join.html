@@ -5,33 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>සාමාජිකත්වය – හෙට දැක්ම පදනම</title>
 <meta name="description" content="හෙට දැක්ම පදනමේ සාමාජිකත්වයට අයදුම් කරන්න.">
-<meta name="theme-color" content="#13275A">
+<meta name="theme-color" content="#0B1933">
 <meta property="og:title" content="හෙට දැක්ම පදනම – සාමාජිකත්වයට අයදුම් කරන්න">
 <meta property="og:description" content="ප්‍රජා සේවයට කැමති, වයස 18ට වැඩි ඕනෑම කෙනෙකුට. විනාඩි දෙකයි.">
 <meta property="og:image" content="icons/icon-512.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Serif+Sinhala:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
 <style>
-  :root {
-    --indigo: #13275A; --indigo-2: #1C3876; --ink: #172033; --muted: #5B6578; --paper: #FFFFFF; --mist: #F2F4F8;
-    --rule: #DEE3EC; --sun: #D2A33A; --sun-soft: #F5EBCF; --sea: #2D6E8E; --sea-soft: #E4F0F5; --red: #B8322A; --green: #1F7A4C;
-    --serif: 'Noto Serif Sinhala', 'Iskoola Pota', serif;
-    --sans: 'Noto Sans Sinhala', 'Nirmala UI', 'Iskoola Pota', system-ui, sans-serif;
-  }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.7; }
-  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
 
-  .hero { background: var(--indigo); color: #fff; overflow: hidden; }
+  .hero { background: var(--nav); color: #fff; overflow: hidden; }
   .hero-in { max-width: 720px; margin: 0 auto; padding: 24px 22px 0; }
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand img { width: 42px; height: 42px; border-radius: 50%; background: #fff; }
   .brand b { font-family: var(--serif); font-weight: 600; font-size: 16px; display: block; line-height: 1.3; }
   .brand small { display: block; font-size: 12px; color: rgba(255,255,255,.65); }
-  .hero h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 9vw, 54px); line-height: 1.25; margin: 34px 0 14px; max-width: 12em; }
+  .hero h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(34px, 9vw, 54px); line-height: 1.25; margin: 34px 0 14px; max-width: 12em; }
   .when { display: grid; gap: 2px; font-size: 16px; color: rgba(255,255,255,.9); }
   .when b { color: var(--sun); font-weight: 600; }
   .count { margin-top: 18px; font-size: 14px; color: rgba(255,255,255,.72); min-height: 1.4em; }
@@ -39,30 +31,30 @@
   .waves { display: block; width: 100%; height: 56px; margin-top: 22px; }
 
   main { max-width: 720px; margin: 0 auto; padding: 8px 22px 40px; }
-  h2 { font-family: var(--serif); font-weight: 600; color: var(--indigo); font-size: 22px; margin: 34px 0 10px; }
+  h2 { font-family: var(--serif); font-weight: 600; color: var(--title); font-size: 22px; margin: 34px 0 10px; }
   .lead { margin: 18px 0 0; max-width: 36em; }
 
   form { margin-top: 8px; display: grid; gap: 16px; }
   label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
   .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
-  input[type=text], input[type=tel], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink); }
-  input:focus, textarea:focus { outline: none; border-color: var(--indigo-2); }
+  input[type=text], input[type=tel], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); color: var(--ink); }
+  input:focus, textarea:focus { border-color: var(--bronze); }
   textarea { min-height: 70px; resize: vertical; font-size: 16px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .step { display: flex; align-items: center; border: 1.5px solid var(--rule); border-radius: 12px; overflow: hidden; width: fit-content; }
-  .step button { width: 48px; height: 48px; border: 0; background: var(--mist); font-size: 22px; color: var(--indigo); cursor: pointer; }
+  .step { display: flex; align-items: center; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; width: fit-content; }
+  .step button { width: 48px; height: 48px; border: 0; background: var(--mist); font-size: 22px; color: var(--title); cursor: pointer; }
   .step button:disabled { opacity: .35; cursor: default; }
-  .step output { min-width: 52px; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .submit { font: 600 17px var(--sans); background: var(--indigo); color: #fff; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .step output { min-width: 52px; text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .submit { font: 600 17px var(--sans); background: var(--royal); color: var(--on-royal); border: 0; border-radius: 10px; padding: 14px 22px; cursor: pointer; }
   .submit:disabled { opacity: .6; }
   .err { color: var(--red); font-size: 14.5px; min-height: 1.2em; margin: -6px 0 0; }
 
   .done { display: none; background: var(--sea-soft); border-radius: 16px; padding: 20px; margin-top: 10px; }
   .done.on { display: block; }
-  .done h3 { margin: 0 0 6px; font-family: var(--serif); color: var(--indigo); font-size: 20px; }
+  .done h3 { margin: 0 0 6px; font-family: var(--serif); color: var(--title); font-size: 20px; }
   .done p { margin: 0 0 10px; }
   .done .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-  .ghost { font: 600 15px var(--sans); background: #fff; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 16px; cursor: pointer; text-decoration: none; }
+  .ghost { min-height: 44px; display: inline-flex; align-items: center; font: 600 15px var(--sans); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: 10px; padding: 9px 16px; cursor: pointer; text-decoration: none; }
 
   ul.list { margin: 0; padding-left: 1.2em; max-width: 36em; }
   ul.list li { margin: 4px 0; }
@@ -77,26 +69,29 @@
   @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } .plan { grid-template-columns: 1fr; gap: 0; } .plan dd { margin-bottom: 8px; } }
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips label { display: inline-flex; align-items: center; border: 1.5px solid var(--rule); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 400; font-size: 15px; margin: 0; user-select: none; }
+  .chips label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .chips label { min-height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 10px; padding: 6px 12px; cursor: pointer; font-weight: 400; font-size: 15px; margin: 0; user-select: none; }
   .chips input { position: absolute; opacity: 0; pointer-events: none; }
-  .chips label.on { border-color: var(--indigo-2); background: #E9EDF7; color: var(--indigo); font-weight: 600; }
-  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+  .chips label.on { border-color: var(--bronze); background: var(--sun-soft); color: var(--title); font-weight: 600; }
+  .check { min-height: 44px; display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
   .check input { width: 20px; height: 20px; margin-top: 4px; flex: none; }
-  input[type=email] { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink); }
+  input[type=email] { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); color: var(--ink); }
   .aims { columns: 2; column-gap: 28px; }
   @media (max-width: 520px) { .aims { columns: 1; } }
 </style>
 </head>
 <body>
+<script>try{var _m=localStorage.getItem("hd_theme");if(_m==="night"||(_m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark")}catch(e){}</script>
 <header class="hero">
+  <span class="crest" aria-hidden="true"></span>
   <div class="hero-in">
-    <div class="brand"><img src="icons/logo.png" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
+    <div class="brand"><img src="icons/seal.webp" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
     <h1>සාමාජිකත්වයට අයදුම් කරන්න</h1>
     <div class="when"><span>තිඹිරිගස්යාය ප්‍රදේශය මූලික කරගත්, ලාභ නොලබන, ස්වාධීන ප්‍රජා සේවා සංවිධානයක්.</span></div>
   </div>
   <svg class="waves" viewBox="0 0 1200 56" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 30 C150 10 300 50 450 30 S750 10 900 30 S1100 48 1200 28 V56 H0Z" fill="#D2A33A" opacity=".45"/>
-    <path d="M0 40 C200 24 350 56 550 40 S850 24 1000 40 S1150 52 1200 42 V56 H0Z" fill="#FFFFFF"/>
+    <path d="M0 30 C150 10 300 50 450 30 S750 10 900 30 S1100 48 1200 28 V56 H0Z" fill="#D6B77A" opacity=".45"/>
+    <path d="M0 40 C200 24 350 56 550 40 S850 24 1000 40 S1150 52 1200 42 V56 H0Z" style="fill:var(--paper)"/>
   </svg>
 </header>
 

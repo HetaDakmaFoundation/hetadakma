@@ -1,0 +1,25 @@
+/* Shared V11 look for the public pages (members, join, beach, journey).
+   Tokens match styles.css; the page files keep only their own layout. */
+@font-face { font-family: 'Abhaya HD'; src: url(fonts/abhaya-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Noto HD'; src: url(fonts/noto-sinhala.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0D80-0DFF, U+200B-200D, U+25CC; }
+@font-face { font-family: 'Manrope'; src: url(fonts/manrope.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+:root {
+  --nav: #0B1933; --title: #202B3C; --royal: #172E57; --on-royal: #FFFFFF; --ink: #202B3C; --muted: #5B6679; --paper: #F8F7F4; --card: #FFFFFF; --mist: #EDEFF3;
+  --rule: #E2E0DB; --sun: #D6B77A; --bronze: #80612C; --sun-soft: #F6EDDB; --sea: #80612C; --sea-soft: #E5F2EB; --red: #982F28; --green: #22604A; --mint: #E5F2EB; --amber: #825217; --focus: #3872D9;
+  --serif: 'Abhaya HD', Georgia, 'Iskoola Pota', serif; --sans: Manrope, 'Noto HD', 'Noto Sans Sinhala', Arial, sans-serif;
+}
+body.dark {
+  --title: #F7F3EB; --royal: #C9D6EE; --on-royal: #102343; --ink: #F7F3EB; --muted: #BCC6D7; --paper: #081329; --card: #101F38; --mist: #1B2C47;
+  --rule: #293A55; --bronze: #E1C38A; --sun-soft: #413321; --sea: #E1C38A; --sea-soft: #143C34; --red: #FFB6AE; --green: #93E4BC; --mint: #143C34; --amber: #FFD58B; --focus: #94BAFF; color-scheme: dark;
+}
+.crest { position: absolute; z-index: -1; aspect-ratio: 1; border-radius: 50%; background: url(icons/crest.webp) center / 108.6% no-repeat; filter: grayscale(1); mix-blend-mode: screen; opacity: .19; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent 1%, #000 65%); mask-image: linear-gradient(90deg, transparent 1%, #000 65%); }
+.crest::before { content: ''; position: absolute; inset: -5%; border: 1px solid #D6B77A; border-radius: 50%; outline: 1px solid #D6B77A; outline-offset: 6px; }
+.crest::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #0F2342; -webkit-mask-image: radial-gradient(circle, transparent 0 44%, #000 44.2% 58.6%, transparent 58.8%); mask-image: radial-gradient(circle, transparent 0 44%, #000 44.2% 58.6%, transparent 58.8%); }
+.ledger .crest::after, .idcard .crest::after { background: var(--nav); }
+.hero, header { isolation: isolate; } .hero { position: relative; background: linear-gradient(112deg, #0B1933, #12294C) !important; } .hero .crest { top: 46%; right: -4%; width: min(52%, 460px); transform: translateY(-50%); }
+.ledger { position: relative; isolation: isolate; overflow: hidden; margin: 18px 0; padding: 26px; border-radius: 12px; border-bottom: 2px solid var(--sun); background: var(--nav); color: #FFF; } .ledger .crest { top: 50%; right: -4%; width: 44%; min-width: 220px; transform: translateY(-50%); } .ledger b.t { display: block; font: 600 25px/1.5 var(--serif); margin: 8px 0 4px; } .ledger .eyebrow { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #E6C689; } .ledger .eyebrow::before { content: ''; width: 26px; height: 1px; background: #D6B77A; } .ledger small { display: block; font-size: 14px; color: #C3CFE1; }
+.goldbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 18px; padding: 8px 18px; border: 1px solid #E6C583; border-radius: 10px; background: linear-gradient(105deg, #D3AC66, #F2D99D 52%, #DCB776); color: #0B1933; font: 600 15px/1.5 var(--sans); text-decoration: none; }
+.idcard { position: relative; isolation: isolate; overflow: hidden; max-width: 420px; padding: 26px; border-radius: 12px; border-bottom: 2px solid var(--sun); background: var(--nav); color: #FFF; } .idcard .crest { top: 50%; right: -19%; width: 72%; transform: translateY(-50%); } .idcard img { width: 50px; height: 50px; border-radius: 50%; } .idcard .hd { display: flex; align-items: center; gap: 12px; } .idcard b { display: block; margin: 22px 0 4px; font: 600 25px/1.5 var(--serif); } .idcard small { color: #E8CE99; } .caps { font: 400 11px/1.6 Georgia, serif; letter-spacing: 2px; color: #E9CD96; }
+.modebtn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #E9EEF7; cursor: pointer; } .modebtn svg { width: 20px; height: 20px; } .modebtn:focus-visible { outline-color: #FFDB91; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { .crest, .modebtn { display: none; } }
