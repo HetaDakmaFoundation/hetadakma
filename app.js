@@ -1740,17 +1740,20 @@ async function spRun(text) {
    down English-sounding words, or nothing at all in the home-screen app, so the recorder is used from the start. */
 const APPLE = /^Apple/.test(navigator.vendor || '');
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let srOff = APPLE;
+/* A phone whose speech service gives no words is remembered for a week, so the person is not asked to say it again and again. */
+let srOff = APPLE || Date.now() - Number(ls.get('hd_sr_bad') || 0) < 7 * 864e5;
+function srBad(V) { spLiveEnd(V); srOff = true; ls.set('hd_sr_bad', String(Date.now())); V.step = 'idle'; toast(t('sp_switch'), 8000); vnStart(); }
 /* Some phones repeat the whole sentence in every result instead of only the new words: keep the longer one, not both. */
 function srText(list) { const parts = []; for (const r of list) { const s = r[0].transcript.trim(), n = parts.length; if (!s) continue; if (n && s.startsWith(parts[n - 1])) parts[n - 1] = s; else parts.push(s); } return parts.join(' '); }
 function spPaint(V) { const el = document.getElementById('spLive'), s = [V.said, V.now].filter(Boolean).join(' '); if (!el) return; el.textContent = s ? words(s) : t('sp_listening'); el.classList.toggle('empty', !s); el.scrollTop = el.scrollHeight; }
 function spStart() {
   const V = VN; if (!SR || srOff) return vnStart();
   Object.assign(V, { said: '', now: '', text: '', err: '', blob: null, url: null, stopped: false, secs: 0 });
-  const t0 = Date.now(); let heardAny = false, quick = 0;
+  const t0 = Date.now(); let heardAny = false, quick = 0, spoke = 0;
   const listen = () => {
     const at = Date.now(), r = V.sr = new SR(); r.lang = 'si-LK'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
     r.onresult = (e) => { if (V.sr !== r) return; heardAny = true; V.now = srText(e.results); spPaint(V); };
+    r.onspeechstart = () => { if (V.sr === r && !spoke) spoke = Date.now(); };
     r.onerror = (e) => { if (V.sr !== r) return; V.srErr = e.error; };
     r.onend = () => {
       if (V.sr !== r) return; V.said = [V.said, V.now].filter(Boolean).join(' '); V.now = ''; const er = V.srErr; V.srErr = '';
@@ -1763,13 +1766,13 @@ function spStart() {
     r.start();
   };
   try { listen(); } catch (e) { srOff = true; return vnStart(); }
-  V.step = 'live'; V.srTick = setInterval(() => { V.secs = (Date.now() - t0) / 1000; const el = document.getElementById('spTime'); if (el) el.textContent = fmtSecs(V.secs); if (V.secs >= SPMAX && !V.stopped) spStop(); }, 300); render(); spPaint(V);
+  V.step = 'live'; V.srTick = setInterval(() => { V.secs = (Date.now() - t0) / 1000; const el = document.getElementById('spTime'); if (el) el.textContent = fmtSecs(V.secs); if (V.secs >= SPMAX && !V.stopped) spStop(); else if (!V.stopped && !heardAny && (spoke ? Date.now() - spoke > 5000 : V.secs > 9)) srBad(V); }, 300); render(); spPaint(V);
 }
 function spLiveEnd(V) { clearInterval(V.srTick); clearTimeout(V.srWait); const r = V.sr; V.sr = null; if (r) try { r.abort(); } catch (e) { /* already closed */ } }
 function spStop() { const V = VN; V.stopped = true; V.srWait = setTimeout(() => { V.said = [V.said, V.now].filter(Boolean).join(' '); V.now = ''; spLiveDone(V); }, 1500); try { V.sr.stop(); } catch (e) { spLiveDone(V); } }
 function spLiveDone(V) {
   if (V.step !== 'live') return; spLiveEnd(V); V.text = V.said.trim();
-  if (!V.text) { V.step = 'idle'; render(); toast(t('sp_nothing'), 6000); return; }
+  if (!V.text) { if (V.secs > 2) { srBad(V); return; } V.step = 'idle'; render(); toast(t('sp_nothing'), 6000); return; }
   VN = V; spRun(V.text);
 }
 /* What still has to be filled in before a card can be stored. */
@@ -1921,7 +1924,7 @@ function vnStop() {
   if (!V.paused) V.acc += (Date.now() - V.t0) / 1000; V.secs = V.acc;
   try { V.proc && V.proc.disconnect(); V.ctx && V.ctx.close(); V.stream && V.stream.getTracks().forEach((tr) => tr.stop()); } catch (e) {}
   if (V.secs < 1.5) { V.step = 'idle'; toast(t('vn_too_short')); render(); return; }
-  if (!V.sim && !(V.peak > 1e-7)) { V.step = 'idle'; V.chunks = []; toast(t('sp_nothing'), 6000); render(); return; }   // a silent recording is never sent
+  if (!V.sim && !(V.peak > 1e-7)) { V.step = 'idle'; V.chunks = []; toast(t('sp_silent'), 9000); render(); return; }   // a silent recording is never sent
   V.blob = V.sim ? wavEncode([new Float32Array(16000)], 16000) : wavEncode(V.chunks, 16000); V.chunks = [];
   V.url = URL.createObjectURL(V.blob); V.name = 'voice-note-' + today() + '.wav'; V.step = 'ready'; if (V.kind === 'feed') { spRun(); return; } render();
 }

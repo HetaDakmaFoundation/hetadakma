@@ -1,5 +1,5 @@
 /* Service worker: offline app shell, updates, and (optional) Firebase push notifications. */
-const VERSION = '2.2.0';   // keep equal to config.js; changing it is what makes phones pick up a new release
+const VERSION = '2.2.1';   // keep equal to config.js; changing it is what makes phones pick up a new release
 importScripts('./config.js?v=' + VERSION);
 const CACHE = 'hetadakma-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './pages.css', './i18n.js', './app.js', './config.js', './manifest.webmanifest',
