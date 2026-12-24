@@ -115,7 +115,7 @@ function errMsg(e) {
   if (m === 'ai_no_input') return t('ai_need_input');
   if (m === 'auth_invalid' || m === 'auth_required') { logout(); return t('login_bad'); }
   if (/^device_(unverified|pending|revoked)$/.test(m)) { setTimeout(() => gateFrom(m), 0); return t('dv_needed'); }
-  if (['otp_wrong', 'otp_expired', 'otp_too_many', 'no_email', 'email_locked', 'cant_remove_own', 'not_allowed', 'device_required', 'gone', 'changed_elsewhere', 'dup_fee', 'need_day', 'no_money', 'no_topic'].includes(m)) return t('e_' + m);
+  if (['otp_wrong', 'otp_expired', 'otp_too_many', 'no_email', 'email_locked', 'cant_remove_own', 'not_allowed', 'device_required', 'gone', 'changed_elsewhere', 'dup_fee', 'need_day', 'no_money', 'no_topic', 'no_basic'].includes(m)) return t('e_' + m);
   return t('error') + ': ' + m;
 }
 async function load(silent) {
@@ -218,7 +218,7 @@ function NAV() {
     { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
     { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
     { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
-  ].map((x) => Object.assign(x, { items: x.items.filter(Boolean) }));
+  ].map((x) => Object.assign(x, { items: x.items.filter((i) => i && !basicOut(i[0])) })).filter((x) => x.items.length).map((x) => (basicOut(x.k) ? Object.assign(x, { k: x.items[0][0] }) : x));
 }
 
 function render() {
@@ -230,7 +230,7 @@ function render() {
   const r = route();
   if (r.a !== 'Register' && PRIV) PRIV = null;
   if (r.a === 'new' && FORMS[r.b]) { history.replaceState(null, '', '#/' + (r.b === 'Polls' ? 'Polls' : r.b)); setTimeout(() => openForm(r.b), 50); return render(); }
-  if ((r.a === 'Speak' || r.a === 'Voice') && !micOn()) { history.replaceState(null, '', '#/home'); return render(); }
+  if (((r.a === 'Speak' || r.a === 'Voice') && !micOn()) || (V_KNOWN(r.a) && basicOut(r.a)) || (D.basic && r.a === 'ai')) { history.replaceState(null, '', '#/home'); return render(); }
   let view, title = t('appName');
   const isMain = (MAIN_TABS.includes(r.a) || r.a === 'more') && !r.b;
   try {
@@ -639,7 +639,7 @@ function renderInstall() {
 }
 function skipInstall() { ls.set('hd_web', '1'); instDone = false; renderLogin(); }
 function installSheet() { if (installEvt) return doInstall(); openSheet([h('h3', null, t('install')), h('div', { class: 'in-sheet' }, installBody(() => { closeSheet(); installSheet(); }), h('button', { class: 'btn ghost', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide')))]); }
-/* What waits for this person, above the task list: the top room first (a lock, no name and no titles: this page is the one others see), then red (late, complaints), then gold in the order of the rooms. The plain rows stay beside the news. */
+/* What waits for this person, above the task list: the first ones, then red (late, complaints), then gold. The plain rows stay beside the news. */
 function homeRows() {
   const R = ROOMS(), up = R.m0 ? topTopics().sort((a, b) => (a.replyBy || '9').localeCompare(b.replyBy || '9')) : [], isUp = (x) => up.includes(x), top = [];
   const pv = pollsToVote().filter((p) => (findItem('Topics', p.topicId) || {}).room !== 'm0'), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
@@ -748,11 +748,11 @@ function projectView(id) {
   return h('div', null, h('div', { class: 'grid' }, h('div', { class: 'stack' },
     h('section', { class: 'ledger', style: 'margin:0' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('small', null, L('projStatus', p.status) + ' · ' + L('projCat', p.category) + (p.targetDate ? ' · ' + prettyDate(p.targetDate) : '')), h('h2', null, p.title), p.budget ? h('small', null, t('budget_s') + ' · ' + cash(p.budget)) : null, p.owner ? h('small', null, t('owner') + ' · ' + p.owner) : null,
       ts.length ? [h('div', { class: 'bar' }, h('small', null, t('done_tasks') + ' · ' + dn.length + ' / ' + ts.length), h('b', null, Math.round(100 * dn.length / ts.length) + '%')), h('div', { class: 'meter', style: 'margin:8px 0 0' }, h('i', { style: 'width:' + Math.round(100 * dn.length / ts.length) + '%' }))] : h('small', { style: 'margin-top:8px' }, t('dec_none'))),
-    h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: assign }, I('plus'), t('assign')), h('button', { class: 'btn', onclick: () => openForm('Projects', p) }, t('edit'))),
+    D.basic ? null : h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: assign }, I('plus'), t('assign')), h('button', { class: 'btn', onclick: () => openForm('Projects', p) }, t('edit'))),
     para(t('description'), words(p.description)), para(t('why'), words(p.why)), para(t('notes'), words(p.notes)),
     dec.length ? h('section', null, h('h2', { class: 'sec' }, t('decisions')), dec.map(decisionRow)) : null,
     h('section', null, h('h2', { class: 'sec' }, t('tasks')), ts.length ? ts.map(taskCard) : emptyBox(t('proj_no_tasks'))),
-    maybe.length ? h('section', null, h('h2', { class: 'sec' }, h('div', null, t('maybe_t') + ' ', h('span', { class: 'cnt' }, '· ' + maybe.length))), h('p', { class: 'meta' }, t('maybe_d')), maybe.map(([sheet, x]) => h('div', { class: 'maybe' }, item(x.title, t(sheet === 'Tasks' ? 'task' : 'tl_decision') + (x.owner ? ' · ' + x.owner : ''), () => go('#/' + sheet + '/' + x.id)), h('button', { class: 'pill-btn', 'aria-label': t('link_it') + ': ' + x.title, onclick: (e) => { e.currentTarget.disabled = true; confirmLink(sheet, x, p); } }, t('link_it'))))) : null),
+    maybe.length && !D.basic ? h('section', null, h('h2', { class: 'sec' }, h('div', null, t('maybe_t') + ' ', h('span', { class: 'cnt' }, '· ' + maybe.length))), h('p', { class: 'meta' }, t('maybe_d')), maybe.map(([sheet, x]) => h('div', { class: 'maybe' }, item(x.title, t(sheet === 'Tasks' ? 'task' : 'tl_decision') + (x.owner ? ' · ' + x.owner : ''), () => go('#/' + sheet + '/' + x.id)), h('button', { class: 'pill-btn', 'aria-label': t('link_it') + ': ' + x.title, onclick: (e) => { e.currentTarget.disabled = true; confirmLink(sheet, x, p); } }, t('link_it'))))) : null),
   h('div', { class: 'stack lane' }, h('section', null, h('h2', { class: 'sec' }, t('timeline')), ev.length ? h('ol', { class: 'trail' }, ev.map(([d, s, next]) => h('li', { class: next ? 'next' : null }, h('small', null, prettyDate(d)), s))) : emptyBox(t('no_dates'))))));
 }
 /* Closing balance of each of the last six months, worked out from the transactions themselves. */
@@ -898,7 +898,9 @@ const findItem = (type, id) => (D[type] || []).find((x) => x.id === id);
 
 function chips(key, list) { return tabs(list, F[key], (v) => { F[key] = v; render(); }); }
 /* who may enter or change it: the server decides and says so in D.can */
-const canDo = (type) => !D || !D.can || D.can[type] !== false, noRight = (type) => t(type === 'Finance' ? 'e_no_money' : 'e_no_topic');
+const canDo = (type) => !D || !D.can || D.can[type] !== false, noRight = (type) => t(D && D.basic ? 'e_no_basic' : type === 'Finance' ? 'e_no_money' : 'e_no_topic');
+/* Committee members and the legal adviser: a short menu. The server refuses the rest in any case. */
+const BASIC = ['Tasks', 'Projects', 'Ideas', 'Meetings', 'Minutes', 'Topics', 'Decisions', 'Polls', 'Finance', 'Officers', 'Say', 'Constitution', 'Story', 'Activity', 'Devices', 'Settings'], basicOut = (a) => !!(D && D.basic) && !BASIC.concat('home', 'menu', 'more', 'search').includes(a);
 function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pagehead' }, h('h1', null, title), h('div', { class: 'ph-actions' }, extra || null, sheet && canDo(sheet) ? h('button', { class: 'pill-btn main', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null)); }
 const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
@@ -1241,12 +1243,12 @@ function viewFinance() {
   const tot = totals(), list = D.Finance.slice().sort(desc('date')), groups = {};
   list.forEach((f) => { const k = (f.date || '').slice(0, 7); (groups[k] = groups[k] || []).push(f); });
   const fr = D.Finance.map((f) => f.date).filter(Boolean).sort(), add = { date: today(), type: 'income', category: 'contributions' };
-  const head = pageHead(t('finance'), 'Finance', add, D.Finance.length ? reportBtn('finance', { from: fr[0], to: today() }) : null);
+  const head = pageHead(t('finance'), 'Finance', add, D.Finance.length && !D.basic ? reportBtn('finance', { from: fr[0], to: today() }) : null);
   if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), canDo('Finance') ? t('fin_empty_btn') : null, () => openForm('Finance', add)));
   const g = feeGrid('payers'), members = D.Members.filter((m) => m.status !== 'inactive').length;
   return h('div', null, head, ledger(t('current_balance'), cash(balance())),
     h('div', { class: 'grid' }, h('div', { class: 'stack' }, balanceChart()), h('div', { class: 'stack lane' },
-      h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
+      D.basic ? null : h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
       h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))),
       h('section', { class: 'after' }, h('h2', { class: 'sec' }, t('transactions')), Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h3', { class: 'menu-g' }, monthName(k), h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : ''))), groups[k].map(financeCard)]; }))));
 }
@@ -1292,19 +1294,19 @@ function detailView(type, id) {
     body = [TX.track, TX.way, block(t('details'), plainText(x.details)), TX.from, TX.prop, commentsBlock(type, x.id), TX.said, projectRow(x),
       decisionTasks(x).length ? meter(decisionTasks(x).filter((k) => k.status === 'done').length, decisionTasks(x).length) : null,
       x.decision ? h('div', { class: 'block mark' }, h('h4', null, h('span', null, I('star', 'h4i'), t('decision')), h('span', { class: 'meta' }, prettyDate(x.decisionDate))), h('div', { class: 'txt' }, x.decision)) : null,
-      x.room ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.topicId === x.id).sort(byDue), taskCard, t('new_task_for'), () => openForm('Tasks', { topicId: x.id })),
-      linked(t('related_polls'), D.Polls.filter((p) => p.topicId === x.id), pollCard, t('new_poll_for'), () => openForm('Polls', { topicId: x.id, question: '' })), h('div', { class: 'toolbar' }, TX.buttons, TX.up, editBtn)];
+      x.room ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.topicId === x.id).sort(byDue), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { topicId: x.id }) : null),
+      linked(t('related_polls'), D.Polls.filter((p) => p.topicId === x.id), pollCard, t('new_poll_for'), canDo('Polls') ? () => openForm('Polls', { topicId: x.id, question: '' }) : null), h('div', { class: 'toolbar' }, TX.buttons, TX.up, editBtn)];
   } else if (type === 'Meetings') {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
       kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance], [t('mk'), t(meetKind(x) === 'sabha' ? 'mk_sabha' : 'mk_op')]])];
-    body = [h('div', { class: 'toolbar' }, x.minutes ? h('button', { class: 'btn primary wide', onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF')),
+    body = [h('div', { class: 'toolbar' }, x.minutes ? h('button', { class: 'btn primary wide', onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF')),
       block(t('agenda'), x.agenda), block(t('minutes'), x.minutes),
       x.date >= today() && D.Topics.some((k) => k.status === 'sabha') ? h('div', { class: 'block' }, h('h4', null, t('rs_sabha')), D.Topics.filter((k) => k.status === 'sabha').map(topicCard)) : null,
       linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', canDo('Topics') ? () => openForm('Topics', { meetingId: x.id, status: 'decided' }) : null),
-      linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), () => openForm('Tasks', { meetingId: x.id }))];
+      linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { meetingId: x.id }) : null)];
   } else if (type === 'Polls') {
     head = [p_status(x), h('h2', null, x.question), kv([[t('created_by'), who(x.createdBy)], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
-    body = [pollBlock(x), h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
+    body = [pollBlock(x), D.basic ? null : h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
   } else if (type === 'Finance') {
     const out = x.type === 'expense';
     head = [statusBadge('finType', x.type), h('h2', { style: 'color:' + (out ? 'var(--red)' : 'var(--green)') }, cash(x.amount, out ? '−' : '+')), HIDE ? h('button', { class: 'linkbtn', onclick: toggleHide }, I('eye'), t('show_amounts')) : null, h('div', { class: 't' }, words(x.description)),
@@ -1430,13 +1432,13 @@ function filesBlock(type, id) {
   const block = h('div', { class: 'block',
     ondragover: (e) => { e.preventDefault(); block.classList.add('drop'); },
     ondragleave: (e) => { if (!block.contains(e.relatedTarget)) block.classList.remove('drop'); },
-    ondrop: (e) => { e.preventDefault(); block.classList.remove('drop'); const fs = [...e.dataTransfer.files]; if (fs.length) upload(type, id, fs); } },
+    ondrop: (e) => { e.preventDefault(); block.classList.remove('drop'); const fs = [...e.dataTransfer.files]; if (fs.length && !D.basic) upload(type, id, fs); } },
     h('h4', null, t('files') + (list.length ? ' (' + list.length + ')' : '')),
     h('div', { class: 'files' }, list.map(tile),
-      type === 'Finance' && !canDo('Finance') ? null : [h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => input.click() }, I('clip'), t('upload')),
+      D.basic || (type === 'Finance' && !canDo('Finance')) ? null : [h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => input.click() }, I('clip'), t('upload')),
       h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => pasteFromButton(type, id) }, I('paste'), t('paste_btn'))]),
-    type === 'Finance' && !canDo('Finance') ? null : h('div', { class: 'files-hint' }, t('paste_tip')), input);
-  PASTE_TO = { type, id, el: block };
+    D.basic || (type === 'Finance' && !canDo('Finance')) ? null : h('div', { class: 'files-hint' }, t('paste_tip')), input);
+  PASTE_TO = D.basic ? null : { type, id, el: block };
   return block;
 }
 function compressImage(file, maxSide) {
@@ -1568,6 +1570,7 @@ function drawForm(type, item) {
   if (!isEdit) setTimeout(() => { const f = form.querySelector('.field input,.field textarea'); if (f && !form.querySelector('.shot')) f.focus(); }, 280);
 }
 function quickAdd() {
+  if (D.basic) return openForm('Ideas');
   const run = (fn) => () => { closeSheet(); setTimeout(fn, 60); }, f = (type, preset) => run(() => openForm(type, preset));
   const tile = (icon, label, fn) => h('button', { onclick: fn }, h('b', { class: 'ic' }, I(icon)), h('span', null, label));
   openSheet([h('h3', null, t('quick_add')),
@@ -1720,7 +1723,7 @@ function timelineEvents(plain) {
   D.Tasks.filter((x) => x.status === 'done' && x.completedAt).forEach((x) => ev.push({ date: x.completedAt.slice(0, 10), kind: 'tasks', icon: 'tasks', color: 'var(--green)', label: t('tl_task_done'), title: x.title, sub: x.owner, hash: '#/Tasks/' + x.id }));
   D.Topics.filter((x) => x.decision).forEach((x) => ev.push({ date: (x.decisionDate || x.date || '').slice(0, 10), kind: 'decisions', icon: 'star', color: 'var(--gold-2)', label: t('tl_decision'), title: x.title, sub: x.decision, hash: '#/Topics/' + x.id }));
   D.Meetings.filter((m) => m.date && m.date <= today()).forEach((m) => ev.push({ date: m.date, kind: 'meetings', icon: 'meet', color: 'var(--brand)', label: t('tl_meeting'), title: m.title, sub: m.attendance ? t('attendance') + ': ' + m.attendance : '', hash: '#/Meetings/' + m.id }));
-  D.Polls.filter((p) => p.createdAt).forEach((p) => { const v = p.votes || {}, n = Object.keys(v).length; const cnt = (p.options || []).map((_, i) => Object.values(v).filter((x) => Number(x) === i).length); const best = cnt.length ? cnt.indexOf(Math.max(...cnt)) : -1;
+  D.Polls.filter((p) => p.createdAt && !(findItem('Topics', p.topicId) || {}).room).forEach((p) => { const v = p.votes || {}, n = Object.keys(v).length; const cnt = (p.options || []).map((_, i) => Object.values(v).filter((x) => Number(x) === i).length); const best = cnt.length ? cnt.indexOf(Math.max(...cnt)) : -1;
     ev.push({ date: p.createdAt.slice(0, 10), kind: 'decisions', icon: 'poll', color: '#7B5CC4', label: t('tl_poll'), title: p.question, sub: n ? (p.options[best] + ' · ' + cnt[best] + '/' + n) : '', hash: '#/Polls/' + p.id }); });
   const fp = feePayments(), byMo = {}; fp.forEach((f) => { (byMo[f.forMonth] = byMo[f.forMonth] || []).push(f); });
   Object.keys(byMo).forEach((mo) => { const l = byMo[mo]; ev.push({ date: mo + '-28' > today() ? today() : mo + '-28', kind: 'finance', icon: 'wallet', color: 'var(--green)', label: t('tl_contrib'), title: monthName(mo) + ' · ' + l.length + ' ' + (lang === 'en' ? 'members' : 'දෙනා'), sub: amt(l.reduce((s, f) => s + Number(f.amount || 0), 0), '+'), hash: '#/Fees' }); });
@@ -1934,10 +1937,10 @@ function ideaToProject(x) {
   setTimeout(() => openForm('Projects', { title: x.title, category: x.category, status: 'planned', budget: x.estCost || '', description: x.details || '', notes: (x.proposedBy ? t('proposed_by') + ': ' + x.proposedBy + (x.date ? ' (' + x.date + ')' : '') : ''), _fromIdea: x.id }), 60);
 }
 function ideaSheet(x) {
-  const canPromote = !['used', 'dropped'].includes(x.status);
+  const canPromote = !D.basic && !['used', 'dropped'].includes(x.status), mayEdit = !D.basic || (x.proposedBy === me() && x.status === 'new');
   openSheet([h('h3', null, x.title), kv([[t('category'), L('projCat', x.category)], [t('status'), L('ideaStatus', x.status)], [t('proposed_by'), x.proposedBy], [t('date'), x.date ? prettyDate(x.date) : ''], [t('budget'), x.estCost ? cash(x.estCost) : '']]), para(t('details'), x.details), ideaPeople(x), canBack(x) ? h('button', { class: 'btn', style: 'width:100%;margin-top:12px', onclick: () => backIdea(x) }, I('check'), ' ' + t('id_back')) : null, joinIdea(x),
     canPromote ? h('button', { class: 'btn gold', style: 'width:100%;margin-top:14px', onclick: () => ideaToProject(x) }, I('flag'), ' ' + t('idea_to_project')) : null,
-    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')), h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openForm('Ideas', x), 60); } }, t('edit')))].filter(Boolean));
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')), mayEdit ? h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openForm('Ideas', x), 60); } }, t('edit')) : null)].filter(Boolean));
 }
 function ideaCard(x) { return h('div', { class: 'card', onclick: () => ideaSheet(x) },
   h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, [x.proposedBy, backers(x).length ? t('id_agree', backers(x).length) : ''].filter(Boolean).join(' · ')), words(x.details) ? h('div', { class: 'meta clamp' }, words(x.details)) : null), h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
@@ -1954,7 +1957,7 @@ function viewStory(key = 'story', titleKey = 'story') {
   STORY = PAGE_CACHE[key] || null;
   const meta = H().Pages.find((p) => p.key === key);
   const wrap = h('div', null, pageHead(t(titleKey), null));
-  if (!meta) return h('div', null, wrap, emptyBox(), h('button', { class: 'btn primary', style: 'width:100%', onclick: () => storyEdit({ key, title: t(titleKey), body: '' }) }, t('edit')));
+  if (!meta) return h('div', null, wrap, emptyBox(), D.basic ? null : h('button', { class: 'btn primary', style: 'width:100%', onclick: () => storyEdit({ key, title: t(titleKey), body: '' }) }, t('edit')));
   if (!STORY || STORY.updatedAt !== meta.updatedAt) {
     const box = h('div', { class: 'skel' }); api('getPage', { key }).then((p) => { PAGE_CACHE[key] = p; render(); }).catch((e) => toast(errMsg(e)));
     return h('div', null, wrap, box);
@@ -1963,7 +1966,7 @@ function viewStory(key = 'story', titleKey = 'story') {
   return h('div', null, wrap,
     h('div', { class: 'paper story' }, paras.map((p) => /^#{1,3} /.test(p) ? h('h3', null, p.replace(/^#+ /, '')) : h('p', null, p))),
     h('div', { class: 'vactions' }, h('button', { class: 'btn gold vcopy', onclick: async () => toast((await copyText(STORY.body)) ? t('vn_copied') : t('vn_copy_fail')) }, I('copy'), ' ' + t('vn_copy')),
-      h('button', { class: 'btn ghost', onclick: () => storyEdit(STORY) }, t('edit'))),
+      D.basic ? null : h('button', { class: 'btn ghost', onclick: () => storyEdit(STORY) }, t('edit'))),
     h('div', { class: 'meta', style: 'margin:8px 4px;font-size:12px' }, t('updated') + ': ' + (STORY.updatedAt || '').slice(0, 10) + (STORY.updatedBy ? ' · ' + STORY.updatedBy : '')));
 }
 function storyEdit(p) {
