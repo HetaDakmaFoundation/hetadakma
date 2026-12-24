@@ -639,7 +639,8 @@ function renderInstall() {
 }
 function skipInstall() { ls.set('hd_web', '1'); instDone = false; renderLogin(); }
 function installSheet() { if (installEvt) return doInstall(); openSheet([h('h3', null, t('install')), h('div', { class: 'in-sheet' }, installBody(() => { closeSheet(); installSheet(); }), h('button', { class: 'btn ghost', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide')))]); }
-function homeLane() {
+/* What waits for this person: red and gold first, above the task list; the plain rows stay beside the news. */
+function homeRows() {
   const pv = pollsToVote(), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
   const approval = (icon, title, sub, n, fn, kind) => h('button', { class: 'approval ' + (kind || 'waits'), onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
   if (canInstall() && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('install_help'), 0, installSheet, 'calm'));
@@ -650,6 +651,9 @@ function homeLane() {
   const lt = D.Topics.filter(lateTalk), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel, 'calm'));
+  const is = (k) => out.filter((x) => x.classList.contains(k)); return { now: is('late').concat(is('waits')), calm: is('calm') };
+}
+function homeLane(out) {
   const dec = decisionsList()[0], min = minutesList()[0], ev = NAV()[0].items.find((x) => x[0] === 'Signups');
   return [out.length ? h('div', { class: 'stack', style: 'gap:10px;border:0;padding:0' }, out) : null, nextMeeting(true),
     h('section', null, h('h2', { class: 'sec' }, t('news')), ev ? item(t('signups'), t('su_when'), () => go('#/Signups')) : null, dec ? item(t('latest_decision'), dec.title + (dec.decisionDate ? ' · ' + shortDate(dec.decisionDate) : ''), () => go('#/Topics/' + dec.id)) : null, min ? item(t('latest_minutes'), min.title + ' · ' + shortDate(min.date), () => go('#/Minutes/' + min.id)) : null, !ev && !dec && !min ? emptyBox() : null),
@@ -819,7 +823,7 @@ function financeCard(f) {
 /* ------------------------------------------------------------------ views */
 function greeting() { const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Colombo' }).format()); return t(hr >= 5 && hr < 12 ? 'good_morning' : hr >= 12 && hr < 18 ? 'good_afternoon' : 'good_evening'); }
 function viewHome() {
-  const open = openTasks(), late = open.filter(isLate), mrec = memberOf(me()), first = firstName(lang === 'en' && mrec && mrec.nameEn || me());
+  const rows = homeRows(), open = openTasks(), late = open.filter(isLate), mrec = memberOf(me()), first = firstName(lang === 'en' && mrec && mrec.nameEn || me());
   const due = myTasks().filter((x) => x.dueDate === today())[0], meetNow = D.Meetings.find((m) => m.date === today());
   const mine = myTasks().filter((x) => x !== due).sort(byDue), theirs = late.filter((x) => x.owner !== me()).sort(byDue);
   const stat = (icon, n, label, fn, cls) => h('button', { class: cls || null, onclick: fn }, h('span', { class: 'medal' }, I(icon)), h('span', null, h('small', null, label), h('strong', null, n)));
@@ -833,12 +837,12 @@ function viewHome() {
       h('h1', null, greeting() + (first ? ', ' + first : '')), h('small', null, L('role', D.me.role) + '  ·  ' + t('appName'))),
     h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tasks = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tasks = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
     h('div', { class: 'grid home-grid' },
-      h('div', { class: 'stack flat' }, spot,
+      h('div', { class: 'stack flat' }, rows.now.length ? h('div', { class: 'calls' }, rows.now) : null, spot,
         micOn() ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
         h('h2', { class: 'sec' }, h('div', null, t('other_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tasks = 'mine'; go('#/Tasks'); })),
         mine.length ? mine.slice(0, 5).map(taskCard) : emptyBox(t('no_my_tasks')),
         null),
-      h('div', { class: 'stack lane' }, homeLane()),
+      h('div', { class: 'stack lane' }, homeLane(rows.calm)),
       theirs.length ? h('div', { class: 'after' }, h('h2', { class: 'sec' }, h('div', null, t('late_others') + ' ', h('span', { class: 'cnt' }, '· ' + theirs.length)), see(() => { F.tasks = 'late'; go('#/Tasks'); })), theirs.slice(0, 3).map(taskCard)) : null),
   ];
 }

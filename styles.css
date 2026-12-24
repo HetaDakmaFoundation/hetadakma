@@ -199,6 +199,7 @@ body.dark .hero { background: linear-gradient(112deg, #081329, #0E2040); } body.
 .spot > span, .approval > span { flex: 1; min-width: 0; } .spot small, .approval small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); } .spot small { color: var(--bronze); }
 .spot svg:first-child, .approval svg:first-child { color: var(--bronze); } .spot svg:last-child, .approval svg:last-child { width: 17px; }
 .approval b { font: 400 18px/1 Georgia, serif; color: var(--bronze); }
+.calls { display: grid; gap: 10px; margin-bottom: 18px; }
 /* on the home page, the same by day and by night: gold = waits for this person, red = late or a complaint, plain = only if they like */
 .approval.waits { background: #D6B77A; border-color: #D6B77A; color: #111; font-weight: 600; } .approval.waits small { color: #2E2614; font-size: 13px; }
 .approval.waits svg:first-child, .approval.waits svg:last-child { color: #111; } .approval.waits b { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: #111; color: #F4DDAE; font: 600 14px/1 var(--sans); }
