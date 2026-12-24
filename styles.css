@@ -366,6 +366,11 @@ body.sending::after { content: ''; position: fixed; z-index: 90; top: var(--safe
 .bd-p + .btn, .bday > div + .btn { margin-top: 12px; } .bd-team { padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); } .bd-bag { padding: 14px 16px 2px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); } .bd-bags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .bd-pics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; } .bd-pics img { width: 100%; height: 210px; object-fit: cover; border-radius: 6px; break-inside: avoid; } .bd-paper table { margin-top: 10px; }
 
+/* ---------- the treasurer's desk, the registration file ---------- */
+.tl-sum .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tl-sum .tiles b { font-size: 21px; } .tl-sum .tiles > div:nth-child(odd) { border-left: 0; padding-left: 0; } .tl-sum .tiles > div:nth-child(n+3) { margin-top: 12px; } .pk-sign { margin-top: 34px; } .pk-sign td { height: 46px; vertical-align: bottom; width: 50%; } .bd-t:disabled { opacity: .65; }
+/* a message never stands in the way of the next tap */
+.toast { pointer-events: none; } .toast button { pointer-events: auto; }
+
 /* ---------- sign-in, opening screen ---------- */
 .splash { position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; display: grid; align-content: safe center; justify-items: center; gap: 14px; padding: 34px 20px; text-align: center; color: #FFF; background: radial-gradient(ellipse at 50% 32%, #19365F 0%, #0D2141 44%, #07152D 86%); }
 .splash::before, .splash::after { content: ''; position: fixed; z-index: -1; left: 50%; transform: translateX(-50%); width: min(132vw, 840px); aspect-ratio: 1; background: url(icons/crest.webp) center / 100% no-repeat; opacity: .49; mix-blend-mode: screen; pointer-events: none; }

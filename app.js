@@ -92,19 +92,23 @@ const initials = (n) => {
 
 /* ------------------------------------------------------------------ API */
 /* The same request pressed twice goes once: the second press waits for the first. While something is being sent a thin line runs along the top. */
-const FLY = {}, FLY_QUIET = /^(getAll|getPage|getPrivate|fileData|activityOf|devList|login|desk|day|logExport|push\w+|setProfile|comment|ai\w+)$/;
+const FLY = {}, FLY_QUIET = /^(getPage|getPrivate|fileData|activityOf|devList|login|desk|day|logExport|push\w+|setProfile|comment|ai\w+)$/;
 function api(action, payload) {
   const k = action + JSON.stringify(payload || {}); if (FLY[k]) return FLY[k];
   const show = () => document.body.classList.toggle('sending', Object.keys(FLY).some((x) => FLY[x].loud)), p = FLY[k] = api0(action, payload); p.loud = !FLY_QUIET.test(action); show();
   const end = () => { delete FLY[k]; show(); }; p.then(end, end); return p;
 }
+/* Messages to others, the calendar and the like are done by a second call right after the answer, so nobody waits for them. If it does not get through, it goes with the next opening. */
+const AKEY = 'hd_after'; let afterT = 0;
+function afterSoon(ms) { ls.set(AKEY, '1'); clearTimeout(afterT); afterT = setTimeout(async () => { try { const r = await api0('after'); ls.del(AKEY); if (r && r.changed) load(true); } catch (e) { /* next time, or at 7 in the morning */ } }, ms || 200); }
 async function api0(action, payload) {
   if (window.__mockApi) return window.__mockApi(action, payload || {});
   if (!/^https:\/\//.test(CFG.apiUrl || '')) throw new Error('not_configured');
   const ac = new AbortController(), lim = setTimeout(() => ac.abort(), /^ai/.test(action) ? 200000 : 60000);   // a dead connection must not leave the app turning for ever
   try {
-  const res = await fetch(CFG.apiUrl, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: ls.get(KEY.code), dev: devId() }, payload || {})) });
+  const res = await fetch(CFG.apiUrl, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: action === 'after', body: JSON.stringify(Object.assign({ action, code: ls.get(KEY.code), dev: devId(), later: 1 }, payload || {})) });
   const j = await res.json();
+  if (j.more) afterSoon();
   if (!j.ok) throw new Error(j.error || 'error');
   return j.data;
   } catch (e) { throw e.name === 'AbortError' ? new Error('slow_net') : e; } finally { clearTimeout(lim); }
@@ -125,20 +129,23 @@ function errMsg(e) {
   if (['otp_wrong', 'otp_expired', 'otp_too_many', 'no_email', 'email_locked', 'cant_remove_own', 'not_allowed', 'device_required', 'gone', 'changed_elsewhere', 'dup_fee', 'need_day', 'no_money', 'no_topic', 'no_basic', 'desk_approved', 'too_long'].includes(m)) return t('e_' + m);
   return t('error') + ': ' + m;
 }
-async function load(silent) {
+async function load(silent, fresh) {
   if (busy) return; busy = true; setSpin(true);
   try {
-    D = await api('getAll'); LOAD_ERR = null; setTimeout(iconCount, 0);
-    applyRecent(); setTimeout(outAll, 1500);
-    ls.set(KEY.data, JSON.stringify(D));
+    D = await api('getAll', fresh ? { fresh: 1 } : {}); LOAD_ERR = null; setTimeout(iconCount, 0);
+    applyRecent(); setTimeout(outAll, 1500); if (ls.get(AKEY)) afterSoon(4000);
     lastLoad = Date.now();
     if (D.me && D.me.lang && !ls.get(KEY.lang)) { lang = D.me.lang; }
-    render();
+    paint();
   } catch (e) {
     if (/^device_/.test(e && e.message)) { busy = false; setSpin(false); gateFrom(e.message); return; }
     if (!D) { if (ls.get(KEY.code)) LOAD_ERR = errMsg(e); render(); } else if (!silent) toast(errMsg(e));
   } finally { busy = false; setSpin(false); }
 }
+/* new data never takes the page away from someone who is typing on it: it is drawn when they are done */
+const typing = () => { const a = document.activeElement; return !!(a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+let paintDue = false;
+function paint() { if (!typing()) { paintDue = false; return render(); } if (paintDue) return; paintDue = true; document.activeElement.addEventListener('blur', () => setTimeout(() => { if (paintDue) { paintDue = false; paint(); } }, 150), { once: true }); }
 function setSpin(on) { const b = document.getElementById('refreshBtn'); if (b) b.classList.toggle('spin', on); }
 function upsert(sheet, obj) { const list = D[sheet]; const i = list.findIndex((x) => x.id === obj.id); if (i >= 0) list[i] = obj; else list.push(obj); cache(); }
 function cache() { try { ls.set(KEY.data, JSON.stringify(D)); } catch (e) {} }
@@ -206,7 +213,7 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); window.scr
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'Speak' || a === 'Voice') return 'home'; const ar = areaOf(a); if (ar && ['Tasks', 'Meetings'].includes(ar.k)) return ar.k; if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai' || a === 'Desk') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
@@ -223,9 +230,9 @@ function NAV() {
   return [
     { g: 'ar_work', k: 'Tasks', icon: 'tasks', items: [['Tasks', 'tasks', 'tasks', myTasks().length || null], ['Projects', 'folder', 'projects'], ['Ideas', 'bulb', 'ideas'], beach ? ['Signups', 'flag', 'signups'] : null] },
     { g: 'ar_meet', k: 'Meetings', icon: 'meet', items: [['Meetings', 'meet', 'meetings'], ['Minutes', 'book', 'minutes_lib'], ['Topics', 'topics', 'topics_all', topicsForMe().length || null], ['Decisions', 'check', 'decisions'], ['Polls', 'poll', 'polls', pollsToVote().length || null]] },
-    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Fees', 'money', 'fees']] },
+    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Fees', 'money', 'fees'], canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null] },
     { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
-    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
+    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
     { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
   ].map((x) => Object.assign(x, { items: x.items.filter((i) => i && !basicOut(i[0])) })).filter((x) => x.items.length).map((x) => (basicOut(x.k) ? Object.assign(x, { k: x.items[0][0] }) : x));
 }
@@ -239,14 +246,14 @@ function render() {
   const r = route();
   if (r.a !== 'Register' && PRIV) PRIV = null;
   if (r.a === 'new' && FORMS[r.b]) { history.replaceState(null, '', '#/' + (r.b === 'Polls' ? 'Polls' : r.b)); setTimeout(() => openForm(r.b), 50); return render(); }
-  if (((r.a === 'Speak' || r.a === 'Voice') && !micOn()) || (V_KNOWN(r.a) && basicOut(r.a)) || (D.basic && r.a === 'ai') || (r.a === 'Desk' && !(r.b && dkMay()))) { history.replaceState(null, '', '#/home'); return render(); }
+  if (((r.a === 'Speak' || r.a === 'Voice') && !micOn()) || (V_KNOWN(r.a) && basicOut(r.a)) || (D.basic && r.a === 'ai') || (r.a === 'Desk' && !(r.b && dkMay())) || (r.a === 'Till' && !canDo('Finance'))) { history.replaceState(null, '', '#/home'); return render(); }
   let view, title = t('appName');
   const isMain = (MAIN_TABS.includes(r.a) || r.a === 'more') && !r.b;
   try {
     const V = { home: viewHome, Tasks: viewTasks, Topics: () => { F.topicSeg = 'topics'; return viewTopics(); }, Polls: () => { F.topicSeg = 'polls'; return viewTopics(); }, Decisions: viewDecisions, menu: viewMenu, more: viewMenu,
       Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Voice: viewVoice, Speak: viewSpeak, Say: viewSay, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
       Registration: viewRegistration, Officers: viewOfficers, Contacts: viewContacts, Ideas: viewIdeas, Register: viewRegister, Members: viewMembers, Reports: viewReports, Settings: viewSettings, Devices: viewDevices,
-      Requests: viewRequests, Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
+      Requests: viewRequests, Till: viewTill, Pack: viewPack, Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
     if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
     else if (r.a === 'Projects' && r.b) { view = projectView(r.b); title = t('dt_Projects'); }
     else if (r.a === 'Minutes' && r.b) { view = minutesReader(r.b); title = t('minutes'); }
@@ -330,7 +337,7 @@ function langSwitch(light) {
   return h('div', { class: 'langsw' + (light ? ' light' : '') }, b('si', 'සිංහල'), b('en', 'English'));
 }
 function setLang(code) { lang = code; ls.set(KEY.lang, code); render(); if (D && D.me) api('setProfile', { lang: code }).catch(() => {}); }
-async function logout() { if (ls.get('hd_push')) await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 4000))]); GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); ls.del(DKEY); if (DK) clearTimeout(DK.timer); DK = null; ls.del(BKEY); ls.del(OKEY); OUTBOX = null; if (BD) clearTimeout(BD.timer); BD = null; D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
+async function logout() { if (ls.get('hd_push')) await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 4000))]); GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); ls.del(DKEY); if (DK) clearTimeout(DK.timer); DK = null; PK = null; TL = { tab: '', ask: '', rep: '' }; ls.del(BKEY); ls.del(OKEY); OUTBOX = null; if (BD) clearTimeout(BD.timer); BD = null; D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
 
 /* ------------------------------------------------------------------ v1.7 device check
    Each officer's code works on the device(s) registered for them. A new device needs a one-time code sent
@@ -501,7 +508,7 @@ let PULL = null; const pullEl = h('div', { id: 'pull', hidden: true });
 document.body.append(pullEl);
 document.addEventListener('touchstart', (e) => { PULL = D && !sheetEl && !document.querySelector('.report-wrap') && window.scrollY <= 0 && !e.target.closest('.todo,.tabbar,.ftable-wrap,textarea,input') ? e.touches[0].clientY : null; }, { passive: true });
 document.addEventListener('touchmove', (e) => { if (PULL === null) return; const y = e.touches[0].clientY - PULL; pullEl.hidden = y <= 24; pullEl.dataset.go = y > 84 ? '1' : ''; pullEl.textContent = t(y > 84 ? 'pull_go' : 'pull_more'); }, { passive: true });
-document.addEventListener('touchend', async () => { if (PULL !== null && pullEl.dataset.go) { buzz(); pullEl.textContent = t('refreshing'); await load(); } pullEl.hidden = true; pullEl.dataset.go = ''; PULL = null; });
+document.addEventListener('touchend', async () => { if (PULL !== null && pullEl.dataset.go) { buzz(); pullEl.textContent = t('refreshing'); await load(false, true); } pullEl.hidden = true; pullEl.dataset.go = ''; PULL = null; });
 
 /* ------------------------------------------------------------------ V11 · notifications, profile, card, menu, search */
 function alertsList() {
@@ -549,7 +556,7 @@ function menuBody() {
     NAV().map((x) => h('section', { class: 'area', 'aria-label': t(x.g) }, h('div', { class: 'menu-g' }, t(x.g)), h('div', { class: 'tiles2' },
       x.own ? [tile('idcard', t('card'), late(cardPanel)), tile('edit', t('drafts'), late(draftsPanel), DRAFTS().length)] : null,
       x.items.map(([k, icon, label, n]) => tile(icon, k === 'Fees' ? t('fees_s') : shortName(k, label), g(k), n, t(label))),
-      x.own ? tile('refresh', t('m_Refresh'), () => { toast(t('refreshing')); load(); }, 0, t('refresh')) : null)))];
+      x.own ? tile('refresh', t('m_Refresh'), () => { toast(t('refreshing')); load(false, true); }, 0, t('refresh')) : null)))];
 }
 /* All menu tiles share one height: the tallest one's, whichever group it is in (56 px or more; grows with larger text). */
 let tileRO = null;
@@ -664,6 +671,7 @@ function homeRows() {
   const nb = dkNotice(); if (nb) out.push(approval('meet', t('dk_home'), t('dk_by', shortDate(dkRule(nb).by)), 0, () => go('#/Desk/' + nb.id), dkRule(nb).by < plusDays(3) ? 'late' : 'waits'));
   const nl = dkMay() && myTasks().some((x) => x.dueDate === today()) && D.Meetings.find((m) => m.date === today() && !(m.dk && m.dk.s === 'done')); if (nl) out.push(approval('meet', t('dk_today'), nl.title + (nl.time ? ' · ' + clock(nl.time) : ''), 0, () => go('#/Desk/' + nl.id)));
   if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups')));
+  if (D.me && D.me.role === 'treasurer') { const l = tlNotes(); if (l.length) out.push(approval('wallet', t('tl_home'), l[0][0].member, l.length, () => { TL.tab = 'got'; go('#/Till'); }, 'calm')); }
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), ((d) => (d.item.room === 'm0' || d.item.where === 'm0' ? t(FORMS[d.type].title) : draftTitle(d)))(DRAFTS()[0]), dr, draftsPanel, 'calm'));
@@ -1504,7 +1512,7 @@ function viewFinance() {
   const head = pageHead(t('finance'), 'Finance', add, D.Finance.length && !D.basic ? reportBtn('finance', { from: fr[0], to: today() }) : null);
   if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), canDo('Finance') ? t('fin_empty_btn') : null, () => openForm('Finance', add)));
   const g = feeGrid('payers'), members = D.Members.filter((m) => m.status !== 'inactive').length;
-  return h('div', null, head, ledger(t('current_balance'), cash(balance())),
+  return h('div', null, head, ledger(t('current_balance'), cash(balance())), canDo('Finance') ? h('div', { style: 'margin:0 0 18px' }, dkBtn(t('tl_title'), 'inbox', () => go('#/Till'), 'gold wide')) : null,
     h('div', { class: 'grid' }, h('div', { class: 'stack' }, balanceChart()), h('div', { class: 'stack lane' },
       D.basic ? null : h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
       h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))),
@@ -1569,7 +1577,7 @@ function detailView(type, id) {
     const out = x.type === 'expense';
     head = [statusBadge('finType', x.type), h('h2', { style: 'color:' + (out ? 'var(--red)' : 'var(--green)') }, cash(x.amount, out ? '−' : '+')), HIDE ? h('button', { class: 'linkbtn', onclick: toggleHide }, I('eye'), t('show_amounts')) : null, h('div', { class: 't' }, words(x.description)),
       kv([[t('date'), prettyDate(x.date)], [t('category'), L('finCat', x.category)], [t('member'), x.member], [t('receipt'), x.receipt], [t('created_by'), x.recordedBy]])];
-    body = [h('div', { class: 'toolbar' }, editBtn)];
+    body = [h('div', { class: 'toolbar' }, !out && canDo('Finance') ? dkBtn(t('tl_note'), 'send', () => tlNote(tlSame(x)), 'primary') : null, editBtn)];
   } else if (type === 'Members') {
     const tel = String(x.phone || '').replace(/[^\d+]/g, ''), wa = String(x.whatsapp || x.phone || '').replace(/[^\d+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
     head = [h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar lg' }, initials(x.name)), h('div', { class: 'grow' }, h('h2', { style: 'margin:0' }, x.name), h('div', { class: 'meta' }, L('role', x.role)))),
@@ -1834,6 +1842,7 @@ function drawForm(type, item) {
     if (r && fromApp) { try { upsert('Applications', await api('appSet', { id: fromApp, status: 'added' })); render(); } catch (e) {} }
     if (r && fromIdea) { const idea = H().Ideas.find((i) => i.id === fromIdea); if (idea) await save('Ideas', Object.assign({}, idea, { status: 'used' }), t('idea_promoted')); }
     if (!r) { btn.disabled = false; btn.textContent = t('save'); }
+    else if (!isEdit && type === 'Finance' && r.type !== 'expense') tlNote([r]);
     else if (!isEdit && DETAIL[type] && type !== 'Finance' && type !== 'Members') go('#/' + type + '/' + r.id);
   };
   openSheet([h('h3', null, (isEdit ? t('edit') + ' · ' : '') + t(cfg.title)), form]);
@@ -2178,7 +2187,7 @@ function regSheet(x) { infoSheet('Registration', x, x.title, [kv([[t('date'), pr
 function viewRegistration() {
   const list = H().Registration.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const last = list[list.length - 1], next = list.slice().reverse().find((x) => x.nextAction);
-  return h('div', null, pageHead(t('registration'), 'Registration'),
+  return h('div', null, pageHead(t('registration'), 'Registration'), h('div', { style: 'margin:0 0 16px' }, dkBtn(t('pk_title'), 'folder', () => go('#/Pack'), 'gold wide')),
     last ? h('section', { class: 'ledger' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('small', null, t('reg_now')), h('h2', { style: 'margin:4px 0' }, last.title), h('small', null, prettyDate(last.date) + (last.org ? ' · ' + last.org : '')),
       next ? h('div', { style: 'margin-top:14px' }, h('small', null, t('next_action')), next.nextAction) : null) : null,
     list.length ? h('div', { class: 'stepper' }, list.map((x) => { const [c, ic] = RSTAT[x.status] || RSTAT.info;
@@ -2745,7 +2754,7 @@ function payForm(member, preset) {
     if (!who.value.trim() || !sel.size) { toast(t('required')); return; }
     if (!people().includes(who.value.trim())) { toast(t('nd_list')); who.focus(); return; } if (!(Number(amt.value) > 0)) { toast(t('nd_amount')); amt.focus(); return; } if (!date.value || date.value > today()) { toast(t('nd_future')); date.focus(); return; }
     saveBtn.disabled = true;
-    try { const rows = await api('savePayments', { member: who.value.trim(), months: [...sel].sort(), amount: amt.value, date: date.value, receipt: rec.value }); rows.forEach((r) => upsert('Finance', r)); closeSheet(); render(); toast(t('payment_saved')); }
+    try { const rows = await api('savePayments', { member: who.value.trim(), months: [...sel].sort(), amount: amt.value, date: date.value, receipt: rec.value }); rows.forEach((r) => upsert('Finance', r)); closeSheet(); render(); toast(t('payment_saved')); if (rows.length) tlNote(rows.map((r) => findItem('Finance', r.id) || r)); }
     catch (e) { toast(errMsg(e)); saveBtn.disabled = false; }
   } }, t('save'));
   openSheet([h('h3', null, t('record_payment')), h('datalist', { id: 'fee_people' }, people().map((p) => h('option', { value: p }))),
@@ -3009,9 +3018,10 @@ async function bdPaper() {
 }
 /** the attendance sheet to take along on paper, in case the phones fail */
 function bdSheetPaper() { const l = bdPeople().filter((x) => !x.walk); paperOf('වෙරළ පිරිසිදු කිරීම: පැමිණීමේ ලේඛනය · 2027 ජනවාරි 22', [table(['', 'නම', 'පිරිස', 'ආපු ගණන', 'අත්සන'], l.map((x, i) => [String(i + 1), x.name, String(x.n), '', '']).concat(Array.from({ length: 15 }, (_, i) => [String(l.length + i + 1), ' ', '', '', ''])))], false); }
-function paperOf(title, body, sig) {
+/** plain = on ordinary paper: outside the society the emblem may be used only after registration (constitution 2.2) */
+function paperOf(title, body, sig, plain) {
   const nm = (r) => ((D.users || []).find((u) => u.role === r) || {}).name || '', wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', style: 'color:#fff', 'aria-label': t('close'), onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')), h('button', { class: 'btn primary', onclick: () => { api('logExport', { kind: title, format: 'PDF/Print' }).catch(() => {}); try { window.print(); } catch (e) {} } }, I('print'), ' ' + t('print_pdf'))),
-    h('div', { class: 'paper bd-paper' }, h('div', { class: 'rh' }, h('img', { src: 'icons/seal.webp', alt: '' }), h('div', null, h('b', null, 'හෙට දැක්ම පදනම'), h('span', null, 'Heta Dakma Foundation'))), h('h2', null, title), body, sig ? h('div', { class: 'sig' }, h('div', null, 'සකස් කළේ: ' + nm('secretary')), h('div', null, 'අනුමත කළේ: ' + nm('chair'))) : null));
+    h('div', { class: 'paper bd-paper' }, h('div', { class: 'rh' }, plain ? null : h('img', { src: 'icons/seal.webp', alt: '' }), h('div', null, h('b', null, 'හෙට දැක්ම පදනම'), h('span', null, 'Heta Dakma Foundation'))), h('h2', null, title), body, sig ? h('div', { class: 'sig' }, (Array.isArray(sig) ? sig : ['සකස් කළේ: ' + nm('secretary'), 'අනුමත කළේ: ' + nm('chair')]).map((x) => h('div', null, x))) : null));
   document.body.append(wrap);
 }
 /* ---------- before it: the reminder ---------- */
@@ -3021,6 +3031,95 @@ function bdRemindSheet() {
   const draw = () => { pre.textContent = bdRemind(); wa.href = 'https://wa.me/?text=' + encodeURIComponent(bdRemind()); }, put = (k, i) => i.addEventListener('change', () => { bdDo({ o: 'set', k, v: i.value }); draw(); }); put('place', pl); put('map', mp); draw();
   openSheet([h('h3', null, t('bd_remind')), dkField(t('bd_place'), pl), dkField(t('bd_map'), mp), pre, h('div', { class: 'two' }, wa, dkBtn(t('dk_copy'), 'copy', async () => toast(t((await copyText(bdRemind())) ? 'dk_copied' : 'error'))))]);
 }
+
+/* ============================== the treasurer's desk (v2.10): "received" notes, kind reminders, the monthly report ============================== */
+let TL = { tab: '', ask: '', rep: '' }, tlBox = null;
+const tlRs = (n) => 'රු. ' + Number(n || 0).toLocaleString('en-US'), tlSum = (l) => l.reduce((a, f) => a + (Number(f.amount) || 0), 0), tlWa = (tx, name) => { const m = memberOf(name) || {}, n = String(m.whatsapp || m.phone || '').replace(/\D/g, '').replace(/^0/, '94'); return 'https://wa.me/' + (n.length > 8 ? n : '') + '?text=' + encodeURIComponent(tx); };
+/** what one person gave on one day goes into one note */
+const tlSame = (x) => (x.member ? D.Finance.filter((f) => f.type !== 'expense' && f.member === x.member && f.date === x.date) : [x]);
+function tlNotes(sent) { const from = plusDays(-31), g = {}; D.Finance.filter((f) => f.type !== 'expense' && f.member && !!f.ack === !!sent && f.date >= from).forEach((f) => { const k = f.member + '|' + f.date; (g[k] = g[k] || []).push(f); }); return Object.values(g).sort((a, b) => b[0].date.localeCompare(a[0].date) || a[0].member.localeCompare(b[0].member)); }
+const tlFor = (l) => { const mo = l.map((f) => f.forMonth).filter(Boolean).sort(); return mo.length ? mo.map(siMonth).join(', ') + ' දායකත්වය' : l[0].category === 'donations' ? 'පරිත්‍යාගය' : l[0].description || 'දායකත්වය'; }, tlNo = (l) => String(l[0].id).replace(/^F/, '').slice(0, 6).toUpperCase();
+const tlText = (l, name) => ['🙏 *ස්තූතියි ' + (name || '') + '*', '', 'හෙට දැක්ම පදනමට ඔබ දුන් ' + tlRs(tlSum(l)) + ' ලැබුණා.', '', 'විස්තරය: ' + tlFor(l), 'ලැබුණු දිනය: ' + prettySi(l[0].date), 'අංකය: ' + tlNo(l), '', dkRole('treasurer'), 'භාණ්ඩාගාරික, හෙට දැක්ම පදනම'].join('\n');
+async function tlSent(l) { if (!canDo('Finance') || l.every((f) => f.ack === today())) return; try { const r = await api('till', { o: 'sent', ids: l.map((f) => f.id) }); r.rows.forEach((x) => { upsert('Finance', x); RECENT['Finance|' + x.id] = { sheet: 'Finance', obj: x, at: Date.now() }; }); cache(); tlDraw(); } catch (e) { toast(errMsg(e)); } }
+function tlNote(l) {
+  if (!l || !l.length || !canDo('Finance')) return; const nm = h('input', { id: 'tl_nm', type: 'text', maxlength: '80', value: l[0].member || '' }), pre = h('div', { class: 'block pre dk-note' }), wa = h('a', { class: 'btn primary', target: '_blank', rel: 'noopener', onclick: () => tlSent(l) }, I('share'), ' WhatsApp');
+  const draw = () => { pre.textContent = tlText(l, nm.value.trim()); wa.href = tlWa(tlText(l, nm.value.trim()), l[0].member); }; nm.addEventListener('input', draw); draw();
+  openSheet([h('h3', null, t('tl_note')), l[0].member ? null : dkField(t('tl_who'), nm), pre, h('div', { class: 'two' }, wa, dkBtn('PDF', 'print', () => { closeSheet(); tlSlip(l, nm.value.trim()); tlSent(l); })), h('div', { class: 'meta', style: 'margin-top:12px' }, t('tl_not_official'))]);
+}
+function tlSlip(l, name) { paperOf('මුදල් ලැබුණු බව දැන්වීම', [table(['විස්තරය', ''], [['අංකය', tlNo(l)], ['ලැබුණු දිනය', prettySi(l[0].date)], ['ලබා දුන්නේ', name || ' '], ['මුදල', tlRs(tlSum(l))], ['කුමක් සඳහාද', tlFor(l)]]), h('p', { class: 'meta', style: 'margin-top:18px' }, 'මෙය මුදල් ලැබුණු බව දැන්වීමක් පමණි. පදනමේ නිල රිසිට්පත් නිකුත් කරන්නේ ලියාපදිංචියෙන් පසුවය (ව්‍යවස්ථාවේ 11.3.2).')], ['භාණ්ඩාගාරික: ' + dkRole('treasurer')], true); }
+
+/* ---------- the monthly report ---------- */
+function tlData(mo) {
+  const at = (f) => String(f.date || '').slice(0, 7), b = totals(D.Finance.filter((f) => at(f) < mo)), l = D.Finance.filter((f) => at(f) === mo), x = totals(l), open = (D.settings.openingBalance || 0) + b.inc - b.exp, by = {}, inc = [];
+  l.filter((f) => f.type !== 'expense').forEach((f) => { if (f.forMonth && f.member) (by[f.forMonth] = by[f.forMonth] || []).push(f); else inc.push([f.category === 'donations' ? 'පරිත්‍යාග' + (f.description ? ': ' + f.description : '') : f.description || L('finCat', f.category), Number(f.amount) || 0]); });
+  const who = new Set(); Object.keys(by).sort().reverse().forEach((m) => { by[m].forEach((f) => who.add(f.member)); inc.unshift([(VOLUNTARY ? 'ස්වේච්ඡා දායකත්ව' : 'සාමාජික ගාස්තු') + ': ' + siMonth(m) + ' (සාමාජිකයින් ' + new Set(by[m].map((f) => f.member)).size + ')', tlSum(by[m])]); });
+  return { open, inc: x.inc, exp: x.exp, close: open + x.inc - x.exp, rows: inc, who: who.size, out: l.filter((f) => f.type === 'expense').sort((a, c) => a.date.localeCompare(c.date)), now: mo === today().slice(0, 7) };
+}
+const tlRepText = (mo) => { const d = tlData(mo); return ['📒 *' + siMonth(mo) + ' මාසික ආදායම් වියදම් වාර්තාව*', d.now ? '(' + prettySi(today()) + ' දක්වා)' : '', '', 'මාසය මුල ශේෂය: ' + tlRs(d.open), 'ආදායම: ' + tlRs(d.inc) + (d.who ? ' (සාමාජිකයින් ' + d.who + ')' : ''), 'වියදම: ' + tlRs(d.exp), '*' + (d.now ? 'දැනට' : 'මාසය අග') + ' ශේෂය: ' + tlRs(d.close) + '*', '', dkRole('treasurer'), 'භාණ්ඩාගාරික, හෙට දැක්ම පදනම'].filter((x, i, a) => x || a[i - 1]).join('\n'); };
+function tlPaper(mo) {
+  const d = tlData(mo), kept = ((D.Till || {}).kept || '').trim(), ms = [...new Set(D.Finance.map((f) => String(f.date || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort()[0], all = ms ? monthRange(ms, mo).slice(-12) : [mo], n = [2];
+  paperOf('මාසික ආදායම් වියදම් වාර්තාව', [h('div', { class: 'period' }, siMonth(mo) + (d.now ? ' (' + prettySi(today()) + ' දක්වා)' : '')), VOLUNTARY ? h('p', null, 'මෙම වාර්තාවේ දැක්වෙන්නේ සමිතියේ ස්වේච්ඡා අරමුදලයි. නිල සාමාජික ගාස්තු එකතු කිරීම ආරම්භ කර නැත.') : null,
+    h('h3', null, '1. සාරාංශය'), table(['විස්තරය', 'මුදල'], [['මාසය ආරම්භයේ ශේෂය', tlRs(d.open)], ['මුළු ආදායම', tlRs(d.inc)], ['මුළු වියදම', tlRs(d.exp)], [d.now ? 'දැනට ශේෂය' : 'මාසය අවසානයේ ශේෂය', tlRs(d.close)]], { right: [1], totalLast: true }),
+    h('h3', null, '2. ආදායම'), d.rows.length ? table(['විස්තරය', 'මුදල'], d.rows.map((x) => [x[0], tlRs(x[1])]).concat([['එකතුව', tlRs(d.inc)]]), { right: [1], totalLast: true }) : h('p', null, 'මෙම මාසයේ ආදායමක් ලැබී නැත.'),
+    h('h3', null, '3. වියදම්'), d.out.length ? table(['දිනය', 'විස්තරය', 'මුදල'], d.out.map((f) => [prettySi(f.date), f.description || L('finCat', f.category), tlRs(f.amount)]).concat([['', 'එකතුව', tlRs(d.exp)]]), { right: [2], totalLast: true }) : h('p', null, 'මෙම මාසයේ වියදමක් සිදු කර නැත.'),
+    all.length > 1 ? [h('h3', null, '4. මාසයෙන් මාසයට'), table(['මාසය', 'ආදායම', 'වියදම', 'ශේෂය'], all.map((m) => { const x = tlData(m); n[0] = 5; return [siMonth(m), tlRs(x.inc), tlRs(x.exp), tlRs(x.close)]; }), { right: [1, 2, 3] })] : (n[0] = 4, null),
+    kept ? [h('h3', null, n[0] + '. මුදල් තබා ඇති ආකාරය'), h('p', null, kept)] : null], ['සකස් කළේ: ' + dkRole('treasurer') + ' (භාණ්ඩාගාරික)', 'අනුමත කළේ: ' + dkRole('chair') + ' (සභාපති)']);
+}
+
+/* ---------- the page ---------- */
+const tlDraw = () => { if (tlBox && tlBox.isConnected && route().a === 'Till' && !HIDE) { tlFill(); tieLabels(tlBox); } }, tlItem = (title, sub, fn, icon) => h('li', null, h('button', { type: 'button', class: 'dk-item', onclick: fn }, h('span', null, title, h('small', null, sub)), I(icon || 'chev')));
+const tlMonths = (n, k, cur) => h('div', { class: 'mchips', style: 'margin:14px 0' }, Array.from({ length: n }, (_, i) => plusMonth(today().slice(0, 7), -i)).map((m) => h('button', { type: 'button', class: 'mchip' + (m === cur ? ' on' : ''), 'aria-pressed': String(m === cur), onclick: () => { TL[k] = m; tlDraw(); } }, monthName(m))));
+function viewTill() { const head = pageHead(t('tl_title')); if (HIDE) return h('div', { class: 'desk' }, head, stateBox('', 'eye', t('hidden_t'), t('hidden_d'), t('show_amounts'), toggleHide)); tlBox = h('div', { class: 'bday' }); tlFill(); return h('div', { class: 'desk' }, head, tlBox); }
+function tlFill() { const n = tlNotes().length, tab = TL.tab || (n ? 'got' : 'rep'); TL.tab = tab; tlBox.replaceChildren(...[tabs([['got', t('tl_1')], ['ask', t('tl_2')], ['rep', t('tl_3')]], tab, (v) => { TL.tab = v; tlDraw(); }), { got: tlGot, ask: tlAsk, rep: tlRep }[tab]()].flat(Infinity).filter(Boolean)); }
+function tlGot() {
+  const l = tlNotes(), old = tlNotes(true).slice(0, 10), row = (x) => tlItem(x[0].member, cash(tlSum(x)) + ' · ' + (x.map((f) => f.forMonth).filter(Boolean).sort().map(monShort).join(', ') || L('finCat', x[0].category)) + ' · ' + shortDate(x[0].date), () => tlNote(x), x[0].ack ? 'check' : 'send');
+  return [h('div', { style: 'margin:16px 0' }, dkBtn(t('tl_add'), 'plus', () => payForm(''), 'gold wide')), h('h2', { class: 'sec' }, t('tl_todo'), l.length ? h('span', { class: 'meta' }, l.length) : null), l.length ? [h('div', { class: 'meta' }, t('tl_todo_d')), h('ul', { class: 'dk-list' }, l.map(row))] : h('div', { class: 'meta' }, t('tl_todo_0')),
+    old.length ? [h('h2', { class: 'sec' }, t('tl_done')), h('ul', { class: 'dk-list' }, old.map(row))] : null];
+}
+function tlAsk() {
+  const mo = TL.ask || today().slice(0, 7), g = feeGrid('payers'), on = g.people.filter((n) => (memberOf(n) || {}).status !== 'inactive'), last = (n) => feePayments().filter((f) => f.member === n && f.forMonth < mo).map((f) => f.forMonth).sort().pop() || '', no = on.filter((n) => !g.paid(n, mo)), asked = ((D.Till || {}).ask || {})[mo] || {}, back = plusMonth(mo, -2);
+  const now = no.filter((n) => last(n) >= back), far = no.filter((n) => last(n) < back), row = (n) => tlItem(n, [last(n) ? t('tl_last', monthName(last(n))) : '', asked[n] ? t('tl_asked', shortDate(asked[n])) : ''].filter(Boolean).join(' · '), () => tlAskOne(n, mo), asked[n] ? 'check' : 'send');
+  return [tlMonths(3, 'ask', mo), h('div', { class: 'bd-big' }, h('b', null, on.length - no.length), h('span', null, t('tl_gave', no.length))), dkBtn(t('tl_group'), 'share', () => tlSay(t('tl_group'), tlAskAll(mo, on.length - no.length), ''), 'gold wide'),
+    now.length ? [h('h2', { class: 'sec' }, t('tl_ask1')), h('div', { class: 'meta' }, t(VOLUNTARY ? 'tl_soft' : 'tl_rule')), h('ul', { class: 'dk-list' }, now.map(row))] : null, far.length ? [h('h2', { class: 'sec' }, t('tl_far')), h('ul', { class: 'dk-list' }, far.map(row))] : null];
+}
+const tlAskAll = (mo, n) => { const got = tlSum(feePayments().filter((f) => f.forMonth === mo)), rate = tlRs(D.settings.monthlyFee || 500); return ['🌱 *හෙට දැක්ම පදනම: ' + siMonth(mo) + (VOLUNTARY ? ' දායකත්වය*' : ' සාමාජික ගාස්තුව*'), '', n ? 'මේ වෙනකොට ' + n + ' දෙනෙක් ' + tlRs(got) + 'ක් දීලා තියෙනවා. ඒ හැමෝටම ස්තූතියි.' : '', '', VOLUNTARY ? 'තව දායක වෙන්න කැමති අය ඉන්නවා නම් මසකට ' + rate + ' බැගින් භාණ්ඩාගාරික ' + dkRole('treasurer') + 'ට දෙන්න පුළුවන්. මේක සම්පූර්ණයෙන්ම ස්වේච්ඡාවෙන් දෙන දෙයක්.' : 'මාසික ගාස්තුව ' + rate + ', මාසයේ 10 වෙනිදාට කලින් සමිතියේ බැංකු ගිණුමට දාන්න (ව්‍යවස්ථාවේ 7.2).', '', 'ස්තූතියි 🙏'].filter((x, i, a) => x || a[i - 1]).join('\n'); };
+function tlSay(title, tx, name, then) { openSheet([h('h3', null, title), h('div', { class: 'block pre dk-note' }, tx), h('div', { class: 'two' }, h('a', { class: 'btn primary', href: tlWa(tx, name), target: '_blank', rel: 'noopener', onclick: () => then && then() }, I('share'), ' WhatsApp'), dkBtn(t('dk_copy'), 'copy', async () => toast(t((await copyText(tx)) ? 'dk_copied' : 'error'))))]); }
+function tlAskOne(n, mo) {
+  const tx = ['ආයුබෝවන් ' + n + ',', '', VOLUNTARY ? 'හෙට දැක්ම පදනමේ ' + siMonth(mo) + ' දායකත්වය (' + tlRs(D.settings.monthlyFee || 500) + ') ගැන පොඩි මතක් කිරීමක්. පුළුවන් වෙලාවක දුන්නොත් ලොකු උදව්වක්.' : 'හෙට දැක්ම පදනමේ ' + siMonth(mo) + ' සාමාජික ගාස්තුව (' + tlRs(D.settings.monthlyFee || 500) + ') තාම ලැබිලා නෑ. කරුණාකරලා සමිතියේ බැංකු ගිණුමට දාන්න.', '', 'දැනටමත් දුන්නා නම් මට කියන්න, මම බලන්නම්. ස්තූතියි 🙏', '', dkRole('treasurer'), 'භාණ්ඩාගාරික, හෙට දැක්ම පදනම'].join('\n');
+  tlSay(n, tx, n, async () => { try { const r = await api('till', { o: 'ask', m: mo, n }); D.Till = r.till; cache(); tlDraw(); } catch (e) { toast(errMsg(e)); } });
+}
+function tlRep() {
+  const mo = TL.rep || (Number(today().slice(8)) <= 20 ? plusMonth(today().slice(0, 7), -1) : today().slice(0, 7)), d = tlData(mo), box = (a, b) => h('div', null, h('b', null, cash(a)), h('span', null, b)), k = dkArea('tl_kept', (D.Till || {}).kept, 3); k.maxLength = 600;
+  k.addEventListener('change', async () => { try { D.Till = (await api('till', { o: 'kept', v: k.value })).till; cache(); toast(t('saved')); } catch (e) { toast(errMsg(e)); } });
+  return [tlMonths(4, 'rep', mo), h('div', { class: 'su-hero tl-sum' }, h('div', { class: 'tiles', style: 'margin-top:0' }, box(d.open, t('tl_open')), box(d.inc, t('income')), box(d.exp, t('expense')), box(d.close, t('tl_close')))),
+    h('div', { class: 'toolbar' }, dkBtn(t('tl_pdf'), 'print', () => tlPaper(mo), 'primary wide'), dkBtn(t('tl_wa'), 'share', () => tlSay(t('tl_wa'), tlRepText(mo), ''), 'wide')), h('div', { class: 'meta', style: 'margin:0 0 16px' }, t('tl_rep_d')), dkField(t('tl_kept'), k)];
+}
+
+/* ============================== the registration file (v2.10): what is ready, what is left, when the police reports run out ============================== */
+let PK = null, pkBox = null;
+function viewPack() { pkBox = h('div', { class: 'bday' }); pkFill(); pkDo(); return h('div', { class: 'desk' }, pageHead(t('pk_title')), pkBox); }
+async function pkDo(op) { try { PK = await api('pack', op || {}); } catch (e) { if (op || PK) toast(errMsg(e)); else PK = { err: errMsg(e) }; } if (pkBox && pkBox.isConnected) { pkFill(); tieLabels(pkBox); } }
+const pkLeft = (l) => l.filter((x) => x.s === 'todo').length;
+function pkFill() {
+  if (!PK || PK.err) { pkBox.replaceChildren(PK && PK.err ? stateBox('error', 'info', PK.err, '', t('retry'), () => { PK = null; pkFill(); pkDo(); }) : h('div', { class: 'state small' }, h('p', null, t('loading')))); return; }
+  const n = pkLeft(PK.todo) + pkLeft(PK.docs), may = PK.may, row = (x) => h('div', { class: 'bd-p' + (x.s === 'ok' ? ' on' : '') }, h('button', { type: 'button', class: 'bd-t', disabled: !may || x.s === 'na', 'aria-pressed': String(x.s === 'ok'), onclick: () => { x.s = x.s === 'ok' ? 'todo' : 'ok'; pkFill(); pkDo({ o: 'set', i: x.i, v: x.s }); } }, h('i', null, x.s === 'ok' ? '✓' : x.s === 'na' ? '–' : ''), h('span', null, (/^\d/.test(x.i) ? x.i + '. ' : '') + x.t, x.s === 'na' || x.n ? h('small', null, x.s === 'na' ? t('pk_na') : x.n) : null)),
+    may ? h('button', { type: 'button', class: 'iconbtn dark', 'aria-label': t('edit') + ': ' + x.t, onclick: () => pkEdit(x) }, I('edit')) : null);
+  const P = PK.police && PK.police.slice().sort((a, b) => (a.till || '0').localeCompare(b.till || '0')), days = (d) => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
+  pkBox.replaceChildren(...[h('div', { class: 'meta', style: 'margin-bottom:12px' }, PK.to), h('div', { class: 'bd-big' }, h('b', null, PK.given ? '✓' : n), h('span', null, PK.given ? t('pk_given', prettyDate(PK.given)) : t(n ? 'pk_left' : 'pk_ready'), P && P[0] && P[0].till ? h('small', null, t('pk_first', shortDate(P[0].till), days(P[0].till))) : null)),
+    h('h2', { class: 'sec' }, t('pk_todo'), h('span', { class: 'meta' }, pkLeft(PK.todo) || '✓')), PK.todo.slice().sort((a, b) => (a.s === 'ok') - (b.s === 'ok')).map(row),
+    h('h2', { class: 'sec' }, t('pk_docs'), h('span', { class: 'meta' }, PK.docs.filter((x) => x.s === 'ok').length + ' / ' + PK.docs.filter((x) => x.s !== 'na').length)), PK.docs.map(row),
+    P ? [h('h2', { class: 'sec' }, t('pk_police')), P.map((x) => h('div', { class: 'bar2' }, h('span', null, x.name, h('small', { style: 'display:block;color:var(--sub)' }, L('role', x.role))), h('b', { style: x.till && days(x.till) > 30 ? 'font-size:15px' : 'font-size:15px;color:var(--red)' }, x.till ? t('pk_till', shortDate(x.till)) : t('pol_none')))), h('div', { class: 'meta', style: 'margin-top:8px' }, t('pk_police_d'))] : null,
+    h('div', { class: 'toolbar', style: 'margin-top:22px' }, dkBtn(t('pk_pdf'), 'print', pkPaper, 'wide'), may ? dkBtn(t(PK.given ? 'pk_undo' : 'pk_give'), 'check', () => pkGive(n), PK.given ? 'wide' : 'gold wide') : null)].flat(Infinity).filter(Boolean));
+}
+function pkGive(n) {
+  const on = PK.given; openSheet([h('h3', null, t(on ? 'pk_undo' : 'pk_give')), h('p', { class: 'meta' }, t(on ? 'pk_undo_q' : n ? 'pk_give_q' : 'pk_give_ok', n)), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), h('button', { type: 'button', class: 'btn primary', onclick: () => { closeSheet(); pkDo({ o: 'given', v: on ? '' : today() }); } }, t(on ? 'pk_yes' : 'pk_give')))]);
+}
+function pkEdit(x) {
+  const no = dkArea('pk_n', x.n, 3); let s = x.s; no.maxLength = 300; const box = h('div', { class: 'mchips', role: 'group', 'aria-label': t('status') }), dr = () => box.replaceChildren(...[['ok', 'pk_s_ok'], ['todo', 'pk_s_todo'], ['na', 'pk_na']].map(([k, l]) => h('button', { type: 'button', class: 'mchip' + (s === k ? ' on' : ''), 'aria-pressed': String(s === k), onclick: () => { s = k; dr(); } }, t(l)))); dr();
+  openSheet([h('h3', null, x.t), box, h('div', { style: 'height:14px' }), dkField(t('notes'), no), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), h('button', { type: 'button', class: 'btn primary', onclick: async () => { const v = no.value.trim(), a = s !== x.s, b = v !== x.n; closeSheet(); if (a) await pkDo({ o: 'set', i: x.i, v: s }); if (b) await pkDo({ o: 'note', i: x.i, v }); } }, t('save')))]);
+}
+/** goes with the documents: the office signs our copy */
+function pkPaper() { const l = PK.docs.filter((x) => x.s === 'ok'); paperOf('භාර දෙන ලේඛන ලැයිස්තුව', [h('p', null, PK.to + ' වෙත'), h('p', null, 'හෙට දැක්ම පදනම, 1980 අංක 31 දරන ස්වේච්ඡා සමාජ සේවා සංවිධාන පනත යටතේ ලියාපදිංචි කිරීම සඳහා පහත ලේඛන භාර දෙන ලදී.'), table(['අංකය', 'ලේඛනය', 'ලැබුණා'], l.map((x) => [x.i, x.t, '☐'])), h('table', { class: 'pk-sign' }, h('tbody', null, [['භාර දුන්නේ', 'භාර ගත්තේ'], ['නම:', 'නම සහ තනතුර:'], ['දිනය:', 'දිනය:'], ['අත්සන:', 'අත්සන සහ නිල මුද්‍රාව:']].map((r, i) => h('tr', null, r.map((c) => h(i ? 'td' : 'th', null, c))))))], null, true); }
 
 /* ------------------------------------------------------------------ PWA: service worker, updates, install, push */
 function registerSW() {
