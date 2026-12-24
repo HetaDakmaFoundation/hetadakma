@@ -221,7 +221,7 @@ function NAV() {
 function render() {
   document.documentElement.lang = lang; document.title = t('appName');
   applyTheme();
-  if (!ls.get(KEY.code)) return renderLogin();
+  if (!ls.get(KEY.code)) { if (waitingSW) applyUpdate(); return instDone ? renderInstall() : renderLogin(); }   // nothing typed or open yet: a new release can take over at once
   if (GATE) return renderGate();
   if (!D) return renderOpening();
   const r = route();
@@ -292,6 +292,7 @@ function sideRail(active) {
 
 /* ------------------------------------------------------------------ login */
 function renderLogin(err) {
+  if (!err && canInstall() && !ls.get('hd_web')) return renderInstall();
   const inp = h('input', { maxlength: '10', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', inputmode: 'text', placeholder: '••••••••', 'aria-label': t('login_code'), 'aria-describedby': 'loginMsg' });
   const msg = h('div', { class: 'err', id: 'loginMsg', role: 'alert' }, err || '');
   const lab = h('span', null, t('login_btn')), btn = h('button', { class: 'go' }, lab, I('chev'));
@@ -438,10 +439,10 @@ function ledger(label, amount, o) {
   return h('section', { class: 'ledger' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'bar' }, h('div', null, h('small', null, label), h('div', { class: 'amount' }, amount)),
     o.side || h('button', { class: 'iconbtn', 'aria-label': t(HIDE ? 'show_amounts' : 'hide_amounts'), title: t(HIDE ? 'show_amounts' : 'hide_amounts'), onclick: toggleHide }, I(HIDE ? 'eyeoff' : 'eye'))), o.foot ? h('small', { style: 'margin-top:10px' }, o.foot) : null);
 }
-function splash(body) {
+function splash(body, inst) {
   document.body.classList.remove('home-top');
-  root.replaceChildren(h('main', { class: 'splash', style: 'width:auto;margin:0;padding:34px 20px' }, h('div', { class: 'loader' + (body ? '' : ' on') }, h('img', { src: 'icons/seal.webp', alt: '', width: 112, height: 112 })), h('h1', null, t('appName')), h('div', { class: 'caps' }, 'HETA DAKMA FOUNDATION'),
-    body ? h('div', { class: 'signin' }, body, installEvt || (IOS && !navigator.standalone) ? h('button', { class: 'btn ghost onnavy', style: 'width:100%;margin-top:14px', onclick: () => (installEvt ? doInstall() : iosPanel()) }, I('download'), ' ' + t('install')) : null) : h('p', { class: 'sr', role: 'status' }, t('loading')), body ? langSwitch(false) : null));
+  root.replaceChildren(h('main', { class: 'splash', style: 'width:auto;margin:0;padding:34px 20px' }, h('div', { class: 'loader' + (body ? '' : ' on') }, [0, 1].map(() => h('img', { src: 'icons/seal.webp', alt: '', width: 112, height: 112 }))), h('h1', null, t('appName')), h('div', { class: 'caps' }, 'HETA DAKMA FOUNDATION'),
+    body ? h('div', { class: 'signin' }, body, !inst && canInstall() ? h('button', { class: 'btn ghost onnavy', style: 'width:100%;margin-top:14px', onclick: () => { ls.del('hd_web'); renderInstall(); } }, I('download'), ' ' + t('install')) : null) : h('p', { class: 'sr', role: 'status' }, t('loading')), body ? langSwitch(false) : null));
 }
 /* First load: the branded opening screen while the data comes in; if it cannot come in, say so and offer a retry. */
 function renderOpening() {
@@ -587,17 +588,57 @@ function nextMeeting(withLink) {
   return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), h('div', { class: 'date link', onclick: () => go('#/Meetings/' + m.id) }, h('div', { class: 'd' }, monShort(m.date), h('strong', null, Number(m.date.slice(8, 10)))), h('div', null, h('b', null, m.title), h('small', null, [clock(m.time), m.place].filter(Boolean).join(' · ')), withLink ? null : h('small', null, days ? t('days_left', days) : t('f_today')))),
     withLink ? h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => go('#/Meetings') }, t('see_meetings')) : null);
 }
+/* ---------- installing the app: every browser gets the way that works in it ---------- */
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
-/* An iPhone never offers to install by itself: say how. */
-function iosPanel() {
-  openSheet([h('h3', null, t('install')), h('ol', { class: 'rd-list' }, ['ios_1', 'ios_2', 'ios_3', 'ios_4'].map((k) => h('li', null, t(k)))),
-    h('button', { class: 'btn', style: 'margin-top:14px;width:100%', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide'))]);
+const isApp = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia('(display-mode: ' + m + ')').matches);
+function browserIs(ua, brands) {
+  const all = ua + ' ' + (brands || []).map((b) => b.brand).join(' ');
+  if (/DuckDuckGo|Ddg\//i.test(all)) return 'DuckDuckGo';
+  if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|MicroMessenger|GSA\//.test(ua) || /Android.*; wv\)/.test(ua)) return 'inapp';
+  if (/SamsungBrowser/.test(ua)) return 'Samsung Internet';
+  if (/Edg(A|iOS)?\//.test(ua)) return 'Edge';
+  if (/OPR\/|OPT\/|OPiOS|Opera/.test(ua)) return 'Opera';
+  if (/Firefox\/|FxiOS/.test(ua)) return 'Firefox';
+  if (/Brave/.test(all) || (navigator.brave && ua === navigator.userAgent)) return 'Brave';
+  if (/CriOS|Chrome\//.test(ua)) return 'Chrome';
+  return /Safari\//.test(ua) ? 'Safari' : '';
 }
+/* { name, steps, note }, or null where nothing can be installed (Firefox and DuckDuckGo on a computer). */
+function installWay(ua, ios, brands) {
+  const name = browserIs(ua, brands), droid = /Android/.test(ua);
+  if (name === 'inapp') return { name: '', steps: ['in_w1', 'in_w2', 'in_w3'], copy: true };
+  if (ios) return { name, steps: name === 'Safari' ? ['in_s1', 'in_s2', 'in_s3'] : ['in_s1', 'in_s2', 'in_s3', 'in_s4'], copy: name !== 'Safari' };
+  if (droid) return { name, steps: ['in_a1', 'in_a2', 'in_a3'], prompt: !['Firefox', 'DuckDuckGo'].includes(name), short: name === 'DuckDuckGo' };
+  if (name === 'Firefox' || name === 'DuckDuckGo') return null;
+  if (name === 'Safari') return { name, steps: ['in_m1', 'in_m2'] };
+  return { name, steps: ['in_d1', 'in_d2'], prompt: true };
+}
+const WAY = isApp() ? null : installWay(navigator.userAgent, IOS, navigator.userAgentData && navigator.userAgentData.brands);
+let instWait = false, instDone = false;
+const canInstall = () => !isApp() && !instDone && !!(installEvt || WAY);
+async function copyLink() {
+  const u = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(u); } catch (e) { const i = h('textarea', { style: 'position:fixed;opacity:0' }); i.value = u; (sheetEl || document.body).append(i); i.select(); document.execCommand('copy'); i.remove(); }
+  toast(t('in_copied'));
+}
+function installBody(redraw) {
+  const W = WAY || { name: '', steps: [] };
+  return [installEvt || W.prompt ? h('button', { class: 'go', onclick: () => { if (installEvt) doInstall(); else { instWait = true; redraw(); } } }, I('download'), t('in_go')) : null,
+    instWait && !installEvt ? h('p', { class: 'in-wait', role: 'status' }, t('in_wait')) : null,
+    installEvt ? null : h('div', { class: 'in-steps' }, h('b', null, W.name ? t('in_how', W.name) : t('install')), h('ol', null, W.steps.map((k) => h('li', null, t(k)))), W.short ? h('p', null, t('in_short', W.name)) : null),
+    W.copy ? h('button', { class: 'btn ghost onnavy', onclick: copyLink }, I('copy'), ' ' + t('in_copy')) : null];
+}
+/* First thing a link opens in a browser. */
+function renderInstall() {
+  if (instDone) return splash([h('h2', { role: 'status' }, t('in_done_t')), h('p', null, t('in_done')), h('button', { class: 'quiet', onclick: skipInstall }, t('in_skip'))], true);
+  splash([h('h2', null, t('install')), h('p', null, t('in_sub')), installBody(renderInstall), h('button', { class: 'quiet', onclick: skipInstall }, t('in_skip'))], true);
+}
+function skipInstall() { ls.set('hd_web', '1'); instDone = false; renderLogin(); }
+function installSheet() { if (installEvt) return doInstall(); openSheet([h('h3', null, t('install')), h('div', { class: 'in-sheet' }, installBody(() => { closeSheet(); installSheet(); }), h('button', { class: 'btn ghost', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide')))]); }
 function homeLane() {
   const pv = pollsToVote(), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
   const approval = (icon, title, sub, n, fn) => h('button', { class: 'approval', onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
-  if (installEvt) out.push(approval('download', t('install'), t('install_help'), 0, doInstall));
-  else if (IOS && !navigator.standalone && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('ios_tip'), 0, iosPanel));
+  if (canInstall() && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('install_help'), 0, installSheet));
   if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel));
@@ -2091,7 +2132,7 @@ function viewSettings() {
     h('div', { class: 'block' }, h('h4', null, t('profile')), h('div', { class: 'meta', style: 'margin:-4px 0 10px' }, t('profile_help')),
       h('div', { class: 'field' }, h('label', null, t('email')), email, D.me && D.me.admin ? null : h('div', { class: 'meta', style: 'margin-top:4px;font-size:12.5px' }, t('email_locked_h'))), h('div', { class: 'field' }, h('label', null, t('phone')), phone),
       h('button', { class: 'btn primary', style: 'width:100%', onclick: async () => { try { D.me = await api('setProfile', D.me && D.me.admin ? { email: email.value, phone: phone.value } : { phone: phone.value }); cache(); toast(t('saved')); } catch (e) { toast(errMsg(e)); } } }, t('save'))),
-    installEvt ? h('div', { class: 'block' }, h('h4', null, t('install')), h('div', { class: 'meta', style: 'margin-bottom:10px' }, t('install_help')), h('button', { class: 'btn gold', style: 'width:100%', onclick: doInstall }, I('download'), ' ' + t('install'))) : null,
+    canInstall() ? h('div', { class: 'block' }, h('h4', null, t('install')), h('div', { class: 'meta', style: 'margin-bottom:10px' }, t('install_help')), h('button', { class: 'btn gold', style: 'width:100%', onclick: installSheet }, I('download'), ' ' + t('install'))) : null,
     h('div', { class: 'block' }, h('h4', null, t('version'), h('span', { class: 'badge' }, 'v' + (CFG.version || '1'))),
       h('button', { class: 'btn ghost', style: 'width:100%', onclick: checkUpdate }, I('refresh'), ' ' + t('check_update'))),
     h('button', { class: 'btn danger', style: 'width:100%', onclick: logout }, I('logout'), ' ' + t('logout')));
@@ -2225,7 +2266,8 @@ function registerSW() {
 function applyUpdate() { if (waitingSW) waitingSW.postMessage('skipWaiting'); else location.reload(); }
 async function checkUpdate() { if (!swReg) { location.reload(); return; } await swReg.update().catch(() => {}); setTimeout(() => toast(waitingSW ? t('update_ready') : t('up_to_date')), 1200); }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; render(); });
-async function doInstall() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; render(); }
+window.addEventListener('appinstalled', () => { installEvt = null; instDone = true; if (ls.get(KEY.code)) toast(t('in_done'), 7000); else renderInstall(); });
+async function doInstall() { if (!installEvt) return; installEvt.prompt(); const c = await installEvt.userChoice.catch(() => null); installEvt = null; if (c && c.outcome === 'accepted') instDone = true; render(); }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
 let messaging = null;
 async function initMessaging() {

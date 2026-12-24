@@ -18,6 +18,19 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<script>
+/* The logo film when the installed app opens. It sits before everything else in the page, so it starts while the app is still being read. */
+(function () {
+  try { if (!(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) || sessionStorage.getItem('hd_film')) return; sessionStorage.setItem('hd_film', '1'); } catch (e) { return; }   // once per opening, not again when an update reloads the page
+  var el = document.createElement('div'), end = function () { el.remove(); }; el.className = 'opening'; el.setAttribute('aria-hidden', 'true');
+  // An Android phone has just shown this same logo, still, in the middle of the screen: carry on from that picture, same size and place. An iPhone shows none, so there it fades in.
+  if (/Android/.test(navigator.userAgent)) { el.className += ' on'; var gap = screen.height - innerHeight; if (gap > 0 && gap < 160) el.style.setProperty('--up', -gap / 2 + 'px'); }
+  el.innerHTML = '<div><img alt="" src="icons/logo-512.png"><img alt="" src="icons/logo-512.png"></div>';
+  el.onclick = end; el.onanimationend = function (e) { if (e.target === el) end(); }; document.body.append(el); setTimeout(end, 5000);
+  var go = function () { requestAnimationFrame(function () { el.classList.add('go'); }); };
+  Promise.race([Promise.all([].map.call(el.querySelectorAll('img'), function (i) { return i.decode(); })), new Promise(function (r) { setTimeout(r, 700); })]).then(go, end);
+})();
+</script>
 <div id="root"></div>
 <script src="config.js"></script>
 <script src="i18n.js"></script>

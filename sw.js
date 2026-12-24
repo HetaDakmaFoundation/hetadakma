@@ -1,9 +1,9 @@
 /* Service worker: offline app shell, updates, and (optional) Firebase push notifications. */
-const VERSION = '2.2.3';   // keep equal to config.js; changing it is what makes phones pick up a new release
+const VERSION = '2.2.8';   // keep equal to config.js; changing it is what makes phones pick up a new release
 importScripts('./config.js?v=' + VERSION);
 const CACHE = 'hetadakma-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './pages.css', './i18n.js', './app.js', './config.js', './manifest.webmanifest',
-  './icons/seal.webp', './icons/crest.webp', './icons/icon-192.png', './icons/icon-512.png',
+  './icons/seal.webp', './icons/crest.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-512.png',
   './fonts/abhaya-600.woff2', './fonts/noto-sinhala.woff2', './fonts/manrope.woff2'];
 
 self.addEventListener('install', (e) => {
