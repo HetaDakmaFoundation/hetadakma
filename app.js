@@ -641,15 +641,15 @@ function skipInstall() { ls.set('hd_web', '1'); instDone = false; renderLogin();
 function installSheet() { if (installEvt) return doInstall(); openSheet([h('h3', null, t('install')), h('div', { class: 'in-sheet' }, installBody(() => { closeSheet(); installSheet(); }), h('button', { class: 'btn ghost', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide')))]); }
 function homeLane() {
   const pv = pollsToVote(), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
-  const approval = (icon, title, sub, n, fn) => h('button', { class: 'approval', onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
-  if (canInstall() && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('install_help'), 0, installSheet));
+  const approval = (icon, title, sub, n, fn, kind) => h('button', { class: 'approval ' + (kind || 'waits'), onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
+  if (canInstall() && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('install_help'), 0, installSheet, 'calm'));
   const tw = topicsForMe(); if (tw.length) out.push(approval('topics', t('tp_need'), tw[0].title + ' · ' + t('tp_by', shortDate(tw[0].replyBy)), tw.length, () => { if (tw.length === 1) go('#/Topics/' + tw[0].id); else { F.room = tw[0].room || 'all'; go('#/Topics'); } }));
   if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
   if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
   const td = topDue(); if (td.length) out.push(approval('lock', ROOMS().m0.name, td[0][1].t + ' · ' + shortDate(td[0][1].d), td.length, () => { F.room = 'm0'; go(td.length === 1 ? '#/Topics/' + td[0][0].id : '#/Topics'); }));
-  const lt = D.Topics.filter(lateTalk), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id))); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say')));
+  const lt = D.Topics.filter(lateTalk), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
-  const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel));
+  const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel, 'calm'));
   const dec = decisionsList()[0], min = minutesList()[0], ev = NAV()[0].items.find((x) => x[0] === 'Signups');
   return [out.length ? h('div', { class: 'stack', style: 'gap:10px;border:0;padding:0' }, out) : null, nextMeeting(true),
     h('section', null, h('h2', { class: 'sec' }, t('news')), ev ? item(t('signups'), t('su_when'), () => go('#/Signups')) : null, dec ? item(t('latest_decision'), dec.title + (dec.decisionDate ? ' · ' + shortDate(dec.decisionDate) : ''), () => go('#/Topics/' + dec.id)) : null, min ? item(t('latest_minutes'), min.title + ' · ' + shortDate(min.date), () => go('#/Minutes/' + min.id)) : null, !ev && !dec && !min ? emptyBox() : null),

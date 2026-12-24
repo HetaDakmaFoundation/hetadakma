@@ -5,7 +5,7 @@
 self.APP_CONFIG = {
   // App version – App එක update කරන සෑම වාරයකම මෙම අංකය වැඩි කරන්න (උදා: 1.0.1 → 1.0.2).
   // Increase this every time you upload a new version, so phones pick up the update.
-  version: '2.6.3',
+  version: '2.6.4',
 
   // මුදල් එකතු කිරීමේ ආකාරය / How member money is treated:
   //  'voluntary' – ලියාපදිංචියට සහ නිල බැංකු ගිණුමට පෙර: ස්වේච්ඡා දායකත්ව ("ලැබිය යුතු / ඉතිරි" නොපෙන්වයි)
