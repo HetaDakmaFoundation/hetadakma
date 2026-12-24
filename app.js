@@ -658,7 +658,7 @@ let ACT = null;
 const ACT_L = { status: { Tasks: 'taskStatus', Topics: 'topicStatus', Members: 'memberStatus', Projects: 'projStatus', Registration: 'regStatus', Ideas: 'ideaStatus' }, priority: 'priority', role: 'role', minutesStatus: 'minutesStatus' };
 function actDetail(a) {
   let l; try { l = JSON.parse(a.detail || '[]'); } catch (e) { l = []; }
-  const val = (k, v) => { if (!v) return '—'; const g = k === 'status' ? ACT_L.status[a.type] : ACT_L[k]; if (g && LABELS[g] && LABELS[g][v]) return L(g, v); if (/^\d{4}-\d\d-\d\d$/.test(v)) return prettyDate(v); if (k === 'amount' || k === 'budget') return cash(v); const o = /Id$/.test(k) && (findItem('Topics', v) || findItem('Meetings', v)); return o ? o.title : words(plainText(v)); };
+  const val = (k, v) => { if (!v) return '—'; if (a.type === 'Concerns' && k === 'status') return t('cs_' + v); const g = k === 'status' ? ACT_L.status[a.type] : ACT_L[k]; if (g && LABELS[g] && LABELS[g][v]) return L(g, v); if (/^\d{4}-\d\d-\d\d$/.test(v)) return prettyDate(v); if (k === 'amount' || k === 'budget') return cash(v); const o = /Id$/.test(k) && (findItem('Topics', v) || findItem('Meetings', v)); return o ? o.title : words(plainText(v)); };
   const long = (v) => String(v || '').length > 40;
   return l.map(([k, x, y]) => { const n = I18N[lang]['af_' + k] ? t('af_' + k) : k; return h('small', { class: 'chg' }, h('b', null, n), x === undefined || (long(x) && long(y)) ? null : [': ', val(k, x), ' → ', val(k, y)]); });
 }
@@ -679,8 +679,8 @@ function viewActivity() {
   const u = (D.users || []).find((x) => x.name === key);
   return h('div', { style: 'max-width:760px' }, head,
     u ? h('div', { class: 'meta', style: 'margin:12px 0' }, u.lastSeen ? t('act_seen', prettyDate(u.lastSeen.slice(0, 10)) + ' ' + u.lastSeen.slice(11, 16)) : t('act_never')) : null,
-    ACT.rows.length ? h('div', { class: 'feed' }, ACT.rows.map((a) => { const d = (a.at || '').slice(0, 10), hd = d !== day ? h('h2', { class: 'sec' }, prettyDate(d)) : null; day = d; const can = DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId);
-      return [hd, h('div', { class: 'it', onclick: can ? () => go('#/' + a.type + '/' + a.refId) : null }, h('span', { class: 'atime' }, (a.at || '').slice(11, 16)),
+    ACT.rows.length ? h('div', { class: 'feed' }, ACT.rows.map((a) => { const d = (a.at || '').slice(0, 10), hd = d !== day ? h('h2', { class: 'sec' }, prettyDate(d)) : null; day = d; const cn = a.type === 'Concerns' && inboxOf().find((c) => c.id === a.refId), can = cn || (DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId));
+      return [hd, h('div', { class: 'it', onclick: can ? () => (cn ? concernView(cn) : go('#/' + a.type + '/' + a.refId)) : null }, h('span', { class: 'atime' }, (a.at || '').slice(11, 16)),
         h('div', { class: 'tx' }, key && key !== '*' ? null : [h('b', null, a.who), ' '], a.type && I18N[lang]['t_' + a.type] ? t('t_' + a.type) + ' ' : '', t('a_' + a.action), a.summary ? [' ', h('q', null, words(a.summary))] : null, actDetail(a)))]; })) : ACT.busy ? h('div', { class: 'skel' }) : emptyBox(),
     ACT.rows.length && ACT.rows.length < ACT.total ? h('button', { class: 'btn', style: 'width:100%;margin-top:16px', disabled: !!ACT.busy, onclick: (e) => { e.currentTarget.disabled = true; loadAct(key, ACT.rows.length); } }, t('act_more')) : null);
 }
