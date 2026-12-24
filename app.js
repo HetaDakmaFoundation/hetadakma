@@ -94,14 +94,18 @@ const initials = (n) => {
 async function api(action, payload) {
   if (window.__mockApi) return window.__mockApi(action, payload || {});
   if (!/^https:\/\//.test(CFG.apiUrl || '')) throw new Error('not_configured');
-  const res = await fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: ls.get(KEY.code), dev: devId() }, payload || {})) });
+  const ac = new AbortController(), lim = setTimeout(() => ac.abort(), /^ai/.test(action) ? 200000 : 60000);   // a dead connection must not leave the app turning for ever
+  try {
+  const res = await fetch(CFG.apiUrl, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: ls.get(KEY.code), dev: devId() }, payload || {})) });
   const j = await res.json();
   if (!j.ok) throw new Error(j.error || 'error');
   return j.data;
+  } catch (e) { throw e.name === 'AbortError' ? new Error('slow_net') : e; } finally { clearTimeout(lim); }
 }
 function errMsg(e) {
   const m = (e && e.message) || String(e);
   if (m === 'Failed to fetch' || m.includes('NetworkError')) return t('offline_write');
+  if (m === 'slow_net') return t('slow_net');
   if (m === 'not_configured') return t('not_configured');
   if (m === 'ai_not_configured') return t('ai_off');
   if (m === 'audio_too_large') return t('ai_audio_big');
@@ -437,7 +441,7 @@ function ledger(label, amount, o) {
 function splash(body) {
   document.body.classList.remove('home-top');
   root.replaceChildren(h('main', { class: 'splash', style: 'width:auto;margin:0;padding:34px 20px' }, h('div', { class: 'loader' + (body ? '' : ' on') }, h('img', { src: 'icons/seal.webp', alt: '', width: 112, height: 112 })), h('h1', null, t('appName')), h('div', { class: 'caps' }, 'HETA DAKMA FOUNDATION'),
-    body ? h('div', { class: 'signin' }, body) : h('p', { class: 'sr', role: 'status' }, t('loading')), body ? langSwitch(false) : null));
+    body ? h('div', { class: 'signin' }, body, installEvt || (IOS && !navigator.standalone) ? h('button', { class: 'btn ghost onnavy', style: 'width:100%;margin-top:14px', onclick: () => (installEvt ? doInstall() : iosPanel()) }, I('download'), ' ' + t('install')) : null) : h('p', { class: 'sr', role: 'status' }, t('loading')), body ? langSwitch(false) : null));
 }
 /* First load: the branded opening screen while the data comes in; if it cannot come in, say so and offer a retry. */
 function renderOpening() {
@@ -1745,6 +1749,12 @@ let srOff = APPLE || Date.now() - Number(ls.get('hd_sr_bad') || 0) < 7 * 864e5;
 function srBad(V) { spLiveEnd(V); srOff = true; ls.set('hd_sr_bad', String(Date.now())); V.step = 'idle'; toast(t('sp_switch'), 8000); vnStart(); }
 /* Some phones repeat the whole sentence in every result instead of only the new words: keep the longer one, not both. */
 function srText(list) { const parts = []; for (const r of list) { const s = r[0].transcript.trim(), n = parts.length; if (!s) continue; if (n && s.startsWith(parts[n - 1])) parts[n - 1] = s; else parts.push(s); } return parts.join(' '); }
+/* Microphone refused: the steps for this very phone, not a hint about an address bar that may show nothing. */
+function micPanel() {
+  const own = navigator.standalone || matchMedia('(display-mode: standalone)').matches, k = IOS ? 'mi' : /Android/.test(navigator.userAgent) ? (own ? 'mw' : 'ma') : 'mp';
+  openSheet([h('h3', null, t('mic_title')), h('ol', { class: 'rd-list' }, [1, 2, 3, 4].map((n) => k + '_' + n).filter((x) => I18N.si[x]).map((x) => h('li', null, t(x)))),
+    h('button', { class: 'btn', style: 'margin-top:14px;width:100%', onclick: () => { closeSheet(); location.reload(); } }, t('mic_again'))]);
+}
 function spPaint(V) { const el = document.getElementById('spLive'), s = [V.said, V.now].filter(Boolean).join(' '); if (!el) return; el.textContent = s ? words(s) : t('sp_listening'); el.classList.toggle('empty', !s); el.scrollTop = el.scrollHeight; }
 function spStart() {
   const V = VN; if (!SR || srOff) return vnStart();
@@ -1758,7 +1768,7 @@ function spStart() {
     r.onend = () => {
       if (V.sr !== r) return; V.said = [V.said, V.now].filter(Boolean).join(' '); V.now = ''; const er = V.srErr; V.srErr = '';
       if (!V.stopped && !heardAny && (['language-not-supported', 'service-not-allowed', 'network'].includes(er) || (CFG.demo && er))) { spLiveEnd(V); srOff = true; V.step = 'idle'; vnStart(); return; }
-      if (!V.stopped && (er === 'not-allowed' || er === 'audio-capture')) { spLiveEnd(V); V.step = 'idle'; render(); toast(t(er === 'audio-capture' ? 'sp_nomic' : 'sp_micoff'), 8000); return; }
+      if (!V.stopped && (er === 'not-allowed' || er === 'audio-capture')) { spLiveEnd(V); V.step = 'idle'; render(); if (er === 'audio-capture') toast(t('sp_nomic'), 8000); else micPanel(); return; }
       quick = Date.now() - at < 400 ? quick + 1 : 0;   // a browser that keeps closing at once is not asked for ever
       if (!V.stopped && quick < 4 && Date.now() - t0 < SPMAX * 1000) { try { listen(); return; } catch (e) { /* finish with what was heard */ } }
       spLiveDone(V);
@@ -1901,7 +1911,7 @@ async function vnStart() {
     src.connect(proc); proc.connect(V.ctx.destination); V.proc = proc; V.sim = false;
   } catch (e) {
     try { V.ctx && V.ctx.close(); } catch (x) { /* never opened */ }
-    if (!CFG.demo) { toast(t(e && e.name === 'NotFoundError' ? 'sp_nomic' : e && e.name === 'NotReadableError' ? 'sp_micbusy' : 'sp_micoff'), 8000); return; }
+    if (!CFG.demo) { V.step = 'idle'; render(); if (e && e.name === 'NotFoundError') toast(t('sp_nomic'), 8000); else if (e && e.name === 'NotReadableError') toast(t('sp_micbusy'), 8000); else micPanel(); return; }
     V.sim = true; toast(t('vn_demo_sim'), 4000);   // preview sandbox: simulate so the flow can be seen
   }
   V.step = 'rec'; V.paused = false; V.t0 = Date.now(); V.acc = 0; render(); vnTick();
@@ -2214,7 +2224,7 @@ function registerSW() {
 }
 function applyUpdate() { if (waitingSW) waitingSW.postMessage('skipWaiting'); else location.reload(); }
 async function checkUpdate() { if (!swReg) { location.reload(); return; } await swReg.update().catch(() => {}); setTimeout(() => toast(waitingSW ? t('update_ready') : t('up_to_date')), 1200); }
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (D) render(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; render(); });
 async function doInstall() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; render(); }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
 let messaging = null;

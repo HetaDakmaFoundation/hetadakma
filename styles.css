@@ -415,3 +415,4 @@ main.home { position: relative; }
 .qa-mic { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; margin: 6px 0 4px; padding: 12px 16px; border-radius: var(--corner); background: #102547; color: #FAF6EC; text-align: left; border: 1px solid #E1C285; }
 .qa-mic .ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #E8C686; color: #102547; } .qa-mic span:nth-child(2) { flex: 1; min-width: 0; font-weight: 600; } .qa-mic small { display: block; font-weight: 400; font-size: 13px; line-height: 1.5; color: #D5DCEA; }
 .areatabs + * { margin-top: 22px; } .areatabs + div > .pagehead:first-child { margin-top: 0; padding-top: 0; }
+.signin .btn.onnavy { color: #F7F4EC; border-color: #E1C285; background: transparent; } .signin .btn.onnavy svg { color: #E1C285; }
