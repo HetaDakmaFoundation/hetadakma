@@ -799,7 +799,7 @@ function meetingCard(m) {
   return h('div', { class: 'card', onclick: () => go('#/Meetings/' + m.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, m.title), up ? h('span', { class: 'badge gold' }, t('upcoming')) : (m.minutes ? h('span', { class: 'badge ' + (m.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', m.minutesStatus || 'draft')) : null)),
     h('div', { class: 'meta' }, h('span', null, I('cal'), prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : '')), m.place ? h('span', null, I('pin'), m.place) : null,
-      m.attendance ? h('span', null, I('users'), m.attendance) : null));
+      m.attendance ? h('span', null, I('users'), m.attendance) : null, meetKind(m) === 'op' ? h('span', null, I('lock'), t('mk_op_s')) : null));
 }
 function pollCard(p) {
   const n = Object.keys(p.votes || {}).length, mine = me() in (p.votes || {});
@@ -1064,6 +1064,12 @@ function talkSheet(x, step) {
     try { const r = await api('talked', { id: x.id, step, date: d.value, text: tx.value }); upsert('Topics', r.topic); if (r.comment) upsert('Comments', r.comment); closeSheet(); render(); toast(t('saved')); } catch (e2) { btn.disabled = false; toast(errMsg(e2)); } } },
     ag ? h('div', { class: 'field' }, h('label', { for: 'tk_d' }, t('tk_day')), d, dayFor(d)) : null, f(t(ag ? 'tk_note' : 'tk_why'), tx), er, btn)]);
 }
+/* Whose meeting it is: members are told only of the society's own. Guessed from the name, and always shown so it can be corrected. */
+const meetKind = (m) => m.kind || (!/මෙහෙයුම්|කමිටු|කාරක|operation|committee/i.test(m.title || '') && /සභා|රැස්වීම් අංක|general|assembly/i.test(m.title || '') ? 'sabha' : 'op');
+function kindForm(inputs, it) {
+  const k = inputs.kind; let own = !!it.id && !!it.kind; k.value = meetKind(it); const see = h('div', { class: 'meta seeline', role: 'status' }), say = () => { see.textContent = t(k.value === 'sabha' ? 'mk_sabha_d' : 'mk_op_d'); }; k.parentNode.append(see);
+  k.addEventListener('change', () => { own = true; say(); }); inputs.title.addEventListener('input', () => { if (!own) { k.value = meetKind({ title: inputs.title.value }); say(); } }); say();
+}
 /* ---------- mistakes caught before anything is saved ---------- */
 /* what a new entry cannot do without, beyond the fields always needed: [field, words] */
 function mustFill(type, o, inputs) {
@@ -1077,7 +1083,7 @@ function mustFill(type, o, inputs) {
 function askTwice(type, o) {
   const same = (x, y) => String(x || '').trim() === String(y || '').trim(), num = (p) => String(p || '').replace(/\D/g, '').slice(-9);
   if (type === 'Finance') { if (D.Finance.some((f) => f.date === o.date && Number(f.amount) === Number(o.amount) && f.type === o.type && same(f.member, o.member) && same(f.forMonth, o.forMonth))) return t('ak_money'); if (o.category === 'contributions' && o.type !== 'expense' && D.Finance.some((f) => f.member === o.member && f.forMonth === o.forMonth && f.type !== 'expense')) return t('ak_fee', o.member, monthName(o.forMonth)); if (Number(o.amount) >= 20000) return t('ak_big', cash(o.amount)); }
-  if (type === 'Meetings') { const m = D.Meetings.find((x) => x.date === o.date); if (m) return t('ak_meet', m.title); if (o.date >= today() && o.date < plusDays(14) && !/විශේෂ|special/i.test(o.title)) return t('ak_14'); }
+  if (type === 'Meetings') { const m = D.Meetings.find((x) => x.date === o.date); if (m) return t('ak_meet', m.title); if (meetKind(o) === 'sabha' && o.date >= today() && o.date < plusDays(14) && !/විශේෂ|special/i.test(o.title)) return t('ak_14'); }
   if (type === 'Members') { const m = D.Members.find((x) => same(x.name, o.name) || (num(o.phone).length === 9 && num(x.phone) === num(o.phone))); if (m) return t('ak_member', m.name); }
   if (type === 'Tasks') { const m = D.Tasks.find((x) => x.status !== 'done' && same(x.title, o.title) && same(x.owner, o.owner)); if (m) return t('ak_task'); }
   return '';
@@ -1242,7 +1248,7 @@ function detailView(type, id) {
       linked(t('related_polls'), D.Polls.filter((p) => p.topicId === x.id), pollCard, t('new_poll_for'), () => openForm('Polls', { topicId: x.id, question: '' })), h('div', { class: 'toolbar' }, TX.buttons, TX.up, editBtn)];
   } else if (type === 'Meetings') {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
-      kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance]])];
+      kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance], [t('mk'), t(meetKind(x) === 'sabha' ? 'mk_sabha' : 'mk_op')]])];
     body = [h('div', { class: 'toolbar' }, x.minutes ? h('button', { class: 'btn primary wide', onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF')),
       block(t('agenda'), x.agenda), block(t('minutes'), x.minutes),
       x.date >= today() && D.Topics.some((k) => k.status === 'sabha') ? h('div', { class: 'block' }, h('h4', null, t('rs_sabha')), D.Topics.filter((k) => k.status === 'sabha').map(topicCard)) : null,
@@ -1418,7 +1424,7 @@ const FORMS = {
     ROOMS().r1 && !it.id && it.status !== 'decided' && !it.meetingId ? ['room', t('tp_room') + ' *', 'sel', roomList()] : null, it.status === 'decided' ? null : ['replyBy', t('tp_replyby') + ' *', 'date']]
     .concat((it.id && !it.room) || it.status === 'decided' || it.meetingId ? [['raisedBy', t('raised_by'), 'list', people()],
     ['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))]] : []).concat([projectField()]).filter(Boolean), req: ['title'] },
-  Meetings: { title: 'qa_meeting', fields: () => [['title', t('title') + ' *', 'text'], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
+  Meetings: { title: 'qa_meeting', fields: () => [['title', t('title') + ' *', 'text'], ['kind', t('mk') + ' *', 'sel', [['sabha', t('mk_sabha')], ['op', t('mk_op')]]], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
     ['agenda', t('agenda'), 'area'], ['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']], req: ['title', 'date'] },
   Finance: { title: 'qa_finance', fields: () => [['type', t('type'), 'sel', opts('finType')], ['amount', t('amount') + ' *', 'number'], ['date', t('date') + ' *', 'date'], ['category', t('category'), 'sel', opts('finCat')],
     ['description', t('description'), 'text'], ['member', t('member'), 'list', people()], ['forMonth', t('for_month'), 'month'], ['receipt', t('receipt'), 'text']], req: ['amount', 'date'] },
@@ -1476,6 +1482,7 @@ function drawForm(type, item) {
     inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); const er = inp.parentNode.querySelector('.err'); if (er) er.remove(); });
   });
   if (type === 'Topics') whereForm(inputs, it);
+  if (type === 'Meetings') kindForm(inputs, it);
   if (type === 'Ideas') ideaForm(inputs, it);
   if (!isEdit && type === 'Tasks' && !it.owner) inputs.owner.value = '';
   const actions = h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeSheet }, t('cancel')), h('button', { class: 'btn primary', type: 'submit' }, t('save')));
