@@ -60,6 +60,7 @@ const P = {
   report: 'M5 3H19V21H5Z M9 9H15M9 14H15', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   poll: 'M4 19V12M12 19V5M20 19V9', back: 'M15 5L8 12L15 19', refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
   chev: 'M9 5L16 12L9 19', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', cal: 'M3 6H21V21H3Z M3 10H21M8 3V7M16 3V7',
+  like: 'M7 11l4-9a3 3 0 0 1 3 3v4h5.7a2 2 0 0 1 2 2.3l-1.4 9a2 2 0 0 1-2 1.7H7zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3', unlike: 'M17 13l-4 9a3 3 0 0 1-3-3v-4H4.3a2 2 0 0 1-2-2.3l1.4-9a2 2 0 0 1 2-1.7H17zM17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3',
   pin: 'M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', chat: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l2-5.2a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z',
   paste: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM9 13h6M9 17h4',
   clip: 'M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z', file: 'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7',
@@ -198,7 +199,7 @@ const desc = (k) => (a, b) => String(b[k] || '').localeCompare(String(a[k] || ''
 const pollsToVote = () => D.Polls.filter((p) => p.status === 'open' && !(me() in (p.votes || {})));
 const near = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) <= 6e5;
 /* a comment that was sent twice by mistake is shown once */
-const commentsOf = (id) => { const l = D.Comments.filter((c) => c.parentId === id).sort((a, b) => a.at.localeCompare(b.at)); return l.filter((c, i) => !l.some((x, j) => j < i && x.author === c.author && x.text === c.text && near(x.at, c.at))); };
+const commentsOf = (id) => { const l = D.Comments.filter((c) => c.parentId === id && !isAg(c)).sort((a, b) => a.at.localeCompare(b.at)); return l.filter((c, i) => !l.some((x, j) => j < i && x.author === c.author && x.text === c.text && near(x.at, c.at))); };
 const filesOf = (id) => D.Files.filter((f) => f.parentId === id);
 function totals(list) {
   let inc = 0, exp = 0; (list || D.Finance).forEach((f) => { const a = Number(f.amount) || 0; if (f.type === 'expense') exp += a; else inc += a; });
@@ -213,7 +214,7 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); window.scr
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Letters: 'lt_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'Speak' || a === 'Voice') return 'home'; const ar = areaOf(a); if (ar && ['Tasks', 'Meetings'].includes(ar.k)) return ar.k; if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai' || a === 'Desk') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
@@ -232,7 +233,7 @@ function NAV() {
     { g: 'ar_meet', k: 'Meetings', icon: 'meet', items: [['Meetings', 'meet', 'meetings'], ['Minutes', 'book', 'minutes_lib'], ['Topics', 'topics', 'topics_all', topicsForMe().length || null], ['Decisions', 'check', 'decisions'], ['Polls', 'poll', 'polls', pollsToVote().length || null]] },
     { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Fees', 'money', 'fees'], canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null] },
     { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
-    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
+    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Letters', 'file', 'lt_title'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
     { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
   ].map((x) => Object.assign(x, { items: x.items.filter((i) => i && !basicOut(i[0])) })).filter((x) => x.items.length).map((x) => (basicOut(x.k) ? Object.assign(x, { k: x.items[0][0] }) : x));
 }
@@ -253,7 +254,7 @@ function render() {
     const V = { home: viewHome, Tasks: viewTasks, Topics: () => { F.topicSeg = 'topics'; return viewTopics(); }, Polls: () => { F.topicSeg = 'polls'; return viewTopics(); }, Decisions: viewDecisions, menu: viewMenu, more: viewMenu,
       Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Voice: viewVoice, Speak: viewSpeak, Say: viewSay, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
       Registration: viewRegistration, Officers: viewOfficers, Contacts: viewContacts, Ideas: viewIdeas, Register: viewRegister, Members: viewMembers, Reports: viewReports, Settings: viewSettings, Devices: viewDevices,
-      Requests: viewRequests, Till: viewTill, Pack: viewPack, Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
+      Requests: viewRequests, Till: viewTill, Pack: viewPack, Letters: () => bkView('Letters', t('lt_title')), Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
     if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
     else if (r.a === 'Projects' && r.b) { view = projectView(r.b); title = t('dt_Projects'); }
     else if (r.a === 'Minutes' && r.b) { view = minutesReader(r.b); title = t('minutes'); }
@@ -322,7 +323,7 @@ function renderLogin(err) {
     const code = inp.value.trim().toUpperCase(); if (code.length < 4) { bad(t('login_bad')); inp.focus(); return; }
     btn.disabled = true; lab.textContent = t('loading');
     ls.set(KEY.code, code);
-    try { const u = await api('login'); if (u.lang && !ls.get(KEY.lang)) lang = u.lang; D = null; LOAD_ERR = null; render(); load(); }
+    try { const u = await api('login'); if (!ls.get('hd_tour')) ls.set('hd_tour', 'go'); if (u.lang && !ls.get(KEY.lang)) lang = u.lang; D = null; LOAD_ERR = null; render(); load(); }
     catch (e) {
       if (/^device_/.test(e.message)) { gateFrom(e.message); return; }
       ls.del(KEY.code); bad((e.message === 'auth_invalid') ? t('login_bad') : errMsg(e)); btn.disabled = false; lab.textContent = t('login_btn');
@@ -337,7 +338,7 @@ function langSwitch(light) {
   return h('div', { class: 'langsw' + (light ? ' light' : '') }, b('si', 'සිංහල'), b('en', 'English'));
 }
 function setLang(code) { lang = code; ls.set(KEY.lang, code); render(); if (D && D.me) api('setProfile', { lang: code }).catch(() => {}); }
-async function logout() { if (ls.get('hd_push')) await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 4000))]); GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); ls.del(DKEY); if (DK) clearTimeout(DK.timer); DK = null; PK = null; TL = { tab: '', ask: '', rep: '' }; ls.del(BKEY); ls.del(OKEY); OUTBOX = null; if (BD) clearTimeout(BD.timer); BD = null; D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
+async function logout() { if (ls.get('hd_push')) await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 4000))]); GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); ls.del(DKEY); if (DK) clearTimeout(DK.timer); DK = null; BK.Letters = null; PK = null; TL = { tab: '', ask: '', rep: '' }; ls.del(BKEY); ls.del(OKEY); OUTBOX = null; if (BD) clearTimeout(BD.timer); BD = null; D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
 
 /* ------------------------------------------------------------------ v1.7 device check
    Each officer's code works on the device(s) registered for them. A new device needs a one-time code sent
@@ -473,7 +474,7 @@ function renderOpening() {
 /* Back to where the page belongs, in the page heading (all pages except the four main ones). */
 function backLink(main, title, r) {
   const up = { Tasks: 'Tasks', Meetings: 'Meetings', Minutes: 'Minutes', Projects: 'Projects', Finance: 'Finance', Members: 'Members', Polls: 'Polls', Topics: (findItem('Topics', r.b) || {}).status === 'decided' ? 'Decisions' : 'Topics' }[r.a];
-  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' ? go('#/Finance') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' ? t('finance') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
+  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' ? go('#/Finance') : r.a === 'Letters' && r.b ? go('#/Letters') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' ? t('finance') : r.a === 'Letters' && r.b ? t('lt_title') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
   let ph = main.querySelector('.pagehead');
   if (!ph) { ph = h('div', { class: 'pagehead' }, h('h1', null, title)); main.firstChild.prepend(ph); }
   let acts = ph.querySelector('.ph-actions'); if (!acts) { acts = h('div', { class: 'ph-actions' }); acts.append(...[...ph.children].filter((e) => e.tagName === 'BUTTON')); ph.append(acts); }
@@ -671,6 +672,7 @@ function homeRows() {
   const nb = dkNotice(); if (nb) out.push(approval('meet', t('dk_home'), t('dk_by', shortDate(dkRule(nb).by)), 0, () => go('#/Desk/' + nb.id), dkRule(nb).by < plusDays(3) ? 'late' : 'waits'));
   const nl = dkMay() && myTasks().some((x) => x.dueDate === today()) && D.Meetings.find((m) => m.date === today() && !(m.dk && m.dk.s === 'done')); if (nl) out.push(approval('meet', t('dk_today'), nl.title + (nl.time ? ' · ' + clock(nl.time) : ''), 0, () => go('#/Desk/' + nl.id)));
   if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups')));
+  if (wkDue()) out.push(approval('share', t('wk_t'), t('wk_d'), 0, wkSheet));
   if (D.me && D.me.role === 'treasurer') { const l = tlNotes(); if (l.length) out.push(approval('wallet', t('tl_home'), l[0][0].member, l.length, () => { TL.tab = 'got'; go('#/Till'); }, 'calm')); }
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
@@ -816,11 +818,11 @@ function statusBadge(g, s) {
   return h('span', { class: 'badge ' + cls }, L(g, s));
 }
 function topicCard(x) {
-  const nt = D.Tasks.filter((k) => k.topicId === x.id).length, nc = commentsOf(x.id).length, np = D.Polls.filter((p) => p.topicId === x.id).length;
+  const nt = D.Tasks.filter((k) => k.topicId === x.id).length, nc = commentsOf(x.id).length, np = D.Polls.filter((p) => p.topicId === x.id).length, ag = agOf(x.id);
   return h('div', { class: 'card', onclick: () => go('#/Topics/' + x.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, x.title), lateTalk(x) ? h('span', { class: 'badge amber' }, t('tk_late')) : needsMe(x) ? h('span', { class: 'badge red' }, t('tp_need')) : statusBadge('topicStatus', x.status)),
     h('div', { class: 'meta' }, x.replyBy && liveTopic(x) ? h('span', null, I('clock'), t('tp_by', shortDate(x.replyBy))) : null, x.raisedBy ? h('span', null, I('user'), x.raisedBy) : null, x.date ? h('span', null, I('cal'), prettyDate(x.date)) : null,
-      h('span', { class: 'counts' }, nt ? h('span', null, I('tasks'), nt) : null, np ? h('span', null, I('poll'), np) : null, nc ? h('span', null, I('chat'), nc) : null)),
+      h('span', { class: 'counts' }, nt ? h('span', null, I('tasks'), nt) : null, np ? h('span', null, I('poll'), np) : null, nc ? h('span', null, I('chat'), nc) : null, ag.y.length ? h('span', null, I('like'), ag.y.length) : null, ag.n.length ? h('span', null, I('unlike'), ag.n.length) : null)),
     x.decision ? h('div', { class: 'decision' }, x.decision) : (plainText(x.details) ? h('div', { class: 'body' }, plainText(x.details).slice(0, 160)) : null));
 }
 function meetingCard(m) {
@@ -847,6 +849,7 @@ function financeCard(f) {
 /* ------------------------------------------------------------------ views */
 function greeting() { const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Colombo' }).format()); return t(hr >= 5 && hr < 12 ? 'good_morning' : hr >= 12 && hr < 18 ? 'good_afternoon' : 'good_evening'); }
 function viewHome() {
+  tourMaybe();
   const rows = homeRows(), open = openTasks(), late = open.filter(isLate), mrec = memberOf(me()), first = firstName(lang === 'en' && mrec && mrec.nameEn || me());
   const due = myTasks().filter((x) => x.dueDate === today())[0], meetNow = D.Meetings.find((m) => m.date === today());
   const mine = myTasks().filter((x) => x !== due).sort(byDue), theirs = late.filter((x) => x.owner !== me()).sort(byDue);
@@ -1199,7 +1202,7 @@ function viewTasks() {
 const ROOMS = () => D.rooms || { all: { name: '', names: (D.users || []).map((u) => u.name) } };
 const roomOf = (x) => (x.room === 'm0' || x.room === 'r1' ? x.room : 'all');
 const roomList = () => { const R = ROOMS(); return [R.r1 ? ['r1', R.r1.name] : null, ['all', R.all.name], R.m0 ? ['m0', R.m0.name] : null].filter(Boolean); };
-const saidBy = (x, n) => D.Comments.some((c) => c.parentId === x.id && c.author === n) || D.Polls.some((p) => p.topicId === x.id && n in (p.votes || {}));
+const saidBy = (x, n) => D.Comments.some((c) => c.parentId === x.id && (c.author === n || likesOf(c).includes(n))) || D.Polls.some((p) => p.topicId === x.id && n in (p.votes || {}));
 const liveTopic = (x) => (x.status === 'open' || x.status === 'discussing') && !x.movedTo;
 const needsMe = (x) => liveTopic(x) && !!x.replyBy && x.createdBy !== me() && !saidBy(x, me());
 const topicsForMe = () => D.Topics.filter(needsMe).sort((a, b) => a.replyBy.localeCompare(b.replyBy));
@@ -1287,7 +1290,7 @@ function topicRooms() {
     k === 'all' && decisionsList().length ? item(t('decisions'), decisionsList().length + '', () => go('#/Decisions')) : null);
 }
 function topicExtras(x) {
-  const R = ROOMS(), k = roomOf(x), names = (R[k] || R.all).names.filter((n) => n !== x.createdBy), said = names.filter((n) => saidBy(x, n)), left = names.filter((n) => !said.includes(n));
+  const R = ROOMS(), k = roomOf(x), names = (R[k] || R.all).names.filter((n) => n !== x.createdBy && (joined(n) || saidBy(x, n))), said = names.filter((n) => saidBy(x, n)), left = names.filter((n) => !said.includes(n));
   const url = location.origin + location.pathname + '#/Topics/' + x.id, wa = t('tp_wa_t', (R[k] || R.all).name || t('appName'), x.title, x.replyBy ? t('tp_wa_by', fullDate(x.replyBy)) : '', url);
   return { room: R.r1 ? (R[k] || {}).name : '',
     buttons: [liveTopic(x) && canDo('Topics') ? h('button', { class: 'btn primary wide', onclick: () => talkedSheet(x) }, I('check'), ' ' + t('tk_done')) : null,
@@ -1557,7 +1560,7 @@ function detailView(type, id) {
   } else if (type === 'Topics') {
     const TX = topicExtras(x);
     head = [h('div', { class: 'row' }, statusBadge('topicStatus', x.status), TX.room ? h('span', { class: 'badge gold' }, TX.room) : null), h('h2', null, x.title), kv([[t('raised_by'), x.raisedBy], [t('date'), prettyDate(x.date)], [t('tp_replyby'), liveTopic(x) ? prettyDate(x.replyBy) : ''], [t('related_meeting'), (findItem('Meetings', x.meetingId) || {}).title]])];
-    body = [TX.track, TX.way, block(t('details'), plainText(x.details)), TX.from, TX.prop, commentsBlock(type, x.id), TX.said, projectRow(x),
+    body = [TX.track, TX.way, block(t('details'), plainText(x.details)), TX.from, TX.prop, agBar(x), commentsBlock(type, x.id), TX.said, projectRow(x),
       decisionTasks(x).length ? meter(decisionTasks(x).filter((k) => k.status === 'done').length, decisionTasks(x).length) : null,
       x.decision ? h('div', { class: 'block mark' }, h('h4', null, h('span', null, I('star', 'h4i'), t('decision')), h('span', { class: 'meta' }, prettyDate(x.decisionDate))), h('div', { class: 'txt' }, x.decision)) : null,
       x.room ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.topicId === x.id).sort(byDue), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { topicId: x.id }) : null),
@@ -1627,10 +1630,10 @@ window.addEventListener('online', () => setTimeout(outAll, 800));
 function commentsBlock(type, id) {
   const ta = h('textarea', { rows: '1', 'aria-label': t('write_comment'), placeholder: t('write_comment'), oninput: (e) => { CDRAFT[id] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; } });
   if (CDRAFT[id]) ta.value = CDRAFT[id];
-  const head = h('h4'), box = h('div'), row = (n, side, text, cls) => h('div', { class: 'comment' + (n === me() ? ' me' : '') + (cls || '') }, h('span', { class: 'avatar' }, initials(n)), h('div', { class: 'bub' }, h('div', { class: 'who' }, n, side), h('div', { class: 'msg' }, text)));
+  const head = h('h4'), box = h('div'), row = (n, side, text, cls, c) => h('div', { class: 'comment' + (n === me() ? ' me' : '') + (cls || '') }, h('span', { class: 'avatar' }, initials(n)), h('div', { class: 'bub' }, h('div', { class: 'who' }, n, side), h('div', { class: 'msg' }, text), c ? likeRow(c) : null));
   const draw = () => {
     const list = commentsOf(id), out = outbox().filter((p) => p.id === id); head.textContent = t('comments') + (list.length + out.length ? ' (' + (list.length + out.length) + ')' : '');
-    box.replaceChildren(...list.map((c) => row(c.author, h('span', null, ago(c.at)), c.text)), ...out.map((p) => row(me(), p.bad ? [h('span', { class: 'cm-bad' }, t('cm_bad')), h('button', { type: 'button', class: 'linkbtn', onclick: () => outSend(p, draw) }, I('refresh'), t('cm_again'))] : h('span', { class: 'cm-go', role: 'status' }, t('cm_go')), p.text, p.bad ? ' bad' : ' going')));
+    box.replaceChildren(...list.map((c) => row(c.author, h('span', null, ago(c.at)), c.text, '', c)), ...out.map((p) => row(me(), p.bad ? [h('span', { class: 'cm-bad' }, t('cm_bad')), h('button', { type: 'button', class: 'linkbtn', onclick: () => outSend(p, draw) }, I('refresh'), t('cm_again'))] : h('span', { class: 'cm-go', role: 'status' }, t('cm_go')), p.text, p.bad ? ' bad' : ' going')));
   };
   const send = () => { const text = ta.value.trim(); if (!text) return; const p = { type, id, text }; ta.value = ''; ta.style.height = 'auto'; delete CDRAFT[id]; ta.blur(); outbox().push(p); outKeep(); outSend(p, draw); };
   draw();
@@ -1870,6 +1873,7 @@ function viewReports() {
   const from = h('input', { type: 'date', value: today().slice(0, 4) + '-01-01', class: 'searchbox', style: 'margin:0' }), to = h('input', { type: 'date', value: today(), class: 'searchbox', style: 'margin:0' });
   const mSel = h('select', { class: 'searchbox', style: 'margin:0' }, D.Meetings.slice().sort(desc('date')).map((m) => h('option', { value: m.id }, prettyDate(m.date) + ' – ' + m.title)));
   return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('reports'))),
+    D.basic ? null : h('div', { style: 'margin:0 0 16px' }, dkBtn(t('wk_t'), 'share', wkSheet, 'gold wide')),
     card('report', t('r_monthly'), t('r_monthly_d'), h('div', { class: 'field' }, h('label', null, t('month')), month), () => openReport('monthly', { month: month.value })),
     card('money', t('r_finance'), t('r_finance_d'), h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', null, t('from')), from), h('div', { class: 'field' }, h('label', null, t('to')), to)), () => openReport('finance', { from: from.value, to: to.value })),
     D.Meetings.length ? card('meet', t('r_minutes'), t('r_minutes_d'), h('div', { class: 'field' }, h('label', null, t('meeting')), mSel), () => openReport('minutes', { meetingId: mSel.value })) : null,
@@ -2780,6 +2784,7 @@ function viewSettings() {
   return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('settings'))),
     h('div', { class: 'block' }, h('h4', null, t('language')), langSwitch(true)),
     h('div', { class: 'block' }, h('h4', null, t('appearance')), tabs([['day', t('th_day')], ['night', t('th_night')], ['system', t('th_system')]], themePref(), setTheme)),
+    sizeBlock(), h('div', { class: 'block' }, h('h4', null, t('gd_t')), h('button', { type: 'button', class: 'btn ghost', style: 'width:100%', onclick: tour }, I('info'), ' ' + t('gd_again'))),
     pushBlock(), trashBlock(),
     D.settings.backup ? h('div', { class: 'block' }, h('h4', null, t('bk_t')), h('div', { class: 'meta' }, D.settings.backup === '-' ? t('bk_none') : t('bk_last', prettyDate(D.settings.backup)) + (Date.parse(D.today) - Date.parse(D.settings.backup) > 2 * 864e5 ? ' ⚠ ' + t('bk_old') : ' ✓')), h('div', { class: 'meta', style: 'margin-top:4px' }, t('bk_d'))) : null,
     h('div', { class: 'block' }, h('h4', null, 'AI'), h('div', { class: 'meta' }, D.settings.aiOn ? 'Gemini ✓' : t('ai_off'))),
@@ -3019,9 +3024,9 @@ async function bdPaper() {
 /** the attendance sheet to take along on paper, in case the phones fail */
 function bdSheetPaper() { const l = bdPeople().filter((x) => !x.walk); paperOf('වෙරළ පිරිසිදු කිරීම: පැමිණීමේ ලේඛනය · 2027 ජනවාරි 22', [table(['', 'නම', 'පිරිස', 'ආපු ගණන', 'අත්සන'], l.map((x, i) => [String(i + 1), x.name, String(x.n), '', '']).concat(Array.from({ length: 15 }, (_, i) => [String(l.length + i + 1), ' ', '', '', ''])))], false); }
 /** plain = on ordinary paper: outside the society the emblem may be used only after registration (constitution 2.2) */
-function paperOf(title, body, sig, plain) {
-  const nm = (r) => ((D.users || []).find((u) => u.role === r) || {}).name || '', wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', style: 'color:#fff', 'aria-label': t('close'), onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')), h('button', { class: 'btn primary', onclick: () => { api('logExport', { kind: title, format: 'PDF/Print' }).catch(() => {}); try { window.print(); } catch (e) {} } }, I('print'), ' ' + t('print_pdf'))),
-    h('div', { class: 'paper bd-paper' }, h('div', { class: 'rh' }, plain ? null : h('img', { src: 'icons/seal.webp', alt: '' }), h('div', null, h('b', null, 'හෙට දැක්ම පදනම'), h('span', null, 'Heta Dakma Foundation'))), h('h2', null, title), body, sig ? h('div', { class: 'sig' }, (Array.isArray(sig) ? sig : ['සකස් කළේ: ' + nm('secretary'), 'අනුමත කළේ: ' + nm('chair')]).map((x) => h('div', null, x))) : null));
+function paperOf(title, body, sig, plain) {   // without a title: a letter, nothing above it
+  const nm = (r) => ((D.users || []).find((u) => u.role === r) || {}).name || '', wrap = h('div', { class: 'report-wrap' }, h('div', { class: 'report-tools' }, h('button', { class: 'iconbtn', style: 'color:#fff', 'aria-label': t('close'), onclick: () => wrap.remove() }, I('back')), h('span', { class: 'hint' }, t('print_hint')), h('button', { class: 'btn primary', onclick: () => { api('logExport', { kind: title || 'ලිපිය', format: 'PDF/Print' }).catch(() => {}); try { window.print(); } catch (e) {} } }, I('print'), ' ' + t('print_pdf'))),
+    h('div', { class: 'paper bd-paper' + (title ? '' : ' lt-paper') }, title ? [h('div', { class: 'rh' }, plain ? null : h('img', { src: 'icons/seal.webp', alt: '' }), h('div', null, h('b', null, 'හෙට දැක්ම පදනම'), h('span', null, 'Heta Dakma Foundation'))), h('h2', null, title)] : null, body, sig ? h('div', { class: 'sig' }, (Array.isArray(sig) ? sig : ['සකස් කළේ: ' + nm('secretary'), 'අනුමත කළේ: ' + nm('chair')]).map((x) => h('div', null, x))) : null));
   document.body.append(wrap);
 }
 /* ---------- before it: the reminder ---------- */
@@ -3031,6 +3036,114 @@ function bdRemindSheet() {
   const draw = () => { pre.textContent = bdRemind(); wa.href = 'https://wa.me/?text=' + encodeURIComponent(bdRemind()); }, put = (k, i) => i.addEventListener('change', () => { bdDo({ o: 'set', k, v: i.value }); draw(); }); put('place', pl); put('map', mp); draw();
   openSheet([h('h3', null, t('bd_remind')), dkField(t('bd_place'), pl), dkField(t('bd_map'), mp), pre, h('div', { class: 'two' }, wa, dkBtn(t('dk_copy'), 'copy', async () => toast(t((await copyText(bdRemind())) ? 'dk_copied' : 'error'))))]);
 }
+
+/* ============================== "I agree" with one tap (v2.11) ============================== */
+const AG = { y: '👍 එකඟයි', n: '👎 එකඟ නෑ' }, isAg = (c) => c.text === AG.y || c.text === AG.n, likesOf = (c) => String(c.likes || '').split(',').filter(Boolean);
+const agOf = (id) => { const o = { y: [], n: [] }, seen = {}; D.Comments.filter((c) => c.parentId === id && isAg(c)).sort((a, b) => b.at.localeCompare(a.at)).forEach((c) => { if (seen[c.author]) return; seen[c.author] = 1; o[c.text === AG.y ? 'y' : 'n'].push(c.author); }); return o; };
+/* whoever has never opened the app cannot be waited for */
+const joined = (n) => { const u = (D.users || []).find((x) => x.name === n); return !u || u.on !== 0; };
+const agMine = (id) => (c) => c.parentId === id && c.author === me() && isAg(c), keepRow = (r) => { upsert('Comments', r); RECENT['Comments|' + r.id] = { sheet: 'Comments', obj: r, at: Date.now() }; };
+async function agSend(x, k) {
+  const was = D.Comments.filter(agMine(x.id)), v = was.some((c) => c.text === AG[k]) ? '' : k, put = (l) => { D.Comments = D.Comments.filter((c) => !agMine(x.id)(c)).concat(l); };
+  put(v ? [{ id: 'tmp' + x.id, parentType: 'Topics', parentId: x.id, author: me(), text: AG[v], at: today() + 'T' + nowHM() }] : []); render();
+  if (v === 'n') setTimeout(() => { const ta = document.querySelector('.composer textarea'); if (ta) { ta.placeholder = t('ag_why'); ta.focus(); } }, 80);
+  try { const r = await api('agree', { id: x.id, v }); put([]); (r.gone || []).forEach((id) => { RECENT['Comments|' + id] = { sheet: 'Comments', id, del: true, at: Date.now() }; }); if (r.row) keepRow(r.row); cache(); paint(); }
+  catch (e) { put(was); paint(); toast(errMsg(e)); }
+}
+function agBar(x) {
+  const o = agOf(x.id), live = liveTopic(x), mine = (k) => o[k].includes(me()); if (!live && !o.y.length && !o.n.length) return null;
+  const b = (k, icon) => h('button', { type: 'button', class: 'ag ' + k + (mine(k) ? ' on' : ''), 'aria-pressed': String(mine(k)), disabled: !live, onclick: () => agSend(x, k) }, I(icon), h('span', null, t('ag_' + k)), o[k].length ? h('b', null, o[k].length) : null);
+  return h('div', { class: 'block' }, h('h4', null, t(live ? 'ag_q' : 'ag_was')), h('div', { class: 'ag-two' }, b('y', 'like'), b('n', 'unlike')), ['y', 'n'].map((k) => (o[k].length ? h('div', { class: 'meta', style: 'margin-top:8px' }, h('b', null, t('ag_' + k) + ': '), o[k].join(', ')) : null)));
+}
+async function likeSend(c) {
+  const was = c.likes || '', l = likesOf(c), on = !l.includes(me()); c.likes = (on ? l.concat(me()) : l.filter((n) => n !== me())).join(','); render();
+  try { keepRow((await api('agree', { c: c.id, on: on ? 1 : 0 })).row); paint(); } catch (e) { c.likes = was; paint(); toast(errMsg(e)); }
+}
+function likeRow(c) {
+  const l = likesOf(c), own = c.author === me(), on = l.includes(me()); if (own && !l.length) return null;
+  return h('div', { class: 'cm-like' }, own ? null : h('button', { type: 'button', class: on ? 'on' : null, 'aria-pressed': String(on), onclick: () => likeSend(c) }, I('like'), t('ag_y')), l.length ? h('span', null, own ? t('ag_y') + ': ' : '', l.join(', ')) : null);
+}
+
+/* ============================== bigger letters (v2.11) ==============================
+   The page is laid out for a narrower phone and then fills the screen, so everything grows together and nothing is cut off. A computer has its own zoom (Ctrl and +). */
+const ZOOM = { 2: 1.13, 3: 1.27 }, VIEW = document.querySelector('meta[name=viewport]'), VIEW0 = VIEW ? VIEW.content : ''; let sizeT = 0;
+const sizeOf = () => ls.get('hd_size') || '1';
+function sizeApply(first) {   // the real width is known only while the page is laid out for it: at the start it is; later it is set back for a moment and measured again
+  const z = ZOOM[sizeOf()]; if (!VIEW || (!z && VIEW.content === VIEW0)) return; clearTimeout(sizeT);
+  const set = () => { const w = window.innerWidth; if (w < 200) { sizeT = setTimeout(set, 200); return; } if (w < 760) VIEW.content = 'width=' + Math.max(300, Math.round(w / z)) + ', viewport-fit=cover'; };
+  if (first === true) return set(); VIEW.content = VIEW0; if (z) sizeT = setTimeout(set, 170);
+}
+const sizePick = () => h('div', { class: 'size-pick', role: 'group', 'aria-label': t('sz_t') }, ['1', '2', '3'].map((k) => h('button', { type: 'button', class: sizeOf() === k ? 'on' : null, 'aria-pressed': String(sizeOf() === k), onclick: (e) => { ls.set('hd_size', k); sizeApply(); e.currentTarget.parentNode.replaceWith(sizePick()); } }, h('span', { style: 'font-size:' + (14 + Number(k) * 3) + 'px' }, 'අ'), h('small', null, t('sz_' + k)))));
+const sizeBlock = () => h('div', { class: 'block' }, h('h4', null, t('sz_t')), matchMedia('(min-width: 760px)').matches && sizeOf() === '1' ? h('div', { class: 'meta' }, t('sz_pc')) : sizePick());
+sizeApply(true); window.addEventListener('orientationchange', () => setTimeout(sizeApply, 350));
+
+/* ============================== the week in one message (v2.11): only what the whole Operation group may see ============================== */
+const wkDay = () => new Date(today() + 'T12:00:00').getDay(), wkKey = () => plusDays(wkDay() === 1 ? -1 : 0);
+const wkDue = () => canDo('Topics') && !D.basic && wkDay() < 2 && (D.settings.weekSent || '') < wkKey();
+function wkText() {
+  const to = wkKey(), off = to === today() ? 0 : -1, from = plusDays(off - 6), next = plusDays(off + 7), inW = (d) => { d = String(d || '').slice(0, 10); return d >= from && d <= to; }, md = (d) => MONTHS.si[Number(d.slice(5, 7)) - 1] + ' ' + Number(d.slice(8, 10));
+  const out = (id) => { if (!id) return true; const x = findItem('Topics', id); return !!x && !x.room; }, T1 = D.Topics.filter((x) => !x.room), K = D.Tasks.filter((k) => out(k.topicId));
+  const cut = (l, f) => l.slice(0, 8).map((x) => '• ' + f(x)).concat(l.length > 8 ? ['• තව ' + (l.length - 8) + 'ක්'] : []), sec = (head, l) => (l.length ? ['', head].concat(l) : []), who = (k) => k.owner || 'භාර කෙනෙක් නෑ';
+  const dec = T1.filter((x) => x.decision && inW(x.decisionDate)), done = K.filter((k) => k.status === 'done' && inW(k.completedAt)), left = K.filter((k) => k.status !== 'done' && k.dueDate && k.dueDate <= next).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), talk = T1.filter((x) => liveTopic(x) && x.replyBy >= today()), meet = D.Meetings.filter((m) => m.date >= today() && m.date <= plusDays(30)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const days = Math.round((Date.parse(EVENT_DAY) - Date.parse(today())) / 864e5), sg = (D.Signups || []).filter((x) => x.event === EVENT_ID && x.status !== 'cancelled').reduce((a, x) => a + (Number(x.people) || 1), 0);
+  const L1 = [].concat(sec('✅ *ගත්ත තීරණ*', cut(dec, (x) => x.title + ': ' + x.decision)), sec('👏 *ඉවර වුණු වැඩ*', cut(done, (k) => k.title + ' (' + who(k) + ')')), sec('⏰ *ඉතුරු වැඩ*', cut(left, (k) => k.title + ' – ' + who(k) + ', ' + md(k.dueDate))), sec('💬 *අදහස් දෙන්න තියෙන කරුණු*', cut(talk, (x) => x.title + ' – ' + md(x.replyBy) + ' වෙනකල්')),
+    meet ? sec('📅 *ඊළඟ රැස්වීම*', ['• ' + meet.title + ' – ' + md(meet.date) + (meet.time ? ', ' + siClock(meet.time) : '')]) : [], days >= 0 && days <= 40 ? sec('🌊 *වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම*', ['• තව දින ' + days + 'යි. ලියාපදිංචි පිරිස ' + sg + '.', '• ලියාපදිංචි වෙන්න: ' + signupUrl()]) : []);
+  return ['📋 *හෙට දැක්ම: සතියේ සාරාංශය*', md(from) + ' – ' + md(to)].concat(L1.length ? L1 : ['', 'මේ සතියේ අලුත් දෙයක් නෑ.']).join('\n');
+}
+function wkSheet() { tlSay(t('wk_t'), wkText(), '', async () => { if (!canDo('Topics')) return; try { await api('weekSent', { d: wkKey() }); D.settings.weekSent = wkKey(); cache(); paint(); } catch (e) { /* only the reminder stays */ } }); }
+
+/* ============================== the first day (v2.11): a few pages for someone who has just signed in ============================== */
+let tourOn = false;
+function tour() {
+  if (tourOn || sheetEl) return; tourOn = true; let i = 0; const r = (D.me || {}).role, runs = dkMay(), pic = (...c) => h('div', { class: 'tour-pic', 'aria-hidden': 'true' }, c), P = [
+    [t('gd_1'), t('gd_1d'), pic(h('img', { src: 'icons/logo-512.png', alt: '' }))],
+    [t('gd_2'), t('gd_2d'), pic(h('div', { class: 'approval waits' }, I('topics'), h('span', null, t('tp_need'), h('small', null, t('gd_2p'))), h('b', null, 2), I('chev')))],
+    [t('gd_3'), t('gd_3d'), pic(h('div', { class: 'ag-two', style: 'width:100%' }, h('div', { class: 'ag y on' }, I('like'), h('span', null, t('ag_y')), h('b', null, 4)), h('div', { class: 'ag n' }, I('unlike'), h('span', null, t('ag_n')))))],
+    D.basic ? [t('gd_4'), t('gd_4b'), pic(I('tasks'))] : r === 'treasurer' ? [t('tl_title'), t('gd_4t'), pic(I('wallet'))] : runs ? [t('gd_4r_t'), t('gd_4r'), pic(I('meet'))] : [t('gd_4'), t('gd_4c'), pic(I('tasks'))],
+    [t('gd_5'), t('gd_5d'), h('div', null, matchMedia('(min-width: 760px)').matches ? null : sizePick(), PUSH_OK && !pushOn() && Notification.permission !== 'denied' ? dkBtn(t('pn_on_t'), 'bell', enablePush, 'gold wide') : null)]];
+  const box = h('div', { class: 'tour' }), end = () => { ls.set('hd_tour', 'done'); tourOn = false; closeSheet(); }, draw = () => box.replaceChildren(...[P[i][2], h('h4', { class: 'tour-t' }, P[i][0]), h('p', null, P[i][1]), h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, P.map((_, k) => h('i', { class: k === i ? 'on' : null }))), h('div', { class: 'actions' }, i ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { i--; draw(); } }, t('back')) : h('button', { type: 'button', class: 'btn ghost', onclick: end }, t('gd_skip')), h('button', { type: 'button', class: 'btn primary', onclick: () => { if (i === P.length - 1) return end(); i++; draw(); } }, t(i === P.length - 1 ? 'gd_done' : 'gd_next')))].filter(Boolean));
+  draw(); openSheet([h('h3', null, t('gd_t')), box]); if (sheetEl) sheetEl.addEventListener('close', () => { tourOn = false; ls.set('hd_tour', 'done'); });
+}
+const tourMaybe = () => { if (ls.get('hd_tour') === 'go' && D && !tourOn) setTimeout(() => { if (route().a === 'home' && !sheetEl && ls.get('hd_tour') === 'go') tour(); }, 900); };
+
+/* ============================== letters (v2.11): read when their page is opened ============================== */
+const BK = {}; let bkBox = null;
+async function bkDo(name, b) { try { BK[name] = await api('book', Object.assign({ book: name }, b || {})); bkDraw(name); return true; } catch (e) { if (b || (BK[name] && BK[name].rows)) toast(errMsg(e)); else { BK[name] = { err: errMsg(e) }; bkDraw(name); } return false; } }
+const BKV = { Letters: () => (route().b ? ltOne() : ltList()) };
+function bkDraw(name) { if (!bkBox || route().a !== name) return; const B = BK[name]; bkBox.replaceChildren(...[B && B.rows ? BKV[name]() : B && B.err ? stateBox('error', 'info', B.err, '', t('retry'), () => { BK[name] = null; bkDraw(name); bkDo(name); }) : h('div', { class: 'state small' }, h('p', null, t('loading')))].flat(Infinity).filter(Boolean)); tieLabels(bkBox); }
+function bkView(name, title) { bkBox = h('div', { class: 'bday' }); bkDraw(name); if (!BK[name] || !route().b) bkDo(name); return h('div', { class: 'desk' }, pageHead(title), bkBox); }
+
+/* ---------- letters ---------- */
+const ltGaps = (x) => [...new Set(((x.to || '') + '\n' + (x.body || '') + '\n' + (x.copies || '')).match(/\[[^\]\n]+\]/g) || [])], ltDays = (d) => Math.round((Date.parse(today()) - Date.parse(d)) / 864e5);
+function ltList() {
+  const B = BK.Letters, l = B.rows.filter((x) => !x.off).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))), out = l.filter((x) => x.dir !== 'in'), row = (sub, icon) => (x) => tlItem(x.subject, [x.no, String(x.to || '').split('\n')[0].replace(/,\s*$/, ''), sub(x)].filter(Boolean).join(' · '), () => go('#/Letters/' + x.id), icon), sec = (label, a, f) => (a.length ? [h('h2', { class: 'sec' }, label, h('span', { class: 'meta' }, a.length)), h('ul', { class: 'dk-list' }, a.map(f))] : null);
+  return [B.may ? h('div', { class: 'toolbar' }, dkBtn(t('lt_new'), 'plus', ltPick, 'gold wide'), dkBtn(t('lt_in'), 'inbox', () => ltForm({ dir: 'in', date: today() }), 'wide')) : null, l.length ? null : stateBox('', 'file', t('lt_empty'), t('lt_empty_d')),
+    sec(t('lt_s1'), out.filter((x) => !x.sentOn), row((x) => (ltGaps(x).length ? t('lt_gaps', ltGaps(x).length) : t('lt_ready')))), sec(t('lt_s2'), out.filter((x) => x.sentOn && !x.replyOn), row((x) => t('lt_since', ltDays(x.sentOn)))), sec(t('lt_s3'), out.filter((x) => x.sentOn && x.replyOn), row((x) => t('lt_got', shortDate(x.replyOn)), 'check')), sec(t('lt_s4'), l.filter((x) => x.dir === 'in'), row((x) => shortDate(x.date)))];
+}
+function ltPick() { const pick = (title, sub, x) => tlItem(title, sub, () => { closeSheet(); ltForm(x); }); openSheet([h('h3', null, t('lt_new')), h('ul', { class: 'dk-list' }, [today() <= EVENT_DAY ? pick(t('lt_cmc'), t('lt_cmc_d'), ltCmc()) : null, pick(t('lt_blank'), t('lt_blank_d'), { dir: 'out', body: 'ගරු මහත්මයාණෙනි / මහත්මියනි,\n\n\n\nස්තූතියි.' })].filter(Boolean))]); }
+function ltCmc() {
+  const n = (D.Signups || []).filter((x) => x.event === EVENT_ID && x.status !== 'cancelled').reduce((a, x) => a + (Number(x.people) || 1), 0);
+  return { dir: 'out', to: 'නාගරික කොමසාරිස්,\nකොළඹ මහ නගර සභාව,\nනගර ශාලාව,\nකොළඹ 07.\n(ඝන අපද්‍රව්‍ය කළමනාකරණ අංශයේ අවධානය පිණිසයි)', subject: 'වැල්ලවත්ත වෙරළ තීරය පිරිසිදු කිරීම සඳහා අවසරය සහ සහාය: 2027 ජනවාරි 22',
+    body: 'ගරු මහත්මයාණෙනි / මහත්මියනි,\n\nහෙට දැක්ම පදනම ලාභ අපේක්ෂාවෙන් තොර ප්‍රජා සේවා සංවිධානයකි. අපගේ පළමු ප්‍රජා සේවා ව්‍යාපෘතිය ලෙස 2027 ජනවාරි 22 සිකුරාදා (දුරුතු පොහොය දින) පෙ.ව. 6.30 සිට 9.30 දක්වා වැල්ලවත්ත වෙරළ තීරය පිරිසිදු කිරීමේ ස්වේච්ඡා වැඩසටහනක් පැවැත්වීමට සැලසුම් කර ඇත. සාමාජිකයින් සහ ඔවුන්ගේ පවුල්වල අය ඇතුළුව ආසන්න වශයෙන් ' + (n > 9 ? n : '[ගණන]') + ' දෙනෙකු මේ සඳහා සහභාගී වනු ඇත.\n\nපිරිසිදු කිරීමට අපේක්ෂිත කොටස: [වෙරළ කොටස]\n\nමේ සඳහා පහත සහාය ලබා දෙන මෙන් කාරුණිකව ඉල්ලා සිටිමු.\n\n1. වැඩසටහන පැවැත්වීමට අවශ්‍ය අවසරය.\n2. එකතු කරන අපද්‍රව්‍ය රැගෙන යාමට වාහනයක්. අපද්‍රව්‍ය බෑග්වල බහා [භාර දෙන ස්ථානය] දී පෙ.ව. 9.30 ට පමණ භාර දිය හැකිය.\n3. හැකි නම් කුණු බෑග් සහ අත්වැසුම්.\n\nවැඩසටහන අතරතුර ආරක්ෂක උපදෙස් පිළිපැදීමටත්, වෙරළ තීරය පිරිසිදුව තබා යාමටත් අපි වග බලා ගන්නෙමු. වැඩිදුර විස්තර සඳහා ඉහත දුරකථන අංකයෙන් අප අමතන්න.\n\nඔබගේ කාරුණික අනුමැතිය සහ සහාය බලාපොරොත්තු වෙමු.\n\nස්තූතියි.', copies: 'වෙරළ සංරක්ෂණ හා වෙරළ සම්පත් කළමනාකරණ දෙපාර්තමේන්තුව\nසමුද්‍රීය පරිසර ආරක්ෂණ අධිකාරිය (MEPA)\nවැල්ලවත්ත පොලිස් ස්ථානය' };
+}
+function ltForm(x) {
+  const inn = x.dir === 'in', to = dkArea('lt_to', x.to, inn ? 2 : 4), su = dkArea('lt_su', x.subject, 2), bo = dkArea('lt_bo', x.body, inn ? 4 : 14), co = dkArea('lt_co', x.copies, 3), da = h('input', { type: 'date', id: 'lt_da', value: x.date || today(), max: today() }), er = h('div', { class: 'err', role: 'alert' }), btn = h('button', { type: 'submit', class: 'btn primary' }, t('save'));
+  openSheet([h('h3', null, t(inn ? 'lt_in' : x.id ? 'edit' : 'lt_new')), h('form', { onsubmit: async (e) => { e.preventDefault(); if (!su.value.trim() || !to.value.trim()) { er.textContent = t('field_need'); return; } btn.disabled = true; const it = { id: x.id, dir: x.dir, to: to.value, subject: su.value.replace(/\s*\n\s*/g, ' '), body: bo.value, copies: co.value }; if (inn) it.date = da.value; const had = BK.Letters.rows.map((k) => k.id); if (!(await bkDo('Letters', { items: [it] }))) { btn.disabled = false; return; } closeSheet(); const nw = x.id || (BK.Letters.rows.find((k) => !had.includes(k.id)) || {}).id; if (nw) go('#/Letters/' + nw); bkDraw('Letters'); } },
+    dkField(t(inn ? 'lt_f_from' : 'lt_f_to') + ' *', to), inn ? dkField(t('lt_f_got'), da) : null, dkField(t('lt_f_su') + ' *', su), dkField(t(inn ? 'notes' : 'lt_f_bo'), bo), inn ? null : dkField(t('lt_f_co'), co), er, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), btn))]);
+}
+function ltOne() {
+  const B = BK.Letters, x = B.rows.find((k) => k.id === route().b); if (!x) return [emptyBox(), dkBtn(t('lt_title'), 'back', () => go('#/Letters'))]; const g = ltGaps(x), inn = x.dir === 'in', may = B.may;
+  return [h('div', { class: 'meta', style: 'margin-bottom:12px' }, [x.no, inn ? t('lt_got', prettyDate(x.date)) : x.sentOn ? t('lt_sent', prettyDate(x.sentOn)) + (x.how ? ' (' + x.how + ')' : '') : t('lt_s1'), x.replyOn ? t('lt_got', prettyDate(x.replyOn)) : ''].filter(Boolean).join(' · ')), !x.sentOn && g.length ? h('div', { class: 'dk-gaps' }, h('b', null, t('lt_fill')), h('ul', null, g.map((k) => h('li', null, k.slice(1, -1))))) : null,
+    h('div', { class: 'dk-paper lt-view' }, h('p', { class: 'meta pre' }, x.to), h('h3', null, x.subject), h('div', { class: 'pre' }, x.body), x.copies ? h('p', { class: 'meta pre' }, 'පිටපත්:\n' + x.copies) : null), x.reply ? h('div', { class: 'dk-q pre', style: 'margin-top:14px' }, x.reply) : null,
+    h('div', { class: 'toolbar', style: 'margin-top:16px' }, inn ? null : dkBtn('PDF', 'print', () => ltPaper(x), 'primary wide'), may && !inn && !x.sentOn ? dkBtn(t('lt_send'), 'send', () => ltSent(x), 'gold wide') : null, may && !inn && x.sentOn && !x.replyOn ? dkBtn(t('lt_reply'), 'inbox', () => ltReply(x), 'gold wide') : null, may && !x.sentOn ? dkBtn(t('edit'), 'edit', () => ltForm(x), 'wide') : null, may && !x.sentOn ? dkBtn(t('lt_off'), 'x', (e) => { const b = e.currentTarget; if (!b._sure) { b._sure = 1; toast(t('confirm_delete')); return; } bkDo('Letters', { items: [{ id: x.id, off: today() }] }).then((k) => k && go('#/Letters')); }, 'wide') : null),
+    filesBlock('Letters', x.id), h('div', { class: 'meta' }, t('lt_plain'))];
+}
+function ltSent(x) {
+  const d = h('input', { type: 'date', id: 'lt_d', value: today(), max: today() }), how = h('select', { id: 'lt_h' }, ['අතින් භාර දුන්නා', 'තැපෑලෙන්', 'Email', 'WhatsApp'].map((k) => h('option', { value: k }, k))), re = h('input', { type: 'checkbox', id: 'lt_r', checked: 'checked' }), g = ltGaps(x);
+  openSheet([h('h3', null, t('lt_send')), g.length ? h('div', { class: 'dk-gaps' }, t('lt_fill') + ' ' + g.map((k) => k.slice(1, -1)).join(', ')) : null, dkField(t('date'), d), dkField(t('lt_how'), how), h('label', { class: 'lt-re', for: 'lt_r' }, re, h('span', null, t('lt_task'))), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), h('button', { type: 'button', class: 'btn primary', onclick: async (e) => { e.currentTarget.disabled = true; const task = re.checked; if (!(await bkDo('Letters', { items: [{ id: x.id, sentOn: d.value || today(), how: how.value }] }))) return; closeSheet(); if (task) await save('Tasks', { title: 'ලිපියට උත්තරය ආවද බලන්න: ' + x.subject.slice(0, 120), owner: me(), dueDate: plusDays(10), status: 'todo', priority: 'normal' }, t('lt_task_ok')); bkDraw('Letters'); } }, t('save')))]);
+}
+function ltReply(x) { const d = h('input', { type: 'date', id: 'lt_d', value: today(), max: today() }), n = dkArea('lt_n', '', 4); openSheet([h('h3', null, t('lt_reply')), dkField(t('date'), d), dkField(t('lt_reply_n'), n), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), h('button', { type: 'button', class: 'btn primary', onclick: async () => { if (await bkDo('Letters', { items: [{ id: x.id, replyOn: d.value || today(), reply: n.value }] })) closeSheet(); } }, t('save')))]); }
+function ltPaper(x) { const sg = (r, l) => h('div', null, dkRole(r), h('br'), l); const pp = (s) => String(s || '').split(/\n\s*\n+/).map((k) => h('p', { class: 'pre' }, k.trim())).filter((k) => k.textContent); paperOf('', [h('div', { class: 'lt-top' }, h('div', { class: 'pre' }, 'අංකය: ' + x.no + '\nදිනය: ' + (x.sentOn ? prettySi(x.sentOn) : '....................')), h('div', { class: 'pre' }, BK.Letters.from)), pp(x.to), h('p', { class: 'lt-su' }, x.subject), pp(x.body), h('div', { class: 'sig' }, sg('secretary', 'ලේකම්'), sg('chair', 'සභාපති')), x.copies ? h('p', { class: 'pre lt-co' }, 'පිටපත්:\n' + x.copies) : null], null, true); }
 
 /* ============================== the treasurer's desk (v2.10): "received" notes, kind reminders, the monthly report ============================== */
 let TL = { tab: '', ask: '', rep: '' }, tlBox = null;
