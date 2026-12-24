@@ -431,3 +431,8 @@ main.home { position: relative; }
 .way { list-style: none; margin: 0; padding: 0; } .way li { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 6px 0 6px 24px; } .way li span { color: var(--muted); font-size: 14px; white-space: nowrap; } .way li::before { content: ''; position: absolute; left: 3px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--royal); } .way li + li::after { content: ''; position: absolute; left: 7px; top: -14px; height: 24px; border-left: 2px solid var(--line); }
 .seeline { margin-top: 6px; } .field[hidden] { display: none; }
 .daypick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* activity of one person */
+.feed .atime { flex: none; width: 44px; font-size: 13px; color: var(--muted); padding-top: 2px; } .feed .chg { display: block; margin-top: 4px; overflow-wrap: anywhere; } .feed .chg b { font-weight: 600; } .feed h2.sec { margin-top: 22px; }
+/* the reader's name over pages that must not travel */
+.wmark { position: fixed; inset: -25% -40%; z-index: 30; pointer-events: none; overflow: hidden; display: grid; grid-template-columns: repeat(3, max-content); gap: 74px 60px; align-content: center; justify-content: center; transform: rotate(-24deg); color: var(--ink); opacity: .085; font-size: 14px; font-weight: 600; white-space: nowrap; user-select: none; } @media print { .wmark { display: none; } }
