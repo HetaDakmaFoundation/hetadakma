@@ -216,7 +216,7 @@ function NAV() {
     { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Fees', 'money', 'fees']] },
     { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
     { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
-    { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', 'recent'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
+    { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
   ].map((x) => Object.assign(x, { items: x.items.filter(Boolean) }));
 }
 
@@ -645,6 +645,7 @@ function homeLane() {
   const tw = topicsForMe(); if (tw.length) out.push(approval('topics', t('tp_need'), tw[0].title + ' · ' + t('tp_by', shortDate(tw[0].replyBy)), tw.length, () => { if (tw.length === 1) go('#/Topics/' + tw[0].id); else { F.room = tw[0].room || 'all'; go('#/Topics'); } }));
   if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
   if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
+  const td = topDue(); if (td.length) out.push(approval('lock', ROOMS().m0.name, td[0][1].t + ' · ' + shortDate(td[0][1].d), td.length, () => { F.room = 'm0'; go(td.length === 1 ? '#/Topics/' + td[0][0].id : '#/Topics'); }));
   const lt = D.Topics.filter(lateTalk), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id))); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say')));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel));
@@ -653,7 +654,7 @@ function homeLane() {
     h('section', null, h('h2', { class: 'sec' }, t('news')), ev ? item(t('signups'), t('su_when'), () => go('#/Signups')) : null, dec ? item(t('latest_decision'), dec.title + (dec.decisionDate ? ' · ' + shortDate(dec.decisionDate) : ''), () => go('#/Topics/' + dec.id)) : null, min ? item(t('latest_minutes'), min.title + ' · ' + shortDate(min.date), () => go('#/Minutes/' + min.id)) : null, !ev && !dec && !min ? emptyBox() : null),
     (D.Activity || []).length ? h('section', null, h('h2', { class: 'sec' }, t('recent'), h('button', { onclick: () => go('#/Activity') }, t('see_all'), I('chev'))), activityFeed(4)) : null];
 }
-/* What was done in the app. The admin picks a person; everyone else sees the common list and their own. */
+/* What was done in the app. The chair and the admin pick a person; everyone else sees only their own. */
 let ACT = null;
 const ACT_L = { status: { Tasks: 'taskStatus', Topics: 'topicStatus', Members: 'memberStatus', Projects: 'projStatus', Registration: 'regStatus', Ideas: 'ideaStatus' }, priority: 'priority', role: 'role', minutesStatus: 'minutesStatus' };
 function actDetail(a) {
@@ -667,12 +668,10 @@ function loadAct(who, from) {
   api('activityOf', { who, from: from || 0 }).then((r) => { if (ACT.who !== who) return; ACT = { who, rows: from ? ACT.rows.concat(r.rows) : r.rows, total: r.total }; if (route().a === 'Activity') render(); }).catch((e) => { ACT.busy = false; ACT.err = errMsg(e); if (route().a === 'Activity') render(); });
 }
 function viewActivity() {
-  const adm = D.me.admin, us = (D.users || []).map((x) => x.name), f = F.act === undefined ? '' : F.act, key = f === 'me' ? me() : f;
-  const opts = adm ? [['', t('act_all')]].concat(us.map((n) => [n, n]), [['*', t('members')]]) : [['', t('act_all')], ['me', t('act_mine')]];
-  const pick = adm ? h('div', { class: 'field' }, h('label', { for: 'act_who' }, t('act_who')), h('select', { id: 'act_who', onchange: (e) => { F.act = e.target.value; ACT = null; render(); } }, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (v === f) o.selected = true; return o; })))
-    : tabs(opts, f, (v) => { F.act = v; ACT = null; render(); });
-  const head = [h('div', { class: 'pagehead' }, h('h1', null, t('recent'))), h('div', { class: 'meta', style: 'margin-bottom:14px' }, t(adm ? 'act_note_a' : 'act_note')), pick];
-  if (!adm && !f) return h('div', { style: 'max-width:760px' }, head, activityFeed(60) || emptyBox());
+  const adm = D.seeAll, us = (D.users || []).map((x) => x.name), f = F.act === undefined ? '' : F.act, key = adm ? f : me();
+  const opts = [['', t('act_all')]].concat(us.map((n) => [n, n]), [['*', t('members')]]);
+  const pick = adm ? h('div', { class: 'field' }, h('label', { for: 'act_who' }, t('act_who')), h('select', { id: 'act_who', onchange: (e) => { F.act = e.target.value; ACT = null; render(); } }, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (v === f) o.selected = true; return o; }))) : null;
+  const head = [h('div', { class: 'pagehead' }, h('h1', null, t(adm ? 'recent' : 'act_mine'))), h('div', { class: 'meta', style: 'margin-bottom:14px' }, t(adm ? 'act_note_a' : 'act_note')), pick];
   if (!ACT || ACT.who !== key) loadAct(key);
   if (ACT.err) return h('div', { style: 'max-width:760px' }, head, stateBox('error', 'alert', ACT.err));
   let day = '';
@@ -686,7 +685,7 @@ function viewActivity() {
 }
 /* The reader's own name, faint, over the pages that must not travel: a screenshot shows whose phone it came from. */
 function nameMark(r) {
-  const x = r.a === 'Topics' && r.b ? findItem('Topics', r.b) : null, on = ['Finance', 'Fees', 'Register'].includes(r.a) || (x && x.room === 'r1') || (r.a === 'Topics' && !r.b && curRoom() === 'r1');
+  const x = r.a === 'Topics' && r.b ? findItem('Topics', r.b) : null, on = ['Finance', 'Fees', 'Register'].includes(r.a) || (x && x.room) || (r.a === 'Topics' && !r.b && curRoom() !== 'all');
   if (!on) return null;
   const n = new Date(), s = me() + ' · ' + today() + ' ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
   return h('div', { class: 'wmark', 'aria-hidden': 'true' }, Array.from({ length: 36 }, () => h('span', null, s)));
@@ -919,7 +918,8 @@ function viewTasks() {
 }
 /* ---------- discussion rooms: the server sends a room only to its members, so whoever is not in it never sees that it exists ---------- */
 const ROOMS = () => D.rooms || { all: { name: '', names: (D.users || []).map((u) => u.name) } };
-const roomOf = (x) => (x.room === 'r1' ? 'r1' : 'all');
+const roomOf = (x) => (x.room === 'm0' || x.room === 'r1' ? x.room : 'all');
+const roomList = () => { const R = ROOMS(); return [R.r1 ? ['r1', R.r1.name] : null, ['all', R.all.name], R.m0 ? ['m0', R.m0.name] : null].filter(Boolean); };
 const saidBy = (x, n) => D.Comments.some((c) => c.parentId === x.id && c.author === n) || D.Polls.some((p) => p.topicId === x.id && n in (p.votes || {}));
 const liveTopic = (x) => (x.status === 'open' || x.status === 'discussing') && !x.movedTo;
 const needsMe = (x) => liveTopic(x) && !!x.replyBy && x.createdBy !== me() && !saidBy(x, me());
@@ -928,10 +928,10 @@ const topicsForMe = () => D.Topics.filter(needsMe).sort((a, b) => a.replyBy.loca
 const PLACES = () => D.places || [{ k: 'all', name: ROOMS().all.name }, { k: 'sabha', name: '' }];
 const placeName = (p) => p.k === 'sabha' ? t('st2') : p.name;
 const inner = (k) => k !== 'all' && k !== 'sabha' && k !== 'none' && !!k;
-const roomFor = (k) => !ROOMS().r1 ? 'all' : inner(k) ? 'r1' : k === 'all' || k === 'sabha' ? 'all' : '';
+const roomFor = (k) => !ROOMS().r1 ? 'all' : k === 'm0' && ROOMS().m0 ? 'm0' : inner(k) ? 'r1' : k === 'all' || k === 'sabha' ? 'all' : '';
 const whereList = (dec) => [['', '— ' + t('wh_pick') + ' —']].concat(PLACES().filter((p) => !dec || !inner(p.k)).map((p) => [p.k, placeName(p)]), dec ? [] : [['none', t('wh_none')]]);
 const whereEdit = (x) => !x.id || (x.createdBy === me() && (x.path || []).length > 0 && x.path.length <= 2 && !x.meetingId);
-const seenBy = (k) => { const n = (ROOMS()[k] || ROOMS().all).names; return k === 'r1' ? t('wh_see', n.join(', ')) : t('wh_see_all', ROOMS().all.name, n.length); };
+const seenBy = (k) => { const n = (ROOMS()[k] || ROOMS().all).names; return k === 'r1' || k === 'm0' ? t('wh_see', n.join(', ')) : t('wh_see_all', ROOMS().all.name, n.length); };
 const bag = (s) => [...new Set(String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\u200d ]/gu, ' ').split(/\s+/).filter((w) => w.length > 2))];
 function alike(title, id) { const a = bag(title); if (a.length < 2) return null; return D.Topics.find((x) => { if (x.id === id || x.movedTo || x.status === 'closed') return false; const b = bag(x.title), n = a.filter((w) => b.includes(w)).length; return n > 1 && n / Math.min(a.length, b.length) >= 0.6; }) || null; }
 const alikeNote = (x) => h('p', { class: 'sp-ask', role: 'status' }, I('alert'), h('span', null, t('wh_same', x.title), x.raisedBy ? ' ' + t('id_first', x.raisedBy, shortDate(x.date)) : '', ' ', h('button', { class: 'linkbtn', type: 'button', onclick: () => { closeSheet(); go('#/Topics/' + x.id); } }, t('wh_same_go'))));
@@ -978,14 +978,15 @@ function wayBlock(x) {
   const p = (x.path || []).map((s) => [PLACES().find((y) => y.k === s.k), s.d]).filter((s) => s[0]); if (!p.length) return null;
   return h('div', { class: 'block' }, h('h4', null, t('wh_way')), h('ol', { class: 'way' }, p.map(([k, d]) => h('li', null, h('b', null, placeName(k)), h('span', null, prettyDate(d))))));
 }
-const curRoom = () => (ROOMS().r1 && F.room !== 'all' ? 'r1' : 'all');
+const curRoom = () => (F.room === 'm0' && ROOMS().m0 ? 'm0' : ROOMS().r1 && F.room !== 'all' ? 'r1' : 'all');
 function topicRooms() {
   const R = ROOMS(), k = curRoom(), mine = D.Topics.filter((x) => roomOf(x) === k), rank = (x) => (needsMe(x) ? 0 : x.replyBy ? 1 : 2);
   const live = mine.filter(liveTopic).sort((a, b) => rank(a) - rank(b) || (a.replyBy || '').localeCompare(b.replyBy || '') || String(b.date || '').localeCompare(String(a.date || '')));
   const sb = mine.filter((x) => x.status === 'sabha');
   const old = mine.filter((x) => !liveTopic(x) && x.status !== 'decided' && x.status !== 'sabha').sort(desc('updatedAt')).slice(0, 12), n = (r) => D.Topics.filter((x) => roomOf(x) === r && needsMe(x)).length || null;
   return h('div', null, pageHead(t('tp_title'), 'Topics', { room: k }),
-    R.r1 ? tabs([['r1', R.r1.name, n('r1')], ['all', R.all.name, n('all')]], k, (v) => { F.room = v; render(); }) : null,
+    R.r1 ? tabs([R.m0 ? ['m0', R.m0.name, n('m0')] : null, ['r1', R.r1.name, n('r1')], ['all', R.all.name, n('all')]].filter(Boolean), k, (v) => { F.room = v; render(); }) : null,
+    k === 'm0' ? topWork() : null,
     live.length ? [h('h2', { class: 'sec' }, t('tp_todo')), live.map(topicCard)] : emptyBox(t('tp_empty')),
     sb.length ? [h('h2', { class: 'sec' }, t('rs_sabha')), sb.map(topicCard)] : null,
     old.length ? [h('h2', { class: 'sec' }, t('tp_rest')), old.map(topicCard)] : null,
@@ -1000,11 +1001,48 @@ function topicExtras(x) {
       x.status === 'sabha' ? [h('button', { class: 'btn primary wide', onclick: () => passSheet(x) }, I('check'), ' ' + t('rs_pass')), h('button', { class: 'btn wide', onclick: () => resolve(x, { step: 'failed' }) }, t('rs_fail'))] : null,
       k === 'all' && (x.status === 'sabha' || (x.status === 'decided' && x.decision)) ? [x.pub === 'yes' ? h('a', { class: 'btn wide', style: 'text-align:center', href: 'https://wa.me/?text=' + encodeURIComponent(x.status === 'sabha' ? t('rs_wa_p', x.title, x.resolve) : t('rs_wa_t', x.title, x.decision, fullDate(x.decisionDate || today()))), target: '_blank', rel: 'noopener' }, I('share'), ' ' + t('rs_wa')) : null,
         h('button', { class: 'btn ghost wide', onclick: () => resolve(x, { step: 'pub', pub: x.pub !== 'yes' }) }, I(x.pub === 'yes' ? 'eyeoff' : 'eye'), ' ' + t(x.pub === 'yes' ? 'rs_hide' : 'rs_show'))] : null,
-      liveTopic(x) ? h('a', { class: 'btn ghost wide', style: 'text-align:center', href: 'https://wa.me/?text=' + encodeURIComponent(wa), target: '_blank', rel: 'noopener' }, I('share'), ' ' + t('tp_wa')) : null],
-    way: wayBlock(x),
+      liveTopic(x) && k !== 'm0' ? h('a', { class: 'btn ghost wide', style: 'text-align:center', href: 'https://wa.me/?text=' + encodeURIComponent(wa), target: '_blank', rel: 'noopener' }, I('share'), ' ' + t('tp_wa')) : null],
+    way: wayBlock(x), from: k === 'm0' ? [fromBlock(x), stepsBlock(x)] : null, up: upBtn('Topics', x),
     track: k === 'all' && (x.status !== 'closed') ? topicTrack(x) : null,
     prop: x.resolve && x.status !== 'decided' ? h('div', { class: 'block mark' }, h('h4', null, t('rs_prop')), h('div', { class: 'txt' }, x.resolve), x.status === 'sabha' ? h('div', { class: 'meta', style: 'margin-top:8px' }, t('rs_wait')) : null) : null,
     said: liveTopic(x) && x.replyBy && names.length ? h('div', { class: 'block' }, h('h4', null, t('tp_said', said.length, names.length)), h('div', { class: 'meter' }, h('i', { style: 'width:' + Math.round(100 * said.length / names.length) + '%' })), left.length ? h('div', { class: 'meta', style: 'margin-top:8px' }, t('tp_wait', left.join(', '))) : null) : null };
+}
+const stepsOf = (x) => { try { const l = typeof x.todo === 'string' ? JSON.parse(x.todo || '[]') : x.todo; return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const topTopics = () => D.Topics.filter((x) => x.room === 'm0' && liveTopic(x));
+const topDue = () => (ROOMS().m0 ? topTopics().flatMap((x) => stepsOf(x).filter((s) => !s.x && s.w === me() && s.d <= plusDays(1)).map((s) => [x, s])) : []);
+async function stepDo(x, b) { try { upsert('Topics', await api('step', Object.assign({ id: x.id }, b))); render(); return true; } catch (e) { toast(errMsg(e)); return false; } }
+const stepRow = (x, s, link) => h('div', { class: 'steprow' + (s.x ? ' ok' : '') }, h('input', { type: 'checkbox', 'aria-label': s.t, checked: s.x ? 'checked' : null, onchange: (e) => { e.target.disabled = true; stepDo(x, { op: 'done', i: s.i }); } }),
+  h('div', { class: 'grow' }, h('span', null, s.t), h('small', { class: !s.x && s.d < today() ? 'late' : null }, s.w + ' · ' + shortDate(s.d)), link ? h('button', { class: 'linkbtn', type: 'button', onclick: () => go('#/Topics/' + x.id) }, x.title) : null),
+  link || s.x ? null : h('button', { class: 'iconbtn', type: 'button', 'aria-label': t('delete') + ': ' + s.t, onclick: () => stepDo(x, { op: 'del', i: s.i }) }, I('x')));
+function stepsBlock(x) {
+  const l = stepsOf(x).slice().sort((a, b) => (a.x ? 1 : 0) - (b.x ? 1 : 0) || a.d.localeCompare(b.d));
+  return h('div', { class: 'block' }, h('h4', null, t('tm_work'), liveTopic(x) ? h('button', { class: 'linkbtn', onclick: () => stepSheet(x) }, t('tm_add')) : null), l.length ? l.map((s) => stepRow(x, s)) : h('div', { class: 'meta' }, t('tm_none')));
+}
+function stepSheet(x) {
+  const tx = h('input', { type: 'text', id: 'ts_t', maxlength: '200' }), w = h('select', { id: 'ts_w' }, [h('option', { value: '' }, '— ' + t('choose_person') + ' —')].concat(ROOMS().m0.names.map((n) => h('option', { value: n }, n)))), d = h('input', { type: 'date', id: 'ts_d', min: today() }), er = h('div', { class: 'err', role: 'alert' }), f = (l, i, m) => h('div', { class: 'field' }, h('label', { for: i.id }, l + ' *'), i, m || null);
+  const btn = h('button', { class: 'btn primary', type: 'submit', style: 'width:100%' }, t('save'));
+  openSheet([h('h3', null, t('tm_add')), h('form', { onsubmit: async (e) => { e.preventDefault(); if (!tx.value.trim() || !w.value || !(d.value >= today())) { er.textContent = t('tm_need'); return; } btn.disabled = true; if (await stepDo(x, { op: 'add', text: tx.value, who: w.value, date: d.value })) closeSheet(); else btn.disabled = false; } }, f(t('task'), tx), f(t('owner'), w), f(t('due'), d, dayFor(d)), er, btn)]);
+}
+function topWork() {
+  const l = topTopics().flatMap((x) => stepsOf(x).filter((s) => !s.x).map((s) => [x, s])).sort((a, b) => (a[1].w === me() ? 0 : 1) - (b[1].w === me() ? 0 : 1) || a[1].d.localeCompare(b[1].d));
+  return [h('p', { class: 'meta', style: 'margin:12px 0' }, I('lock'), ' ' + seenBy('m0')), l.length ? [h('h2', { class: 'sec' }, t('tm_work')), h('div', { class: 'block' }, l.map(([x, s]) => stepRow(x, s, true)))] : null];
+}
+const inTop = () => { const n = ROOMS().m0.name; return lang === 'en' ? n : /ය$/.test(n) ? n + 'ේ' : n + ' එකේ'; };
+function upBtn(type, x) {
+  const R = ROOMS(); if (!R.m0 || x.room === 'm0') return null;
+  const key = type + '|' + x.id, was = D.Topics.find((k) => k.room === 'm0' && k.link === key && liveTopic(k));
+  return h('button', { class: 'btn wide', type: 'button', style: 'width:100%', onclick: () => (was ? go('#/Topics/' + was.id) : upSheet(key, x)) }, I('lock'), ' ' + t(was ? 'tm_open' : 'tm_talk', inTop()));
+}
+function upSheet(key, x) {
+  const R = ROOMS(), ti = h('input', { type: 'text', id: 'up_t' }), de = h('textarea', { id: 'up_d', rows: '4' }), d = h('input', { type: 'date', id: 'up_b', min: today() }), er = h('div', { class: 'err', role: 'alert' }), f = (l, i, m) => h('div', { class: 'field' }, h('label', { for: i.id }, l), i, m || null); ti.value = x.title;
+  const btn = h('button', { class: 'btn primary', type: 'submit', style: 'width:100%' }, t('tm_put'));
+  openSheet([h('h3', null, t('tm_talk', inTop())), h('form', { onsubmit: async (e) => { e.preventDefault(); if (!ti.value.trim()) { ti.focus(); return; } if (!(d.value >= today())) { er.textContent = t('dy_need'); d.focus(); return; } btn.disabled = true;
+    try { const r = await api('save', { sheet: 'Topics', item: { title: ti.value.trim(), details: de.value.trim(), raisedBy: me(), date: today(), status: 'open', room: 'm0', where: 'none', replyBy: d.value, link: key } }); RECENT['Topics|' + r.id] = { sheet: 'Topics', obj: r, at: Date.now() }; upsert('Topics', r); closeSheet(); F.room = 'm0'; go('#/Topics/' + r.id); toast(t('saved')); } catch (e2) { btn.disabled = false; toast(errMsg(e2)); } } },
+    h('p', { class: 'sp-ask' }, I('lock'), h('span', null, seenBy('m0') + '. ' + t('tm_quiet'))), f(t('topic') + ' *', ti), f(t('tm_why'), de), f(t('tp_replyby') + ' *', d, dayFor(d)), er, btn)]);
+}
+function fromBlock(x) {
+  const [ty, id] = String(x.link || '').split('|'), o = id && findItem(ty, id); if (!o) return null;
+  return h('div', { class: 'block' }, h('h4', null, t(ty === 'Tasks' ? 'tm_from_k' : 'tm_from_t')), item(o.title, [o.owner || o.raisedBy, o.dueDate ? prettyDate(o.dueDate) : '', ty === 'Tasks' ? L('taskStatus', o.status || 'todo') : ''].filter(Boolean).join(' · '), () => go('#/' + ty + '/' + id)));
 }
 /* Where a topic stands, in one line. */
 function topicTrack(x) {
@@ -1015,8 +1053,8 @@ function topicTrack(x) {
 const lateTalk = (x) => liveTopic(x) && !!x.replyBy && x.replyBy < today() && x.createdBy === me();
 /* "We talked about it": one question, three ways on. Until one is chosen the topic stays on the list. */
 function talkedSheet(x) {
-  const R = ROOMS(), inn = roomOf(x) === 'r1', pick = (ic, a, b, fn) => h('button', { type: 'button', class: 'pickcard', onclick: () => { closeSheet(); setTimeout(fn, 60); } }, h('b', null, I(ic), ' ' + a), h('small', null, b));
-  openSheet([h('h3', null, t('tk_q')), h('div', { class: 'picks' }, inn ? pick('send', t('tp_move', R.all.name), t('tk_down_d'), () => moveSheet(x)) : pick('check', t('rs_go'), t('tk_dec_d'), () => decideSheet(x)),
+  const R = ROOMS(), rm = roomOf(x), inn = rm !== 'all', pick = (ic, a, b, fn) => h('button', { type: 'button', class: 'pickcard', onclick: () => { closeSheet(); setTimeout(fn, 60); } }, h('b', null, I(ic), ' ' + a), h('small', null, b));
+  openSheet([h('h3', null, t('tk_q')), h('div', { class: 'picks' }, rm === 'm0' ? pick('send', t('tp_move', R.r1.name), t('tm_down_d'), () => moveSheet(x, 'r1')) : null, inn ? pick('send', t('tp_move', R.all.name), t(rm === 'm0' ? 'tm_down_d' : 'tk_down_d'), () => moveSheet(x, 'all')) : pick('check', t('rs_go'), t('tk_dec_d'), () => decideSheet(x)),
     pick('cal', t('tk_again'), t('tk_again_d'), () => talkSheet(x, 'again')), pick('x', t('tk_stop'), t('tk_stop_d'), () => talkSheet(x, 'stop')))]);
 }
 function talkSheet(x, step) {
@@ -1085,12 +1123,12 @@ function passSheet(x) {
   const btn = h('button', { class: 'btn primary', type: 'submit', style: 'width:100%' }, t('rs_pass')), f = (l, i) => h('div', { class: 'field' }, h('label', { for: i.id }, l), i);
   openSheet([h('h3', null, t('rs_pass')), h('form', { onsubmit: async (e) => { e.preventDefault(); btn.disabled = true; if (!await resolve(x, { step: 'passed', text: tx.value, date: d.value, meetingId: m.value })) btn.disabled = false; } }, f(t('rs_text'), tx), f(t('related_meeting'), m), f(t('rs_date'), d), btn)]);
 }
-function moveSheet(x) {
-  const R = ROOMS(), ti = h('input', { id: 'mv_t', type: 'text' }), de = h('textarea', { id: 'mv_d', rows: '6' }), by = h('input', { id: 'mv_b', type: 'date', min: today() }), er = h('div', { class: 'err', role: 'alert' }); ti.value = x.title; de.value = plainText(x.details); by.value = x.replyBy && x.replyBy > today() ? x.replyBy : '';
-  const btn = h('button', { class: 'btn primary', type: 'submit', style: 'width:100%' }, t('tp_move', R.all.name)), f = (l, i) => h('div', { class: 'field' }, h('label', { for: i.id }, l), i);
-  const send = async (e) => { e.preventDefault(); if (!ti.value.trim()) { ti.focus(); return; } if (!by.value || by.value < today()) { er.textContent = t('dy_need'); by.focus(); return; } btn.disabled = true;
-    try { const r = await api('moveTopic', { id: x.id, title: ti.value, details: de.value, replyBy: by.value }); upsert('Topics', r.from); upsert('Topics', r.topic); closeSheet(); F.room = 'all'; go('#/Topics/' + r.topic.id); toast(t('tp_moved', R.all.name)); } catch (er) { btn.disabled = false; toast(errMsg(er)); } };
-  openSheet([h('h3', null, t('tp_move', R.all.name)), h('form', { onsubmit: send }, h('p', { class: 'meta', style: 'margin-bottom:12px' }, t('tp_move_d', R.all.name)), f(t('topic'), ti), f(t('details'), de), h('div', { class: 'field' }, h('label', { for: 'mv_b' }, t('tp_replyby') + ' *'), by, dayFor(by)), er, btn)]);
+function moveSheet(x, to) {
+  const R = ROOMS(), To = R[to] || R.all, ti = h('input', { id: 'mv_t', type: 'text' }), de = h('textarea', { id: 'mv_d', rows: '6' }), by = h('input', { id: 'mv_b', type: 'date', min: today() }), er = h('div', { class: 'err', role: 'alert' }); ti.value = x.title; de.value = x.room === 'm0' ? '' : plainText(x.details); by.value = x.replyBy && x.replyBy > today() ? x.replyBy : '';
+  const btn = h('button', { class: 'btn primary', type: 'submit', style: 'width:100%' }, t('tp_move', To.name)), f = (l, i) => h('div', { class: 'field' }, h('label', { for: i.id }, l), i);
+  const send = async (e) => { e.preventDefault(); if (!ti.value.trim()) { ti.focus(); return; } if (x.room === 'm0' && !de.value.trim()) { er.textContent = t('tm_say'); de.focus(); return; } if (!by.value || by.value < today()) { er.textContent = t('dy_need'); by.focus(); return; } btn.disabled = true;
+    try { const r = await api('moveTopic', { id: x.id, to, title: ti.value, details: de.value, replyBy: by.value }); upsert('Topics', r.from); upsert('Topics', r.topic); closeSheet(); F.room = r.topic.room || 'all'; go('#/Topics/' + r.topic.id); toast(t('tp_moved', To.name)); } catch (er) { btn.disabled = false; toast(errMsg(er)); } };
+  openSheet([h('h3', null, t('tp_move', To.name)), h('form', { onsubmit: send }, h('p', { class: 'meta', style: 'margin-bottom:12px' }, t(x.room === 'm0' ? 'tm_move_d' : 'tp_move_d', To.name)), f(t('topic'), ti), f(x.room === 'm0' ? t('tm_final') : t('details'), de), h('div', { class: 'field' }, h('label', { for: 'mv_b' }, t('tp_replyby') + ' *'), by, dayFor(by)), er, btn)]);
 }
 /* ---------- phone notifications (standard Web Push) ---------- */
 const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !CFG.demo;
@@ -1193,15 +1231,15 @@ function detailView(type, id) {
         const msg = t('remind_msg', x.owner.split(' ').slice(-2)[0], x.title, x.dueDate ? prettyDate(x.dueDate) : '-');
         return h('div', { class: 'block' }, h('h4', null, t('not_app_user')), h('div', { class: 'meta', style: 'margin:-4px 0 10px;font-size:12.5px' }, t('not_app_user_d')),
           h('a', { class: 'btn ghost', style: 'width:100%;text-align:center', href: 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, I('send'), ' ' + t('remind_wa'))); })() : null,
-      block(t('details'), plainText(x.details)), projectRow(x), topic ? h('div', { class: 'block' }, h('h4', null, t('related_topic')), decisionRow(topic)) : null];
+      block(t('details'), plainText(x.details)), projectRow(x), topic ? h('div', { class: 'block' }, h('h4', null, t('related_topic')), decisionRow(topic)) : null, upBtn('Tasks', x)];
   } else if (type === 'Topics') {
     const TX = topicExtras(x);
     head = [h('div', { class: 'row' }, statusBadge('topicStatus', x.status), TX.room ? h('span', { class: 'badge gold' }, TX.room) : null), h('h2', null, x.title), kv([[t('raised_by'), x.raisedBy], [t('date'), prettyDate(x.date)], [t('tp_replyby'), liveTopic(x) ? prettyDate(x.replyBy) : ''], [t('related_meeting'), (findItem('Meetings', x.meetingId) || {}).title]])];
-    body = [TX.track, TX.way, block(t('details'), plainText(x.details)), TX.prop, commentsBlock(type, x.id), TX.said, projectRow(x),
+    body = [TX.track, TX.way, block(t('details'), plainText(x.details)), TX.from, TX.prop, commentsBlock(type, x.id), TX.said, projectRow(x),
       decisionTasks(x).length ? meter(decisionTasks(x).filter((k) => k.status === 'done').length, decisionTasks(x).length) : null,
       x.decision ? h('div', { class: 'block mark' }, h('h4', null, h('span', null, I('star', 'h4i'), t('decision')), h('span', { class: 'meta' }, prettyDate(x.decisionDate))), h('div', { class: 'txt' }, x.decision)) : null,
-      x.room === 'r1' ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.topicId === x.id).sort(byDue), taskCard, t('new_task_for'), () => openForm('Tasks', { topicId: x.id })),
-      linked(t('related_polls'), D.Polls.filter((p) => p.topicId === x.id), pollCard, t('new_poll_for'), () => openForm('Polls', { topicId: x.id, question: '' })), h('div', { class: 'toolbar' }, TX.buttons, editBtn)];
+      x.room ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.topicId === x.id).sort(byDue), taskCard, t('new_task_for'), () => openForm('Tasks', { topicId: x.id })),
+      linked(t('related_polls'), D.Polls.filter((p) => p.topicId === x.id), pollCard, t('new_poll_for'), () => openForm('Polls', { topicId: x.id, question: '' })), h('div', { class: 'toolbar' }, TX.buttons, TX.up, editBtn)];
   } else if (type === 'Meetings') {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
       kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance]])];
@@ -1239,7 +1277,7 @@ function pollBlock(p) {
       h('div', { class: 'fill', style: 'width:' + pct + '%' }), h('div', { class: 'in' }, h('span', null, (Number(mine) === i && mine !== undefined ? '✓ ' : '') + o), h('b', null, who.length + ' · ' + pct + '%')),
       who.length ? h('div', { class: 'names' }, who.join(', ')) : null);
   });
-  const notVoted = (((findItem('Topics', p.topicId) || {}).room === 'r1' && ROOMS().r1 ? ROOMS().r1.names : (D.users || []).map((u) => u.name))).filter((n) => !(n in votes));
+  const notVoted = ((ROOMS()[(findItem('Topics', p.topicId) || {}).room] || {}).names || (D.users || []).map((u) => u.name)).filter((n) => !(n in votes));
   return h('div', { class: 'block' + (closed ? ' closed' : '') }, h('h4', null, t('options'), h('span', { class: 'meta' }, total + ' ' + t('votes'))), opts,
     !closed && mine !== undefined ? h('div', { class: 'meta', style: 'color:var(--muted);font-size:12px' }, t('change_vote')) : null,
     notVoted.length && !closed ? h('div', { class: 'meta', style: 'margin-top:8px;font-size:12px;color:var(--muted)' }, t('not_voted') + ': ' + notVoted.join(', ')) : null);
@@ -1374,11 +1412,11 @@ async function upload(type, id, files) {
 /* ------------------------------------------------------------------ forms */
 const FORMS = {
   Tasks: { title: 'qa_task', fields: () => [['title', t('task') + ' *', 'text'], ['details', t('details'), 'area'], ['owner', t('owner') + ' *', 'person'], ['dueDate', t('due') + ' *', 'date'],
-    ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.filter((x) => x.room !== 'r1').sort(desc('date')).map((x) => [x.id, x.title]))], projectField()], req: ['title'] },
+    ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.filter((x) => !x.room).sort(desc('date')).map((x) => [x.id, x.title]))], projectField()], req: ['title'] },
   Topics: { title: 'qa_topic', fields: (it) => [['title', t('topic') + ' *', 'text'], ['details', t('details'), 'area'],
     whereEdit(it) && !it.meetingId ? ['where', t('wh_q') + ' *', 'sel', whereList(it.status === 'decided')] : null, whereEdit(it) && !it.meetingId ? ['whereDate', t('wh_date'), 'date'] : null,
-    ROOMS().r1 && !it.id && it.status !== 'decided' && !it.meetingId ? ['room', t('tp_room') + ' *', 'sel', [['r1', ROOMS().r1.name], ['all', ROOMS().all.name]]] : null, it.status === 'decided' ? null : ['replyBy', t('tp_replyby') + ' *', 'date']]
-    .concat((it.id && it.room !== 'r1') || it.status === 'decided' || it.meetingId ? [['raisedBy', t('raised_by'), 'list', people()],
+    ROOMS().r1 && !it.id && it.status !== 'decided' && !it.meetingId ? ['room', t('tp_room') + ' *', 'sel', roomList()] : null, it.status === 'decided' ? null : ['replyBy', t('tp_replyby') + ' *', 'date']]
+    .concat((it.id && !it.room) || it.status === 'decided' || it.meetingId ? [['raisedBy', t('raised_by'), 'list', people()],
     ['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))]] : []).concat([projectField()]).filter(Boolean), req: ['title'] },
   Meetings: { title: 'qa_meeting', fields: () => [['title', t('title') + ' *', 'text'], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
     ['agenda', t('agenda'), 'area'], ['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']], req: ['title', 'date'] },
@@ -2102,7 +2140,7 @@ async function spStore(x) {
   if (x.kind === 'decision') {   // a decision belongs to the officers or the assembly: from anywhere else it is kept as a topic
     const o = { title: x.title.trim(), raisedBy: me(), date: today(), where: x.where, whereDate: x.whereDate };
     if (x.where === 'sabha') return put('Topics', Object.assign(o, { details: withProject('', x.project), decision: x.details.trim(), status: 'decided', decisionDate: x.whereDate || today() }));
-    if (x.where !== 'all') return put('Topics', Object.assign(o, { details: withProject(x.details, x.project), status: 'open', room: 'r1', replyBy: x.replyBy }));
+    if (x.where !== 'all') return put('Topics', Object.assign(o, { details: withProject(x.details, x.project), status: 'open', room: roomFor(x.where), replyBy: x.replyBy }));
     if (!x.tid) x.tid = (await put('Topics', Object.assign(o, { details: withProject('', x.project), status: 'open', replyBy: today() }))).split('/').pop();
     const r = await api('resolveTopic', { id: x.tid, step: x.step, text: x.details.trim() }); RECENT['Topics|' + r.id] = { sheet: 'Topics', obj: r, at: Date.now() }; upsert('Topics', r); return '#/Topics/' + r.id;
   }
@@ -2143,7 +2181,7 @@ function spCard(x, i) {
   const whereF = () => [sel('where', t('wh_q') + ' *', whereList().filter((o) => x.kind !== 'decision' || o[0] !== 'none'), true), x.where && x.where !== 'none' ? inp('whereDate', t('wh_date'), 'date', true) : null];
   const dayF = () => [inp('replyBy', t('tp_replyby') + ' *', 'date', true), h('div', { class: 'wide' }, dayPick((v) => { x.replyBy = v; render(); }))];
   const roomF = () => { if (x.asked !== x.where) { x.asked = x.where; x.room = roomFor(x.where) || x.room; x.whereDate = x.whereDate || today(); } if (!x.room) x.room = ROOMS().r1 ? 'r1' : 'all';
-    return x.where ? [ROOMS().r1 ? sel('room', t('tp_room'), [['r1', ROOMS().r1.name], ['all', ROOMS().all.name]], true) : null, h('div', { class: 'meta wide' }, seenBy(x.room))] : null; };
+    return x.where ? [ROOMS().r1 ? sel('room', t('tp_room'), roomList(), true) : null, h('div', { class: 'meta wide' }, seenBy(x.room))] : null; };
   const f = { task: () => [inp('title', t('task'), 'text', true), sel('owner', t('owner'), names), inp('date', t('due'), 'date'), x.details ? area('details', t('details')) : null, proj()],
     done: () => [sel('taskId', t('task'), [['', '—']].concat(openTasks().map((k) => [k.id, k.title + (k.owner ? ' – ' + k.owner : '')])), true)],
     money: () => [sel('finType', t('type'), opts('finType')), HIDE && !V.seen ? h('div', { class: 'field' }, h('label', null, t('amount')), h('button', { class: 'btn', type: 'button', onclick: () => reveal(() => { V.seen = true; render(); }) }, I('eye'), MASK)) : inp('amount', t('amount') + (spIsFee(x) && x.months.length > 1 ? ' · ' + t('sp_each') : ''), 'number'),
@@ -2151,7 +2189,7 @@ function spCard(x, i) {
       spIsFee(x) ? h('div', { class: 'field wide' }, h('label', null, t('for_month')), h('div', { class: 'sp-months', id: id('months') }, x.months.map((m, j) => h('button', { type: 'button', class: 'pill-btn', 'aria-label': t('delete') + ': ' + monthName(m), onclick: () => { x.months.splice(j, 1); render(); } }, monthName(m), I('x'))),
         h('input', { type: 'month', 'aria-label': t('for_month'), 'aria-invalid': miss.includes('months') ? 'true' : null, onchange: (e) => { const m = spMonth(e.target.value); if (m && !x.months.includes(m)) { x.months.push(m); x.months.sort(); } render(); } })), miss.includes('months') ? h('div', { class: 'err' }, t('field_need')) : null) : HIDE && !V.seen ? null : inp('title', t('description'), 'text', true)],
     topic: () => [inp('title', t('topic'), 'text', true), area('details', t('details')), whereF(), roomF(), dayF(), proj()],
-    decision: () => [inp('title', t('topic'), 'text', true), area('details', t('decision')), whereF(), x.where === 'all' ? sel('step', t('rs_q'), [['', '— ' + t('wh_pick') + ' —'], ['sabha', t('rs_big')], ['decide', t('rs_small')]], true) : inner(x.where) ? h('p', { class: 'sp-ask' }, I('info'), t('wh_nodec', seenBy('r1'))) : null, inner(x.where) ? dayF() : null, proj()],
+    decision: () => [inp('title', t('topic'), 'text', true), area('details', t('decision')), whereF(), x.where === 'all' ? sel('step', t('rs_q'), [['', '— ' + t('wh_pick') + ' —'], ['sabha', t('rs_big')], ['decide', t('rs_small')]], true) : inner(x.where) ? h('p', { class: 'sp-ask' }, I('info'), t('wh_nodec', seenBy(roomFor(x.where)))) : null, inner(x.where) ? dayF() : null, proj()],
     meeting: () => [inp('title', t('title'), 'text', true), inp('date', t('date'), 'date'), inp('time', t('time'), 'time'), inp('place', t('place'), 'text', true), area('details', t('agenda'))],
     idea: () => [inp('title', t('title'), 'text', true), area('details', t('details'))] }[x.kind];
   const twin = (x.kind === 'topic' || x.kind === 'decision') && !x.off && !x.link ? alike(x.title) : null, dup = spDup(x), kindSel = h('select', { 'aria-label': t('sp_where'), onchange: (e) => { x.kind = e.target.value; if (x.kind === 'money' && !x.date) x.date = today(); render(); } }, Object.keys(SPK).map((k) => h('option', { value: k }, t(SPK[k][1])))); kindSel.value = x.kind;

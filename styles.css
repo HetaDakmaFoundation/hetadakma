@@ -436,3 +436,6 @@ main.home { position: relative; }
 .feed .atime { flex: none; width: 44px; font-size: 13px; color: var(--muted); padding-top: 2px; } .feed .chg { display: block; margin-top: 4px; overflow-wrap: anywhere; } .feed .chg b { font-weight: 600; } .feed h2.sec { margin-top: 22px; }
 /* the reader's name over pages that must not travel */
 .wmark { position: fixed; inset: -25% -40%; z-index: 30; pointer-events: none; overflow: hidden; display: grid; grid-template-columns: repeat(3, max-content); gap: 74px 60px; align-content: center; justify-content: center; transform: rotate(-24deg); color: var(--ink); opacity: .085; font-size: 14px; font-weight: 600; white-space: nowrap; user-select: none; } @media print { .wmark { display: none; } }
+
+/* short list of steps */
+.steprow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); } .steprow:first-of-type { border-top: 0; } .steprow input { width: 24px; height: 24px; min-height: 0; flex: none; margin-top: 1px; } .steprow small { display: block; color: var(--muted); margin-top: 2px; } .steprow small.late { color: var(--red); } .steprow .linkbtn { padding: 4px 0; text-align: start; font-size: 13px; } .steprow.ok span { text-decoration: line-through; color: var(--muted); }
