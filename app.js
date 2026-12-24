@@ -639,22 +639,25 @@ function renderInstall() {
 }
 function skipInstall() { ls.set('hd_web', '1'); instDone = false; renderLogin(); }
 function installSheet() { if (installEvt) return doInstall(); openSheet([h('h3', null, t('install')), h('div', { class: 'in-sheet' }, installBody(() => { closeSheet(); installSheet(); }), h('button', { class: 'btn ghost', onclick: () => { ls.set('hd_ios_tip', '1'); closeSheet(); render(); } }, t('ios_hide')))]); }
-/* What waits for this person: red and gold first, above the task list; the plain rows stay beside the news. */
+/* What waits for this person, above the task list: the top room first (a lock, no name and no titles: this page is the one others see), then red (late, complaints), then gold in the order of the rooms. The plain rows stay beside the news. */
 function homeRows() {
-  const pv = pollsToVote(), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
+  const R = ROOMS(), up = R.m0 ? topTopics().sort((a, b) => (a.replyBy || '9').localeCompare(b.replyBy || '9')) : [], isUp = (x) => up.includes(x), top = [];
+  const pv = pollsToVote().filter((p) => (findItem('Topics', p.topicId) || {}).room !== 'm0'), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
+  const said = (x) => x.title + (x.replyBy ? ' · ' + t('tp_by', shortDate(x.replyBy)) : ''), open = (l, room) => () => { if (l.length === 1) go('#/Topics/' + l[0].id); else { F.room = room; go('#/Topics'); } };
   const approval = (icon, title, sub, n, fn, kind) => h('button', { class: 'approval ' + (kind || 'waits'), onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
   if (canInstall() && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('install_help'), 0, installSheet, 'calm'));
-  const tw = topicsForMe(); if (tw.length) out.push(approval('topics', t('tp_need'), tw[0].title + ' · ' + t('tp_by', shortDate(tw[0].replyBy)), tw.length, () => { if (tw.length === 1) go('#/Topics/' + tw[0].id); else { F.room = tw[0].room || 'all'; go('#/Topics'); } }));
-  if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
+  if (up.length) top.push(approval('lock', t('hr_talk'), up[0].replyBy ? t('tp_by', shortDate(up[0].replyBy)) : '', up.length, open(up, 'm0'), up.some((x) => x.replyBy && x.replyBy < today()) ? 'late' : 'waits'));
+  const td = topDue(); if (td.length) top.push(approval('lock', t('hr_work'), shortDate(td[0][1].d), td.length, () => { F.room = 'm0'; go(td.length === 1 ? '#/Topics/' + td[0][0].id : '#/Topics'); }));
+  ['r1', 'all'].forEach((k) => { const l = topicsForMe().filter((x) => roomOf(x) === k); if (l.length) out.push(approval('topics', t('tp_need') + (R.r1 ? ' · ' + R[k].name : ''), said(l[0]), l.length, open(l, k))); });
   if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
-  const td = topDue(); if (td.length) out.push(approval('lock', ROOMS().m0.name, td[0][1].t + ' · ' + shortDate(td[0][1].d), td.length, () => { F.room = 'm0'; go(td.length === 1 ? '#/Topics/' + td[0][0].id : '#/Topics'); }));
-  const lt = D.Topics.filter(lateTalk), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
+  const lt = D.Topics.filter((x) => lateTalk(x) && !isUp(x)), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
-  const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), draftTitle(DRAFTS()[0]), dr, draftsPanel, 'calm'));
-  const is = (k) => out.filter((x) => x.classList.contains(k)); return { now: is('late').concat(is('waits')), calm: is('calm') };
+  if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
+  const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), ((d) => (d.item.room === 'm0' || d.item.where === 'm0' ? t(FORMS[d.type].title) : draftTitle(d)))(DRAFTS()[0]), dr, draftsPanel, 'calm'));
+  const is = (k) => out.filter((x) => x.classList.contains(k)); return { now: top.concat(is('late'), is('waits')), calm: is('calm') };
 }
 function homeLane(out) {
-  const dec = decisionsList()[0], min = minutesList()[0], ev = NAV()[0].items.find((x) => x[0] === 'Signups');
+  const dec = decisionsList().filter((x) => roomOf(x) !== 'm0')[0], min = minutesList()[0], ev = NAV()[0].items.find((x) => x[0] === 'Signups');
   return [out.length ? h('div', { class: 'stack', style: 'gap:10px;border:0;padding:0' }, out) : null, nextMeeting(true),
     h('section', null, h('h2', { class: 'sec' }, t('news')), ev ? item(t('signups'), t('su_when'), () => go('#/Signups')) : null, dec ? item(t('latest_decision'), dec.title + (dec.decisionDate ? ' · ' + shortDate(dec.decisionDate) : ''), () => go('#/Topics/' + dec.id)) : null, min ? item(t('latest_minutes'), min.title + ' · ' + shortDate(min.date), () => go('#/Minutes/' + min.id)) : null, !ev && !dec && !min ? emptyBox() : null),
     (D.Activity || []).length ? h('section', null, h('h2', { class: 'sec' }, t('recent'), h('button', { onclick: () => go('#/Activity') }, t('see_all'), I('chev'))), activityFeed(4)) : null];
@@ -685,7 +688,7 @@ function viewActivity() {
     u ? h('div', { class: 'meta', style: 'margin:12px 0' }, u.lastSeen ? t('act_seen', prettyDate(u.lastSeen.slice(0, 10)) + ' ' + u.lastSeen.slice(11, 16)) : t('act_never')) : null,
     ACT.rows.length ? h('div', { class: 'feed' }, ACT.rows.map((a) => { const d = (a.at || '').slice(0, 10), hd = d !== day ? h('h2', { class: 'sec' }, prettyDate(d)) : null; day = d; const cn = a.type === 'Concerns' && inboxOf().find((c) => c.id === a.refId), can = cn || (DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId));
       return [hd, h('div', { class: 'it', onclick: can ? () => (cn ? concernView(cn) : go('#/' + a.type + '/' + a.refId)) : null }, h('span', { class: 'atime' }, (a.at || '').slice(11, 16)),
-        h('div', { class: 'tx' }, key && key !== '*' ? null : [h('b', null, a.who), ' '], a.type && I18N[lang]['t_' + a.type] ? t('t_' + a.type) + ' ' : '', t('a_' + a.action), a.summary ? [' ', h('q', null, words(a.summary))] : null, actDetail(a)))]; })) : ACT.busy ? h('div', { class: 'skel' }) : emptyBox(),
+        h('div', { class: 'tx' }, key && key !== '*' ? null : [h('b', null, a.who), ' '], a.type && a.who !== 'Admin' && I18N[lang]['t_' + a.type] ? t('t_' + a.type) + ' ' : '', t('a_' + a.action), a.summary ? [' ', h('q', null, words(a.summary))] : null, actDetail(a)))]; })) : ACT.busy ? h('div', { class: 'skel' }) : emptyBox(),
     ACT.rows.length && ACT.rows.length < ACT.total ? h('button', { class: 'btn', style: 'width:100%;margin-top:16px', disabled: !!ACT.busy, onclick: (e) => { e.currentTarget.disabled = true; loadAct(key, ACT.rows.length); } }, t('act_more')) : null);
 }
 /* The reader's own name, faint, over the pages that must not travel: a screenshot shows whose phone it came from. */
