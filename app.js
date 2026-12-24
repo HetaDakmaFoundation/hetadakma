@@ -69,7 +69,7 @@ const P = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', edit: 'M4 20l5 -1L21 7l-4 -4L5 15Z M14 6l4 4', clock: 'M12 3A9 9 0 1 1 11.99 3 M12 7V12L16 14', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', flag: 'M5 21V4h11l-1.5 4L16 12H5', shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z', eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', check: 'M4 12L10 18L20 6', share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   wallet: 'M3 7H21V20H3Z M3 7L17 3V7 M21 12H15V16H21',
   book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5', search: 'M10 3a7 7 0 1 0 .01 14A7 7 0 1 0 10 3M15 15l6 6', alert: 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01', grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
-  spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 2v4M21 4h-4', timeline: 'M3 12h4l3-8 4 16 3-8h4', mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8', image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
+  photo: 'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 2v4M21 4h-4', timeline: 'M3 12h4l3-8 4 16 3-8h4', mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8', image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
   star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z', print: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
 };
 function I(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); const a = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }; for (const k in a) s.setAttribute(k, a[k]); if (cls) s.setAttribute('class', cls); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', P[name] || ''); s.append(p); return s; }
@@ -111,6 +111,7 @@ function errMsg(e) {
   if (m === 'audio_too_large') return t('ai_audio_big');
   if (m === 'ai_rate_limit') return lang === 'en' ? 'The free AI limit was reached. Try again in a few minutes.' : 'නොමිලේ AI සීමාව ඉක්මවා ඇත. මිනිත්තු කිහිපයකින් නැවත උත්සාහ කරන්න.';
   if (m === 'ai_busy') return t('sp_busy');
+  if (m === 'image_too_large') return t('sh_big');
   if (m === 'ai_no_input') return t('ai_need_input');
   if (m === 'auth_invalid' || m === 'auth_required') { logout(); return t('login_bad'); }
   if (/^device_(unverified|pending|revoked)$/.test(m)) { setTimeout(() => gateFrom(m), 0); return t('dv_needed'); }
@@ -960,7 +961,22 @@ function dayPick(set) {
 }
 const dayFor = (i) => dayPick((v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); });
 /* The form: choosing the place also chooses who will see it, and says so before anything is saved. */
+/* Who said it. The names offered are those of the place where it was said, so that a wrong one is hard to pick. */
+const mayWho = (x) => !x.id || x.createdBy === me() || !!D.seeAll;
+function whoFrom(k) { const g = personGroups(); return inner(k) && ROOMS()[k === 'm0' ? 'm0' : 'r1'] ? [['', ROOMS()[k === 'm0' ? 'm0' : 'r1'].names]] : k === 'all' ? g.filter(([l]) => l !== t('grp_members')) : g; }
+function whoForm(sel, k) {
+  const cur = sel.value, g = whoFrom(k), opt = (n) => h('option', { value: n }, n); sel.replaceChildren(h('option', { value: '' }, '— ' + t('choose_person') + ' —'), ...g.flatMap(([l, n]) => (l ? [h('optgroup', { label: l }, n.map(opt))] : n.map(opt))));
+  sel.value = g.some(([, n]) => n.includes(cur)) ? cur : '';
+}
 function whereForm(inputs, it) {
+  const by = inputs.raisedBy;
+  if (by) {
+    const v = by.value; let auto = false; whoForm(by, inputs.where ? inputs.where.value : it.where);
+    if (it.id && v && !by.value) { by.append(h('option', { value: v }, v)); by.value = v; }
+    by.addEventListener('change', () => { auto = false; });
+    // a new idea is one's own; anything said somewhere has to be given its person
+    if (inputs.where) inputs.where.addEventListener('change', () => { const k = inputs.where.value; if (auto) by.value = ''; auto = false; whoForm(by, k); if (k === 'none' && !by.value) { by.value = me(); auto = true; } });
+  }
   const w = inputs.where, d = inputs.whereDate, r = inputs.room;
   if (inputs.replyBy) { if (!it.id) inputs.replyBy.min = today(); inputs.replyBy.after(dayFor(inputs.replyBy)); }
   if (!w) return;
@@ -1063,6 +1079,28 @@ function talkSheet(x, step) {
   openSheet([h('h3', null, t(ag ? 'tk_again' : 'tk_stop')), h('form', { onsubmit: async (e) => { e.preventDefault(); if (ag ? !d.value || d.value < today() : !tx.value.trim()) { er.textContent = t('field_need'); (ag ? d : tx).focus(); return; } btn.disabled = true;
     try { const r = await api('talked', { id: x.id, step, date: d.value, text: tx.value }); upsert('Topics', r.topic); if (r.comment) upsert('Comments', r.comment); closeSheet(); render(); toast(t('saved')); } catch (e2) { btn.disabled = false; toast(errMsg(e2)); } } },
     ag ? h('div', { class: 'field' }, h('label', { for: 'tk_d' }, t('tk_day')), d, dayFor(d)) : null, f(t(ag ? 'tk_note' : 'tk_why'), tx), er, btn)]);
+}
+/* A screenshot of a message fills the form. What the person has already typed is never replaced, and nothing is saved until they save. */
+function shotBox(inputs, type) {
+  let filling = false; const mine = {}, map = { Topics: { title: 'title', details: 'details', date: 'replyBy' }, Tasks: { title: 'title', details: 'details', date: 'dueDate', owner: 'owner' }, Meetings: { title: 'title', details: 'agenda', date: 'date', time: 'time', place: 'place' } }[type];
+  for (const k in inputs) if (inputs[k].addEventListener) ['input', 'change'].forEach((e) => inputs[k].addEventListener(e, () => { if (!filling) mine[k] = true; }));
+  const put = (k, v) => { const el = inputs[k]; if (!el || !v || mine[k]) return false; filling = true; el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input')); filling = false; return el.value === v; };
+  const note = h('div', { class: 'meta shotnote', role: 'status' }, t('sh_d')), lab = h('span', null, t('sh_btn'));
+  const pick = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'shotpick', tabindex: '-1', 'aria-hidden': 'true', onchange: async (e) => {
+    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+    btn.disabled = true; lab.textContent = t('sh_wait'); note.textContent = fs.length > 4 ? t('sh_four') : t('sh_wait_d'); note.classList.remove('bad');
+    try {
+      const images = []; for (const f0 of fs.slice(0, 4)) { const f = await compressImage(f0, 1800); if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw new Error('shot_unread'); images.push({ mime: f.type, base64: await toB64(f) }); }
+      const r = await spAsk({ type, images }, 'aiShot', 9000), old = r.date && r.date < today();
+      Object.entries(map).forEach(([k, f]) => { if (k !== 'date' || !old) put(f, r[k]); });
+      if (type === 'Topics' && r.where) put('where', r.where);
+      const by = type === 'Topics' && !mine.raisedBy && inputs.raisedBy; if (by) { by.value = r.by || ''; if (by.selectedIndex < 0) by.value = ''; }
+      note.replaceChildren(h('b', null, t('sh_ok')), [by && !by.value ? ' ' + t('sh_noby') : '', old || (!r.date && !mine[map.date]) ? ' ' + t('sh_nodate') : '', r.unsure ? ' ' + r.unsure : ''].join(''));
+    } catch (er) { note.textContent = er.message === 'shot_unread' ? t('sh_bad') : errMsg(er); note.classList.add('bad'); }
+    btn.disabled = false; lab.textContent = t('sh_again');
+  } });
+  const btn = h('button', { type: 'button', class: 'btn shotbtn', onclick: () => pick.click() }, I('photo'), lab);
+  return h('div', { class: 'shot' }, btn, pick, note);
 }
 /* Whose meeting it is: members are told only of the society's own. Guessed from the name, and always shown so it can be corrected. */
 const meetKind = (m) => m.kind || (!/මෙහෙයුම්|කමිටු|කාරක|operation|committee/i.test(m.title || '') && /සභා|රැස්වීම් අංක|general|assembly/i.test(m.title || '') ? 'sabha' : 'op');
@@ -1420,10 +1458,9 @@ const FORMS = {
   Tasks: { title: 'qa_task', fields: () => [['title', t('task') + ' *', 'text'], ['details', t('details'), 'area'], ['owner', t('owner') + ' *', 'person'], ['dueDate', t('due') + ' *', 'date'],
     ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.filter((x) => !x.room).sort(desc('date')).map((x) => [x.id, x.title]))], projectField()], req: ['title'] },
   Topics: { title: 'qa_topic', fields: (it) => [['title', t('topic') + ' *', 'text'], ['details', t('details'), 'area'],
-    whereEdit(it) && !it.meetingId ? ['where', t('wh_q') + ' *', 'sel', whereList(it.status === 'decided')] : null, whereEdit(it) && !it.meetingId ? ['whereDate', t('wh_date'), 'date'] : null,
+    whereEdit(it) && !it.meetingId ? ['where', t('wh_q') + ' *', 'sel', whereList(it.status === 'decided')] : null, whereEdit(it) && !it.meetingId ? ['whereDate', t('wh_date'), 'date'] : null, mayWho(it) ? ['raisedBy', t('who_q') + (it.id && !it.raisedBy ? '' : ' *'), 'person'] : null,
     ROOMS().r1 && !it.id && it.status !== 'decided' && !it.meetingId ? ['room', t('tp_room') + ' *', 'sel', roomList()] : null, it.status === 'decided' ? null : ['replyBy', t('tp_replyby') + ' *', 'date']]
-    .concat((it.id && !it.room) || it.status === 'decided' || it.meetingId ? [['raisedBy', t('raised_by'), 'list', people()],
-    ['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))]] : []).concat([projectField()]).filter(Boolean), req: ['title'] },
+    .concat((it.id && !it.room) || it.status === 'decided' || it.meetingId ? [['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))]] : []).concat([projectField()]).filter(Boolean), req: ['title'] },
   Meetings: { title: 'qa_meeting', fields: () => [['title', t('title') + ' *', 'text'], ['kind', t('mk') + ' *', 'sel', [['sabha', t('mk_sabha')], ['op', t('mk_op')]]], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
     ['agenda', t('agenda'), 'area'], ['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']], req: ['title', 'date'] },
   Finance: { title: 'qa_finance', fields: () => [['type', t('type'), 'sel', opts('finType')], ['amount', t('amount') + ' *', 'number'], ['date', t('date') + ' *', 'date'], ['category', t('category'), 'sel', opts('finCat')],
@@ -1459,7 +1496,7 @@ function drawForm(type, item) {
   if (linkable) { it._project = it._project || (projectLink(it).ids[0] || ''); it.details = plainText(it.details); }
   const form = h('form', { onsubmit: (e) => { e.preventDefault(); submit(); } });
   if (type === 'Topics' && isEdit && (it.path || []).length) { it.where = it.path[0].k; it.whereDate = it.path[0].d; }
-  if (type === 'Topics' && !isEdit) { it.status = it.status || 'open'; it.raisedBy = it.raisedBy || me(); }
+  if (type === 'Topics' && !isEdit) { it.status = it.status || 'open'; it.raisedBy = it.raisedBy || (it.meetingId ? me() : ''); }
   cfg.fields(it).forEach(([k, label, kind, list]) => {
     let inp;
     if (kind === 'area') inp = h('textarea', { name: k });
@@ -1485,6 +1522,7 @@ function drawForm(type, item) {
   if (type === 'Meetings') kindForm(inputs, it);
   if (type === 'Ideas') ideaForm(inputs, it);
   if (!isEdit && type === 'Tasks' && !it.owner) inputs.owner.value = '';
+  if (!isEdit && micOn() && ['Topics', 'Tasks', 'Meetings'].includes(type)) form.prepend(shotBox(inputs, type));
   const actions = h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: closeSheet }, t('cancel')), h('button', { class: 'btn primary', type: 'submit' }, t('save')));
   if (isEdit) actions.prepend(h('button', { class: 'btn danger', type: 'button', onclick: () => remove(type, it.id) }, t('delete')));
   form.append(actions);
@@ -1494,7 +1532,7 @@ function drawForm(type, item) {
   const submit = async () => {
     const out = Object.assign({}, it);
     for (const k in inputs) { const v = inputs[k].value; out[k] = Array.isArray(v) ? v : String(v).trim(); }
-    const miss = cfg.req.concat(inputs.where ? ['where'] : []).filter((k) => !out[k]);
+    const miss = cfg.req.concat(inputs.where ? ['where'] : [], inputs.raisedBy && (!isEdit || it.raisedBy) ? ['raisedBy'] : []).filter((k) => !out[k]);
     if (inputs.replyBy && (isEdit ? liveTopic(out) && !out.replyBy : !(out.replyBy >= today()))) miss.push('replyBy');
     if (type === 'Polls' && out.options.length < 2) miss.push('options');
     form.querySelectorAll('.err').forEach((x) => x.remove());
@@ -1517,7 +1555,7 @@ function drawForm(type, item) {
     else if (!isEdit && DETAIL[type] && type !== 'Finance' && type !== 'Members') go('#/' + type + '/' + r.id);
   };
   openSheet([h('h3', null, (isEdit ? t('edit') + ' · ' : '') + t(cfg.title)), form]);
-  if (!isEdit) setTimeout(() => { const f = form.querySelector('input,textarea'); if (f) f.focus(); }, 280);
+  if (!isEdit) setTimeout(() => { const f = form.querySelector('.field input,.field textarea'); if (f && !form.querySelector('.shot')) f.focus(); }, 280);
 }
 function quickAdd() {
   const run = (fn) => () => { closeSheet(); setTimeout(fn, 60); }, f = (type, preset) => run(() => openForm(type, preset));
@@ -2030,11 +2068,11 @@ function spClean(r) {
 /* Nobody should stand waiting: every SPHEDGE another model is asked as well (three at most) and whichever answers first is
    used. After the limit it gives up: words are then sorted by the app itself (spLocal), a recording is kept with the reason. */
 const SPHEDGE = 4000, SPLIMIT = 40000, SPTEXT = 14000;
-function spAsk(body) {
+function spAsk(body, act = 'aiFeed', gap = SPHEDGE) {
   return new Promise((ok, no) => {
     let open = 0, sent = 0, over = false, last = null; const timers = [], end = (f, x) => { if (over) return; over = true; timers.forEach(clearTimeout); f(x); };
-    const ask = () => { if (over || sent > 2) return; const turn = sent++; open++; api('aiFeed', Object.assign({ turn }, body)).then((r) => end(ok, r), (e) => { last = e; open--; if (sent < 3) ask(); else if (!open) end(no, last); }); };
-    ask(); timers.push(setTimeout(ask, SPHEDGE), setTimeout(ask, SPHEDGE * 2), setTimeout(() => end(no, new Error('ai_busy')), body.text ? SPTEXT : SPLIMIT));
+    const ask = () => { if (over || sent > 2) return; const turn = sent++; open++; api(act, Object.assign({ turn }, body)).then((r) => end(ok, r), (e) => { last = e; open--; if (sent < 3) ask(); else if (!open) end(no, last); }); };
+    ask(); timers.push(setTimeout(ask, gap), setTimeout(ask, gap * 2), setTimeout(() => end(no, new Error('ai_busy')), body.text ? SPTEXT : SPLIMIT));
   });
 }
 /* Sorting without any AI, for when Google does not answer: looks for the words people really use. Simple on purpose; whatever

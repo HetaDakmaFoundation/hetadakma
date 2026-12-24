@@ -439,3 +439,4 @@ main.home { position: relative; }
 
 /* short list of steps */
 .steprow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); } .steprow:first-of-type { border-top: 0; } .steprow input { width: 24px; height: 24px; min-height: 0; flex: none; margin-top: 1px; } .steprow small { display: block; color: var(--muted); margin-top: 2px; } .steprow small.late { color: var(--red); } .steprow .linkbtn { padding: 4px 0; text-align: start; font-size: 13px; } .steprow.ok span { text-decoration: line-through; color: var(--muted); }
+.shot { margin-bottom: 14px; } .shotbtn { width: 100%; } .shotbtn svg { flex: none; } .shotpick { display: none; } .shotnote { margin-top: 6px; } .shotnote b { color: var(--ink); } .shotnote.bad { color: var(--red); }
