@@ -127,13 +127,13 @@ function errMsg(e) {
   if (m === 'ai_no_input') return t('ai_need_input');
   if (m === 'auth_invalid' || m === 'auth_required') { logout(); return t('login_bad'); }
   if (/^device_(unverified|pending|revoked)$/.test(m)) { setTimeout(() => gateFrom(m), 0); return t('dv_needed'); }
-  if (['otp_wrong', 'otp_expired', 'otp_too_many', 'no_email', 'email_locked', 'cant_remove_own', 'not_allowed', 'device_required', 'gone', 'changed_elsewhere', 'dup_fee', 'need_day', 'no_money', 'no_topic', 'no_basic', 'desk_approved', 'too_long'].includes(m)) return t('e_' + m);
+  if (['otp_wrong', 'otp_expired', 'otp_too_many', 'no_email', 'email_locked', 'cant_remove_own', 'not_allowed', 'device_required', 'gone', 'changed_elsewhere', 'dup_fee', 'need_day', 'no_money', 'no_topic', 'no_basic', 'desk_approved', 'too_long', 'own_spend', 'own_answer', 'bad_day'].includes(m)) return t('e_' + m);
   return t('error') + ': ' + m;
 }
 async function load(silent, fresh) {
   if (busy) return; busy = true; setSpin(true);
   try {
-    D = await api('getAll', fresh ? { fresh: 1 } : {}); LOAD_ERR = null; setTimeout(iconCount, 0);
+    D = await api('getAll', fresh ? { fresh: 1 } : {}); LOAD_ERR = null; setTimeout(iconCount, 0); setTimeout(bqLoad, 900);
     applyRecent(); setTimeout(outAll, 1500); if (ls.get(AKEY)) afterSoon(4000);
     lastLoad = Date.now();
     if (D.me && D.me.lang && !ls.get(KEY.lang)) { lang = D.me.lang; }
@@ -218,7 +218,7 @@ window.addEventListener('hashchange', () => { const l = PCL; closeSheet(); rende
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Mine: 'my_t', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Letters: 'lt_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Mine: 'my_t', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Letters: 'lt_title', Spend: 'ex_t', Assets: 'as_t', Birthdays: 'bd2_t', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'Speak' || a === 'Voice') return 'home'; const ar = areaOf(a); if (ar && ['Tasks', 'Meetings'].includes(ar.k)) return ar.k; if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai' || a === 'Desk') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
@@ -235,9 +235,9 @@ function NAV() {
   return [
     { g: 'ar_work', k: 'Tasks', icon: 'tasks', items: [['Tasks', 'tasks', 'tasks', myTasks().length || null], ['Projects', 'folder', 'projects'], ['Ideas', 'bulb', 'ideas'], beach ? ['Signups', 'flag', 'signups'] : null] },
     { g: 'ar_meet', k: 'Meetings', icon: 'meet', items: [['Meetings', 'meet', 'meetings'], ['Minutes', 'book', 'minutes_lib'], ['Topics', 'topics', 'topics_all', topicsForMe().length || null], ['Decisions', 'check', 'decisions'], ['Polls', 'poll', 'polls', pollsToVote().length || null]] },
-    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Mine', 'user', 'my_t'], canDo('Finance') ? ['Fees', 'money', 'fees'] : null, canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null] },
-    { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
-    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Letters', 'file', 'lt_title'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
+    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Mine', 'user', 'my_t'], canDo('Finance') ? ['Fees', 'money', 'fees'] : null, canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null, ['Spend', 'file', 'ex_t', exMine().length || null]] },
+    { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Birthdays', 'cal', 'bd2_t', bqDue().length || null], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
+    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Letters', 'file', 'lt_title'], ['Assets', 'inbox', 'as_t', asMine().length || null], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
     { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
   ].map((x) => Object.assign(x, { items: x.items.filter((i) => i && !basicOut(i[0])) })).filter((x) => x.items.length).map((x) => (basicOut(x.k) ? Object.assign(x, { k: x.items[0][0] }) : x));
 }
@@ -259,11 +259,13 @@ function render() {
     const V = { home: viewHome, Tasks: viewTasks, Topics: () => { F.topicSeg = 'topics'; return viewTopics(); }, Polls: () => { F.topicSeg = 'polls'; return viewTopics(); }, Decisions: viewDecisions, menu: viewMenu, more: viewMenu,
       Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Mine: () => viewMine(r.b), Voice: viewVoice, Speak: viewSpeak, Say: viewSay, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
       Registration: viewRegistration, Officers: viewOfficers, Contacts: viewContacts, Ideas: viewIdeas, Register: viewRegister, Members: viewMembers, Reports: viewReports, Settings: viewSettings, Devices: viewDevices,
-      Requests: viewRequests, Till: viewTill, Pack: viewPack, Letters: () => bkView('Letters', t('lt_title')), Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
+      Requests: viewRequests, Till: viewTill, Pack: viewPack, Letters: () => bkView('Letters', t('lt_title')), Spend: viewSpend, Assets: viewAssets, Birthdays: viewBirthdays, Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
     bs = PCM > 1 ? beside(r) : null;
     if (bs) view = bs.view;
     else if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
     else if (r.a === 'Projects' && r.b) { view = projectView(r.b); title = t('dt_Projects'); }
+    else if (r.a === 'Spend' && r.b) { view = exOne(r.b); title = t('ex_t'); }
+    else if (r.a === 'Assets' && r.b) { view = asOne(r.b); title = t('as_t'); }
     else if (r.a === 'Mine' && r.b) { view = viewMine(r.b); title = t((myRows().filter((l) => l.some((f) => f.id === r.b)).some(tlThing)) ? 'my_note_g' : 'my_note'); }
     else if (r.a === 'Minutes' && r.b) { view = minutesReader(r.b); title = t('minutes'); }
     else if (r.a === 'Desk') { view = viewDesk(r.b); title = t('dk_title'); }
@@ -378,6 +380,8 @@ const PC2 = {
   Finance: [() => viewFinance('list'), (id) => (id === 'sum' ? viewFinance('sum') : detailView('Finance', id))],
   Mine: [() => viewMine(), (id) => (HIDE ? emptyBox() : myOne(id))],
   Members: [() => viewMembers(), (id) => detailView('Members', id)],
+  Spend: [() => viewSpend(), (id) => exOne(id)],
+  Assets: [() => viewAssets(), (id) => asOne(id)],
   Ideas: [() => viewIdeas(), (id) => pcSheet(() => ideaSheet(findItem('Ideas', id)))],
   Registration: [() => viewRegistration(), (id) => pcSheet(() => regSheet(findItem('Registration', id))), 1],
   Requests: [() => viewRequests(), (id) => pcSheet(() => appSheet(findItem('Applications', id)))],
@@ -451,7 +455,7 @@ function langSwitch(light) {
   return h('div', { class: 'langsw' + (light ? ' light' : '') }, b('si', 'සිංහල'), b('en', 'English'));
 }
 function setLang(code) { lang = code; ls.set(KEY.lang, code); render(); if (D && D.me) api('setProfile', { lang: code }).catch(() => {}); }
-async function logout() { if (ls.get('hd_push')) await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 4000))]); GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); ls.del(DKEY); if (DK) clearTimeout(DK.timer); DK = null; BK.Letters = null; PK = null; TL = { tab: '', ask: '', rep: '' }; ls.del(BKEY); ls.del(OKEY); OUTBOX = null; if (BD) clearTimeout(BD.timer); BD = null; D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
+async function logout() { ls.del('hd_bday'); ls.del('hd_wish'); if (ls.get('hd_push')) await Promise.race([disablePush(), new Promise((r) => setTimeout(r, 4000))]); GATE = null; ls.del(KEY.code); ls.del(KEY.data); ls.del(LS.drafts); ls.del(LS.seen); ls.del(DKEY); if (DK) clearTimeout(DK.timer); DK = null; BK.Letters = null; PK = null; TL = { tab: '', ask: '', rep: '' }; ls.del(BKEY); ls.del(OKEY); OUTBOX = null; if (BD) clearTimeout(BD.timer); BD = null; D = null; LOAD_ERR = null; closeSheet(); go('#/home'); render(); }
 
 /* ------------------------------------------------------------------ v1.7 device check
    Each officer's code works on the device(s) registered for them. A new device needs a one-time code sent
@@ -586,8 +590,8 @@ function renderOpening() {
 }
 /* Back to where the page belongs, in the page heading (all pages except the four main ones). */
 function backLink(main, title, r) {
-  const up = { Tasks: 'Tasks', Meetings: 'Meetings', Minutes: 'Minutes', Projects: 'Projects', Finance: 'Finance', Members: 'Members', Polls: 'Polls', Topics: (findItem('Topics', r.b) || {}).status === 'decided' ? 'Decisions' : 'Topics' }[r.a];
-  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' || (r.a === 'Mine' && !r.b) ? go('#/Finance') : r.a === 'Mine' ? go('#/Mine') : r.a === 'Letters' && r.b ? go('#/Letters') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' || (r.a === 'Mine' && !r.b) ? t('finance') : r.a === 'Mine' ? t('my_t') : r.a === 'Letters' && r.b ? t('lt_title') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
+  const up = { Tasks: 'Tasks', Meetings: 'Meetings', Minutes: 'Minutes', Projects: 'Projects', Finance: 'Finance', Members: 'Members', Spend: 'Spend', Assets: 'Assets', Polls: 'Polls', Topics: (findItem('Topics', r.b) || {}).status === 'decided' ? 'Decisions' : 'Topics' }[r.a];
+  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' || (r.a === 'Mine' && !r.b) ? go('#/Finance') : r.a === 'Mine' ? go('#/Mine') : r.a === 'Letters' && r.b ? go('#/Letters') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Spend: 'ex_t', Assets: 'as_t', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' || (r.a === 'Mine' && !r.b) ? t('finance') : r.a === 'Mine' ? t('my_t') : r.a === 'Letters' && r.b ? t('lt_title') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
   const plain = PCM && !['ai', 'Desk'].includes(r.a) && !r.b;
   let ph = main.querySelector('.pagehead');
   if (!ph) { ph = h('div', { class: 'pagehead' }, h('h1', null, title)); main.firstChild.prepend(ph); }
@@ -722,7 +726,7 @@ function nextMeeting(withLink) {
   const m = D.Meetings.filter((x) => x.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   if (!m) return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), emptyBox(t('no_meeting')));
   const days = Math.round((new Date(m.date) - new Date(today())) / 86400000);
-  return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), h('div', { class: 'date link', onclick: () => go('#/Meetings/' + m.id) }, h('div', { class: 'd' }, monShort(m.date), h('strong', null, Number(m.date.slice(8, 10)))), h('div', null, h('b', null, m.title), h('small', null, [clock(m.time), m.place].filter(Boolean).join(' · ')), withLink ? null : h('small', null, days ? t('days_left', days) : t('f_today')))),
+  return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), h('div', { class: 'date link', onclick: () => go('#/Meetings/' + m.id) }, h('div', { class: 'd' }, monShort(m.date), h('strong', null, Number(m.date.slice(8, 10)))), h('div', null, h('b', null, m.title), h('small', null, [clock(m.time), m.place].filter(Boolean).join(' · ')), withLink ? null : h('small', null, days ? t('days_left', days) : t('f_today')))), withLink && !rvA(m) ? null : rvBox(m, true),
     withLink ? h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => go('#/Meetings') }, t('see_meetings')) : null);
 }
 /* ---------- installing the app: every browser gets the way that works in it ---------- */
@@ -784,6 +788,9 @@ function homeRows() {
   ['r1', 'all'].forEach((k) => { const l = topicsForMe().filter((x) => roomOf(x) === k); if (l.length) out.push(approval('topics', t('tp_need') + (R.r1 ? ' · ' + R[k].name : ''), said(l[0]), l.length, open(l, k))); });
   if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
   const lt = D.Topics.filter((x) => lateTalk(x) && !isUp(x)), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
+  const ap = exMine(); if (ap.length) out.push(approval('wallet', t(ap[0].status === 'new' ? 'ex_h_ok' : 'ex_h_pay'), words(ap[0].title) + ' · ' + cash(ap[0].amount), ap.length, () => go('#/Spend/' + ap[0].id)));
+  const am = asMine(); if (am.length) out.push(approval('inbox', t('as_home'), am.map((x) => x.name).join(', '), am.length, () => go(am.length === 1 ? '#/Assets/' + am[0].id : '#/Assets')));
+  const bd = bqDue(); if (bd.length) out.push(approval('cal', t('bd2_today'), bd.map((x) => x.n).join(', '), 0, () => (bd.length === 1 ? bqWish(bd[0]) : go('#/Birthdays'))));
   const nb = dkNotice(); if (nb) out.push(approval('meet', t('dk_home'), t('dk_by', shortDate(dkRule(nb).by)), 0, () => go('#/Desk/' + nb.id), dkRule(nb).by < plusDays(3) ? 'late' : 'waits'));
   const nl = dkMay() && myTasks().some((x) => x.dueDate === today()) && D.Meetings.find((m) => m.date === today() && !(m.dk && m.dk.s === 'done')); if (nl) out.push(approval('meet', t('dk_today'), nl.title + (nl.time ? ' · ' + clock(nl.time) : ''), 0, () => go('#/Desk/' + nl.id)));
   if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups')));
@@ -980,7 +987,7 @@ function viewHome() {
       h('h1', null, greeting() + (first ? ', ' + first : '')), h('small', null, L('role', D.me.role) + '  ·  ' + t('appName'))),
     h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tasks = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tasks = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
     pcHome(h('div', { class: 'grid home-grid' },
-      h('div', { class: 'stack flat' }, rows.now.length ? h('div', { class: 'calls' }, rows.now) : null, spot,
+      h('div', { class: 'stack flat' }, rvHome(), rows.now.length ? h('div', { class: 'calls' }, rows.now) : null, spot,
         micOn() && !PCM ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
         h('h2', { class: 'sec' }, h('div', null, t('other_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tasks = 'mine'; go('#/Tasks'); })),
         mine.length ? mine.slice(0, 5).map(taskCard) : emptyBox(t('no_my_tasks')),
@@ -1287,7 +1294,7 @@ function chips(key, list) { return tabs(list, F[key], (v) => { F[key] = v; rende
 /* who may enter or change it: the server decides and says so in D.can */
 const canDo = (type) => !D || !D.can || D.can[type] !== false, noRight = (type) => t(D && D.basic ? 'e_no_basic' : type === 'Finance' ? 'e_no_money' : 'e_no_topic');
 /* Committee members and the legal adviser: a short menu. The server refuses the rest in any case. */
-const BASIC = ['Tasks', 'Projects', 'Ideas', 'Meetings', 'Minutes', 'Topics', 'Decisions', 'Polls', 'Finance', 'Mine', 'Officers', 'Say', 'Constitution', 'Story', 'Activity', 'Devices', 'Settings'], basicOut = (a) => !!(D && D.basic) && !BASIC.concat('home', 'menu', 'more', 'search').includes(a);
+const BASIC = ['Tasks', 'Projects', 'Ideas', 'Meetings', 'Minutes', 'Topics', 'Decisions', 'Polls', 'Finance', 'Mine', 'Officers', 'Say', 'Constitution', 'Story', 'Assets', 'Activity', 'Devices', 'Settings'], basicOut = (a) => !!(D && D.basic) && !BASIC.concat('home', 'menu', 'more', 'search').includes(a);
 function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pagehead' }, h('h1', null, title), h('div', { class: 'ph-actions' }, extra || null, sheet && canDo(sheet) ? h('button', { class: 'pill-btn main', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null)); }
 const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
@@ -1693,7 +1700,7 @@ function detailView(type, id) {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
       kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance], [t('mk'), t(meetKind(x) === 'sabha' ? 'mk_sabha' : 'mk_op')]])];
     body = [h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF'), PCM > 1 && x.date >= today() ? h('button', { class: 'btn', onclick: () => addToCalendar(x) }, I('meet'), t('cal_add')) : null),
-      block(t('agenda'), x.agenda), dkIs(x.minutes) ? h('div', { class: 'block' }, h('h4', null, t('minutes')), h('div', { class: 'dk-paper reader small' }, minutesDoc(x.minutes, 'h3'))) : block(t('minutes'), x.minutes),
+      x.date >= today() ? rvPage(x) : null, block(t('agenda'), x.agenda), dkIs(x.minutes) ? h('div', { class: 'block' }, h('h4', null, t('minutes')), h('div', { class: 'dk-paper reader small' }, minutesDoc(x.minutes, 'h3'))) : block(t('minutes'), x.minutes),
       x.date >= today() && D.Topics.some((k) => k.status === 'sabha') ? h('div', { class: 'block' }, h('h4', null, t('rs_sabha')), D.Topics.filter((k) => k.status === 'sabha').map(topicCard)) : null,
       linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', canDo('Topics') ? () => openForm('Topics', { meetingId: x.id, status: 'decided' }) : null),
       linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { meetingId: x.id }) : null)];
@@ -1704,7 +1711,8 @@ function detailView(type, id) {
     const out = x.type === 'expense';
     head = [statusBadge('finType', x.type), fGift(x) ? h('h2', null, words(fDesc(x))) : h('h2', { style: 'color:' + (out ? 'var(--red)' : 'var(--green)') }, cash(x.amount, out ? '−' : '+')), HIDE && !fGift(x) ? h('button', { class: 'linkbtn', onclick: toggleHide }, I('eye'), t('show_amounts')) : null, fGift(x) ? null : h('div', { class: 't' }, words(fDesc(x))),
       kv([[tlOld(x) || /^SUM/.test(x.id) ? t('month_w') : t('date'), fDate(x)], [t('category'), fGift(x) ? t('gifts_t') : L('finCat', x.category)], [t('member'), x.member], [t('receipt'), fNo(x)], [t('notes_own'), canDo('Finance') ? words([fDesc(x) !== (x.description || '') ? x.description : '', tlHd(x) ? String(x.receipt).replace(tlHd(x), '').replace(/^\s*·\s*/, '') : ''].filter(Boolean).join(' · ')) : ''], [t('created_by'), x.recordedBy]])];
-    body = [h('div', { class: 'toolbar' }, !out && canDo('Finance') ? dkBtn(t('tl_note'), 'send', () => tlNote(tlSame(x)), 'primary') : null, editBtn)];
+    const ex = out && (D.Spend || []).find((s) => s.financeId === x.id);
+    body = [h('div', { class: 'toolbar' }, ex ? dkBtn(t('ex_voucher') + ' ' + ex.no, 'file', () => go('#/Spend/' + ex.id), 'wide') : null, !out && canDo('Finance') ? dkBtn(t('tl_note'), 'send', () => tlNote(tlSame(x)), 'primary') : null, editBtn)];
   } else if (type === 'Members') {
     const tel = String(x.phone || '').replace(/[^\d+]/g, ''), wa = String(x.whatsapp || x.phone || '').replace(/[^\d+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
     head = [h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar lg' }, initials(x.name)), h('div', { class: 'grow' }, h('h2', { style: 'margin:0' }, x.name), h('div', { class: 'meta' }, L('role', x.role)))),
@@ -1984,7 +1992,7 @@ function quickAdd() {
     micOn() ? [h('button', { class: 'qa-mic', onclick: run(() => go('#/Speak')) }, h('span', { class: 'ic' }, I('mic')), h('span', null, t('speak'), h('small', null, t('sp_help'))), I('chev')), h('div', { class: 'menu-g' }, t('qa_type'))] : null,
     h('div', { class: 'tiles2 qa-grid' },
       tile('tasks', t('qa_task'), f('Tasks')), canDo('Finance') ? tile('wallet', t('qa_finance'), f('Finance', { date: today(), type: 'expense', category: 'project' })) : null,
-      tile('meet', t('qa_meeting'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' })), canDo('Topics') ? tile('topics', t('qa_topic'), f('Topics')) : null,
+      tile('file', t('ex_new'), run(() => exForm())), tile('meet', t('qa_meeting'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' })), canDo('Topics') ? tile('topics', t('qa_topic'), f('Topics')) : null,
       tile('folder', t('qa_project'), f('Projects')), tile('bulb', t('qa_idea'), f('Ideas')),
       tile('poll', t('qa_poll'), f('Polls')), tile('users', t('qa_member'), f('Members', { role: 'member', status: 'active' })))], 'bottom');
 }
@@ -3302,7 +3310,7 @@ const myRows = () => { const g = {}; (D.Mine || []).forEach((f) => { const k = t
 const mySeen = () => (ls.get('hd_mine') || '').split(','), myNew = () => myRows().filter((l) => (tlSum(l) || tlThing(l)) && l[0].date >= plusDays(-14) && l[0].recordedBy !== me() && !mySeen().includes(l[0].id));
 function mySlip(l) {
   if (!mySeen().includes(l[0].id)) ls.set('hd_mine', mySeen().concat(l[0].id).slice(-40).join(','));
-  const amt = tlSum(l), kv = (k, v) => h('div', null, h('dt', null, k), h('dd', null, v)), tx = ['*හෙට දැක්ම පදනම*', tlTitle(l), '', 'අංකය: ' + tlNo(l), 'ලැබුණේ: ' + l[0].member, ...(tlThing(l) ? [TL_GIFT + ': ' + tlFor(l)] : ['මුදල: ' + tlRs(amt), 'කාරණය: ' + tlFor(l)]), tlOld(l[0]) ? 'සටහන් කළේ: ' + tlOldSrc : 'දිනය: ' + prettySi(l[0].date), 'භාර ගත්තේ: ' + dkRole('treasurer') + ' (භාණ්ඩාගාරික)'].join('\n');
+  const amt = tlSum(l), kv = (k, v) => h('div', null, h('dt', null, k), h('dd', null, v)), tx = ['*හෙට දැක්ම පදනම*', tlTitle(l), '', 'අංකය: ' + tlNo(l), 'ලබා දුන්නේ: ' + l[0].member, ...(tlThing(l) ? [TL_GIFT + ': ' + tlFor(l)] : ['මුදල: ' + tlRs(amt), 'කාරණය: ' + tlFor(l)]), tlOld(l[0]) ? 'සටහන් කළේ: ' + tlOldSrc : 'දිනය: ' + prettySi(l[0].date), 'භාර ගත්තේ: ' + dkRole('treasurer') + ' (භාණ්ඩාගාරික)'].join('\n');
   return h('div', { class: 'my-one' }, h('div', { class: 'rc' }, h('img', { src: 'icons/seal.webp', alt: '', width: 74, height: 74 }), h('h2', null, t('brand')), h('div', { class: 'rc-t' }, t(tlThing(l) ? 'my_note_g' : 'my_note')), h('div', { class: 'rc-a' + (amt ? '' : ' g') }, amt ? cash(amt) : tlFor(l)),
     h('dl', null, kv(t('my_no'), tlNo(l)), kv(t('my_from'), l[0].member), kv(t('my_for'), tlThing(l) ? tGift() : lang === 'si' || tlGiven(l) ? tlFor(l) : l.map((f) => (f.forMonth ? monthName(f.forMonth) : L('finCat', f.category))).join(', ')), tlOld(l[0]) ? kv(t('my_old'), t('my_old_v')) : kv(t('date'), prettyDate(l[0].date)), kv(t('my_by'), [dkRole('treasurer'), h('br'), L('role', 'treasurer')])), h('div', { class: 'rc-h' }, t(tlGiven(l) ? 'my_thanks_g' : 'my_thanks'))),
     h('div', { class: 'two' }, dkBtn('PDF', 'print', () => tlSlip(l, l[0].member), 'primary'), h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(tx) }, I('share'), ' WhatsApp')), h('div', { class: 'meta', style: 'margin-top:12px' }, t('tl_not_official')));
@@ -3395,6 +3403,165 @@ function pkEdit(x) {
 }
 /** goes with the documents: the office signs our copy */
 function pkPaper() { const l = PK.docs.filter((x) => x.s === 'ok'); paperOf('භාර දෙන ලේඛන ලැයිස්තුව', [h('p', null, PK.to + ' වෙත'), h('p', null, 'හෙට දැක්ම පදනම, 1980 අංක 31 දරන ස්වේච්ඡා සමාජ සේවා සංවිධාන පනත යටතේ ලියාපදිංචි කිරීම සඳහා පහත ලේඛන භාර දෙන ලදී.'), table(['අංකය', 'ලේඛනය', 'ලැබුණා'], l.map((x) => [x.i, x.t, '☐'])), h('table', { class: 'pk-sign' }, h('tbody', null, [['භාර දුන්නේ', 'භාර ගත්තේ'], ['නම:', 'නම සහ තනතුර:'], ['දිනය:', 'දිනය:'], ['අත්සන:', 'අත්සන සහ නිල මුද්‍රාව:']].map((r, i) => h('tr', null, r.map((c) => h(i ? 'td' : 'th', null, c))))))], null, true); }
+
+/* ============================== birthdays (v2.15): the day and the month, never the year ============================== */
+const bqAll = () => { try { return (D && !D.basic && JSON.parse(ls.get('hd_bday') || 'null')) || null; } catch (e) { return null; } };
+let BQL = false;
+async function bqLoad(b) { if (!D || D.basic || BQL) return; const c = bqAll(); if (!b && c && c.day === today()) return; BQL = true; try { const r = await api('birthdays', b && b.o ? b : {}); ls.set('hd_bday', JSON.stringify(Object.assign({ day: today() }, r))); if (route().a === 'Birthdays' || (route().a === 'home' && !sheetEl)) paint(); } catch (e) { if (b) toast(errMsg(e)); } finally { BQL = false; } }
+/** the next time the day comes round; 29 February is kept on the 28th in other years */
+const bqNext = (md) => { const at = (y) => { const s = y + '-' + md, leap = new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1; return md === '02-29' && !leap ? y + '-02-28' : s; }, y = Number(today().slice(0, 4)); return at(y) >= today() ? at(y) : at(y + 1); };
+const bqList = () => ((bqAll() || {}).l || []).map((x) => ({ n: x.n, d: bqNext(x.d) })).sort((a, b) => a.d.localeCompare(b.d) || a.n.localeCompare(b.n)), bqSent = (x) => (ls.get('hd_wish') || '').split(',').includes(x.d + x.n), bqDue = () => (D.basic ? [] : bqList().filter((x) => x.d === today() && x.n !== me() && !bqSent(x)));
+const bqDays = (d) => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
+const BQ_TX = [(n) => ['🎂 *' + n + '*', '', 'අද ඔබේ උපන්දිනය! හෙට දැක්ම පදනමේ අපි හැමෝගෙන්ම හදපිරි සුබ පැතුම්.', 'නිදුක් නිරෝගී සුවයෙන්, සතුටින් පිරුණු අවුරුද්දක් වේවා! 🎉'], (n) => ['🎉 සුබ උපන්දිනයක් වේවා, *' + n + '*!', '', 'ඔබ අප සමඟ සිටීම අපට ලොකු සතුටක්. ඔබේ සියලු යහපත් සිහින සැබෑ වන වසරක් වේවා! 🎂', '', '_හෙට දැක්ම පදනම_'], (n) => ['🌼 අද *' + n + '* ගේ උපන්දිනය!', '', 'අපි හැමෝම එක්ව සුබ පතමු. සතුටින්, නිරෝගීව තව බොහෝ කල් අප සමඟ රැඳී සිටින්න ලැබේවා! 🎂🎉']];
+function bqWish(x) {
+  let k = 0; const pre = h('div', { class: 'block pre dk-note' }), wa = h('a', { class: 'btn primary', target: '_blank', rel: 'noopener', onclick: () => { ls.set('hd_wish', (ls.get('hd_wish') || '').split(',').concat(x.d + x.n).slice(-20).join(',')); setTimeout(() => { closeSheet(); render(); }, 600); } }, I('share'), ' WhatsApp'), tx = () => BQ_TX[k](x.n).join('\n'), draw = () => { pre.textContent = tx(); wa.href = 'https://wa.me/?text=' + encodeURIComponent(tx()); }, cv = h('canvas', { class: 'bq-pic', width: 1080, height: 1080, role: 'img', 'aria-label': t('bd2_pic') + ': ' + x.n }); draw(); bqPic(cv, x.n);
+  openSheet([h('h3', null, t('bd2_wish')), pre, h('div', { class: 'two' }, wa, dkBtn(t('dk_copy'), 'copy', async () => toast(t((await copyText(tx())) ? 'dk_copied' : 'error')))), h('button', { type: 'button', class: 'btn', style: 'width:100%;margin:10px 0 18px', onclick: () => { k = (k + 1) % BQ_TX.length; draw(); } }, t('bd2_other')), cv, dkBtn(t('bd2_get'), 'download', () => bqShare(cv, x.n), 'gold wide')]);
+}
+/** a picture with the name, drawn here in the phone */
+async function bqPic(cv, n) {
+  const c = cv.getContext('2d'), W = 1080; try { await Promise.all([document.fonts.load('600 90px "Abhaya HD"', 'සුබ'), document.fonts.load('600 40px "Noto HD"', 'සුබ')]); } catch (e) {}
+  const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, '#0B1933'); g.addColorStop(1, '#19356A'); c.fillStyle = g; c.fillRect(0, 0, W, W); c.strokeStyle = '#D6B77A'; c.lineWidth = 3; c.strokeRect(44, 44, W - 88, W - 88); c.lineWidth = 1; c.strokeRect(58, 58, W - 116, W - 116);
+  const col = ['#D6B77A', '#F4DDAE', '#7FA3E0', '#E8A6A0', '#9BD3B8']; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 110; i++) { const x = 80 + rnd() * (W - 160), y = 80 + rnd() * (W - 160); if (x > 170 && x < 910 && y > 170 && y < 975) continue; c.save(); c.translate(x, y); c.rotate(rnd() * 6.3); c.fillStyle = col[i % 5]; c.globalAlpha = .85; if (i % 3) c.fillRect(-9, -4, 18, 8); else { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); } c.restore(); }
+  // the cake
+  const bar = (x, y, w, h2, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h2, r); c.fill(); };
+  [-70, 0, 70].forEach((d) => { bar(533 + d, 232, 14, 66, 5, '#F4DDAE'); c.fillStyle = '#FFB648'; c.beginPath(); c.moveTo(540 + d, 186); c.quadraticCurveTo(562 + d, 214, 540 + d, 228); c.quadraticCurveTo(518 + d, 214, 540 + d, 186); c.fill(); });
+  bar(420, 296, 240, 84, [20, 20, 0, 0], '#F6EDDB'); bar(370, 376, 340, 100, [20, 20, 0, 0], '#E8C686'); bar(330, 474, 420, 14, 7, '#D6B77A'); c.fillStyle = '#C8655C'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(400 + i * 56, 380, 13, 0, 7); c.fill(); }
+  c.textAlign = 'center'; const font = (w, z) => { c.font = w + ' ' + z + 'px "Abhaya HD","Noto HD","Noto Sans Sinhala","Iskoola Pota",serif'; }, fit = (tx, z, max) => { font(600, z); while (c.measureText(tx).width > max && z > 34) { z -= 3; font(600, z); } };
+  c.fillStyle = '#F4DDAE'; fit('සුබ උපන්දිනයක් වේවා!', 98, 860); c.fillText('සුබ උපන්දිනයක් වේවා!', 540, 634);
+  const w = n.split(' '), two = n.length > 24 && w.length > 1; let a = n, b = ''; if (two) { let best = 1e9; for (let i = 1; i < w.length; i++) { const l = w.slice(0, i).join(' '), r = w.slice(i).join(' '), q = Math.abs(l.length - r.length); if (q < best) { best = q; a = l; b = r; } } }
+  c.fillStyle = '#FFFFFF'; fit(a.length > b.length ? a : b, 74, 820); c.fillText(a, 540, two ? 748 : 780); if (two) c.fillText(b, 540, 836); c.fillStyle = '#D6B77A'; c.fillRect(480, 880, 120, 2); font(600, 40); c.fillText('හෙට දැක්ම පදනම', 540, 944);
+}
+async function bqShare(cv, n) {
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png')), f = new File([blob], 'subha-upandinayak.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] }) && !isPC()) return await navigator.share({ files: [f] }); } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = h('a', { href: URL.createObjectURL(blob), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function viewBirthdays() {
+  const c = bqAll(), l = bqList(), wait = !c; if (wait) bqLoad(); let mo = '';
+  const when = (d) => { const n = bqDays(d); return n === 0 ? t('f_today') : n === 1 ? t('bd2_tom') : n < 31 ? t('days_left', n) : ''; }, row = (x) => { const n = bqDays(x.d), m = x.d.slice(0, 7), hd = m !== mo ? h('h2', { class: 'sec' }, monthName(m)) : null; mo = m;
+    return [hd, h('button', { type: 'button', class: 'item bq-r' + (n === 0 ? ' now' : ''), onclick: () => bqOpen(x, c) }, h('span', { class: 'bq-d' }, Number(x.d.slice(8))), h('span', null, x.n, h('small', null, when(x.d))), I('chev'))]; };
+  return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('bd2_t'))), wait ? h('div', { class: 'skel' }) : l.length ? l.map(row) : emptyBox(t('bd2_none')),
+    c && c.miss && c.miss.length ? h('div', { class: 'block', style: 'margin-top:26px' }, h('h4', null, t('bd2_miss', c.miss.length)), h('div', { class: 'meta' }, c.miss.join(', ')), h('button', { type: 'button', class: 'linkbtn', onclick: () => go('#/Register') }, t('bd2_reg'))) : null,
+    c && c.hid && c.hid.length ? h('div', { class: 'block' }, h('h4', null, t('bd2_hid')), c.hid.map((n) => h('div', { class: 'rv-p' }, h('span', null, n), h('button', { type: 'button', class: 'mchip', onclick: () => bqLoad({ o: 'show', n }) }, t('bd2_show'))))) : null, h('p', { class: 'meta', style: 'margin-top:20px' }, t('bd2_note')));
+}
+function bqOpen(x, c) {
+  const may = c && c.may; if (!may) return bqWish(x);
+  openSheet([h('h3', null, x.n), h('p', { class: 'meta' }, shortDate(x.d)), dkBtn(t('bd2_wish'), 'share', () => { closeSheet(); setTimeout(() => bqWish(x), 60); }, 'primary wide'), h('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:10px', onclick: () => { closeSheet(); bqLoad({ o: 'hide', n: x.n }); } }, I('eyeoff'), t('bd2_hide'))]);
+}
+
+/* ============================== who comes to a meeting (v2.15): two buttons, one press ============================== */
+const rvOf = (m) => (D.Rsvp || []).filter((r) => r.m === m.id), rvA = (m) => (rvOf(m).find((r) => r.n === me()) || {}).a || '', rvN = (m, a) => rvOf(m).filter((r) => r.a === a).length;
+let RVB = '';
+async function rvSet(m, a, n) {
+  const k = m.id + '|' + (n || ''); if (RVB === k) return false; RVB = k;
+  try { const l = await api('coming', { m: m.id, a, n }); D.Rsvp = (D.Rsvp || []).filter((r) => r.m !== m.id).concat(l); cache(); if (!n) { buzz(); toast(t(a === 'y' ? 'rv_ok_y' : 'rv_ok_n')); render(); } return true; } catch (e) { toast(errMsg(e)); return false; } finally { RVB = ''; }
+}
+function rvBox(m, small) {
+  const a = rvA(m), b = (v, icon, label) => h('button', { type: 'button', class: 'rv-b ' + v + (a === v ? ' on' : ''), 'aria-pressed': String(a === v), onclick: (e) => { e.stopPropagation(); if (a !== v) { e.currentTarget.parentNode.classList.add('busy'); rvSet(m, v).then((ok) => { if (!ok) render(); }); } } }, a === v ? I(icon) : null, t(label));
+  return h('div', { class: 'rv' }, h('div', { class: 'two', role: 'group', 'aria-label': t('rv_q') }, b('y', 'check', 'rv_y'), b('n', 'x', 'rv_n')), small && rvN(m, 'y') ? h('div', { class: 'meta' }, t('rv_count', rvN(m, 'y'))) : null);
+}
+const rvNext = () => D.Meetings.filter((m) => m.date >= today() && m.date <= plusDays(30) && !rvA(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+function rvHome() { const m = rvNext(); return m ? h('div', { class: 'rv-card' }, h('button', { type: 'button', onclick: () => go('#/Meetings/' + m.id) }, I('meet'), h('span', null, t('rv_q'), h('small', null, m.title + ' · ' + shortDate(m.date) + (m.time ? ' · ' + clock(m.time) : ''))), I('chev')), rvBox(m)) : null; }
+/* On the page of the meeting: who comes, who does not, who has not said. For the office holders by name. */
+function rvPage(m) {
+  const l = rvOf(m), y = rvN(m, 'y'), n = rvN(m, 'n'), need = 10, big = meetKind(m) === 'sabha', said = new Set(l.map((r) => r.n)), wait = (D.users || []).map((u) => u.name).filter((x) => !said.has(x)), names = (a) => l.filter((r) => r.a === a).map((r) => r.n).filter(Boolean), line = (k, v) => (v.length ? h('div', { class: 'rv-n' }, h('small', null, t(k, v.length)), v.join(', ')) : null);
+  return h('div', { class: 'block' }, h('h4', null, t('rv_q')), rvBox(m), h('div', { class: 'rv-sum' }, h('span', null, h('b', null, y), t('rv_y')), h('span', null, h('b', null, n), t('rv_n'))),
+    big && !D.basic ? h('div', { class: 'meta' }, y >= need ? t('rv_enough') : t('rv_need', need, need - y)) : null, D.basic ? null : [line('rv_ly', names('y')), line('rv_ln', names('n')), line('rv_lw', wait)],
+    dkMay() ? h('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:12px', onclick: () => rvOthers(m) }, I('phone'), t('rv_others')) : null);
+}
+function rvOthers(m) {
+  const box = h('div'), all = people().filter((n) => n !== me() && (memberOf(n) || {}).status !== 'inactive'), draw = () => box.replaceChildren(...all.map((n) => { const r = rvOf(m).find((x) => x.n === n), own = r && !r.by, b = (v, label) => h('button', { type: 'button', class: 'mchip' + (r && r.a === v ? ' on' : ''), disabled: !!own, 'aria-pressed': String(!!r && r.a === v), 'aria-label': n + ': ' + t(label), onclick: async (e) => { e.currentTarget.disabled = true; await rvSet(m, r && r.a === v ? '' : v, n); draw(); } }, t(label));
+    return h('div', { class: 'rv-p' }, h('span', null, n, own ? h('small', null, t('rv_own')) : null), b('y', 'rv_y'), b('n', 'rv_n')); })); draw();
+  openSheet([h('h3', null, t('rv_others')), h('p', { class: 'meta' }, t('rv_others_d')), box, h('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-top:16px', onclick: () => { closeSheet(); render(); } }, t('rv_done'))]);
+}
+
+/* ============================== what is to be spent (v2.15): asked for, agreed to, paid ============================== */
+const exBoss = () => !!D.me && ['chair', 'vicechair'].includes(D.me.role), exCan = (x) => x.status === 'new' && exBoss() && x.createdBy !== me(), exPay = (x) => x.status === 'ok' && canDo('Finance');
+const exMine = () => (D.basic ? [] : (D.Spend || []).filter((x) => exCan(x) || (x.status === 'ok' && !!D.me && D.me.role === 'treasurer')).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+const EX_C = { new: 'amber', ok: 'gold', paid: 'green', no: 'red', off: 'gray' }, exBadge = (x) => h('span', { class: 'badge ' + EX_C[x.status] }, t('ex_s_' + x.status));
+const exCard = (x) => h('div', { class: 'card', 'data-id': x.id, onclick: () => go('#/Spend/' + x.id) }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, words(x.title)), h('div', { class: 'meta' }, h('span', null, I('user'), x.createdBy), h('span', null, shortDate(x.createdAt)), x.no ? h('span', null, x.no) : null)), h('div', { style: 'text-align:right' }, h('div', { class: 'amt' }, cash(x.amount)), exBadge(x))));
+function viewSpend() {
+  const l = (D.Spend || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), part = (k, f) => { const r = l.filter(f); return r.length ? h('section', null, h('h2', { class: 'sec' }, t(k), h('span', { class: 'meta' }, r.length)), r.map(exCard)) : null; };
+  return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('ex_t')), h('div', { class: 'ph-actions' }, h('button', { class: 'pill-btn main', onclick: () => exForm() }, I('plus'), t('add')))),
+    l.length ? [part('ex_g_new', (x) => x.status === 'new'), part('ex_g_ok', (x) => x.status === 'ok'), part('ex_g_done', (x) => ['paid', 'no', 'off'].includes(x.status))] : stateBox('', 'file', t('ex_none'), t('ex_none_d'), t('ex_new'), () => exForm()));
+}
+async function exDo(b, msg) { const r = await api('spend', b); D.Spend = D.Spend || []; upsert('Spend', r.row); if (r.finance) upsert('Finance', r.finance); cache(); closeSheet(); if (b.o === 'add') go('#/Spend/' + r.row.id); else render(); toast(t(msg || 'saved')); }
+/** a small form: the fields, what is wrong with them, and what to do */
+function exSheet(title, body, label, check, run, cls) {
+  const er = h('div', { class: 'err', role: 'alert' }), bt = h('button', { type: 'submit', class: 'btn ' + (cls || 'primary') }, t(label));
+  openSheet([h('h3', null, title), h('form', { oninput: () => { er.textContent = ''; }, onsubmit: async (e) => { e.preventDefault(); const bad = check(); if (bad) { er.textContent = t('field_need') + ': ' + bad[1]; bad[0].focus(); return; } bt.disabled = true; try { await run(); } catch (x) { bt.disabled = false; er.textContent = errMsg(x); if (/changed_elsewhere/.test(String(x && x.message))) load(true); } } },
+    body, er, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), bt))]);
+}
+const exIn = (id, type, v, more) => h('input', Object.assign({ id, type, value: v == null ? '' : v }, more || {})), exSel = (id, list, v) => { const s = h('select', { id }, list.map(([k, l]) => h('option', { value: k }, l))); s.value = v || list[0][0]; return s; };
+function exForm(x) {
+  if (x && HIDE) return reveal(() => exForm2(x)); return exForm2(x);
+}
+function exForm2(x) {
+  const w = x || {}, a = exIn('ex_a', 'text', w.title, { maxlength: '160' }), b = exIn('ex_b', 'number', w.amount, { inputmode: 'decimal', step: 'any', min: '0' }), c = exIn('ex_c', 'text', w.payee, { maxlength: '120' }), p = exSel('ex_p', [['', '—']].concat((D.Projects || []).map((q) => [q.id, q.title])), w.projectId), n = dkArea('ex_n', w.note, 3); n.maxLength = 600;
+  exSheet(t(x ? 'edit' : 'ex_new'), [dkField(t('ex_what') + ' *', a), dkField(t('ex_amt') + ' *', b), dkField(t('ex_payee'), c), dkField(t('project'), p), dkField(t('ex_why'), n)], x ? 'save' : 'ex_send', () => (!a.value.trim() ? [a, t('ex_what')] : !(Number(b.value) > 0) ? [b, t('ex_amt')] : null),
+    () => exDo({ o: x ? 'edit' : 'add', id: w.id, title: a.value, amount: b.value, payee: c.value, projectId: p.value, note: n.value }, x ? 'saved' : 'ex_sent'));
+}
+const EX_WHERE = ['මාසික මහා සභා රැස්වීම', 'කාරක සභා රැස්වීම', 'කාරක සභාව (WhatsApp / දුරකථනයෙන්)'];
+function exOk(x) {
+  const w = exSel('ex_w', [['', '— ' + t('wh_pick') + ' —']].concat(EX_WHERE.map((k) => [k, k]))), d = exIn('ex_d', 'date', '', { max: today() });
+  exSheet(t('ex_ok'), [h('div', { class: 'block mark' }, h('b', null, x.title), h('div', null, money(x.amount))), h('p', { class: 'meta' }, t('ex_rule')), dkField(t('ex_where') + ' *', w), dkField(t('ex_when') + ' *', d)], 'ex_ok', () => (!w.value ? [w, t('ex_where')] : !d.value || d.value > today() ? [d, t('ex_when')] : null), () => exDo({ o: 'ok', id: x.id, seen: x.amount, where: w.value, whereDate: d.value }, 'ex_ok_done'));
+}
+function exNo(x, o) { const n = dkArea('ex_y', '', 3); n.maxLength = 400; exSheet(t(o === 'no' ? 'ex_no' : 'ex_off'), [h('p', { class: 'meta' }, words(x.title)), o === 'off' && x.no ? h('p', { class: 'meta' }, t('ex_off_d', x.no)) : null, dkField(t('ex_reason') + ' *', n)], o === 'no' ? 'ex_no' : 'ex_off', () => (n.value.trim() ? null : [n, t('ex_reason')]), () => exDo({ o, id: x.id, why: n.value }), 'danger'); }
+function exPaid(x) {
+  const d = exIn('ex_d', 'date', today(), { max: today() }), w = exSel('ex_h', [['cash', t('ex_cash')], ['bank', t('ex_bank')]]), c = exSel('ex_k', ['project', 'admin', 'other'].map((k) => [k, L('finCat', k)]), x.projectId ? 'project' : 'admin'), b = exSel('ex_l', [['yes', t('ex_bill_y')], ['no', t('ex_bill_n')]]);
+  exSheet(t('ex_pay'), [h('div', { class: 'block mark' }, h('b', null, x.title), h('div', null, money(x.amount))), dkField(t('ex_paid_on') + ' *', d), dkField(t('ex_how'), w), dkField(t('ex_bill'), b), dkField(t('category'), c), h('p', { class: 'meta' }, t('ex_pay_d'))], 'ex_pay_do', () => (!d.value || d.value > today() ? [d, t('ex_paid_on')] : null), () => exDo({ o: 'pay', id: x.id, paidOn: d.value, how: w.value, bill: b.value, category: c.value }, 'ex_paid_done'));
+}
+function exOne(id) {
+  const x = findItem('Spend', id); if (!x) return emptyBox(); const own = x.createdBy === me(), p = x.projectId && findItem('Projects', x.projectId), st = [['ex_1', true], ['ex_2', ['ok', 'paid'].includes(x.status)], ['ex_3', x.status === 'paid']], now = st.findIndex((s) => !s[1]), live = x.status === 'new' || x.status === 'ok', kv = (l) => h('div', { class: 'kv', style: 'margin:0' }, l.filter((k) => k[1]).map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v))));
+  const left = h('div', { class: 'stack' }, h('div', { class: 'detail-head', style: 'margin:0' }, h('div', { class: 'row' }, exBadge(x), x.no ? h('span', { class: 'badge' }, x.no) : null), h('h2', null, words(x.title)), h('div', { class: 'ex-amt' }, cash(x.amount)), HIDE ? h('button', { class: 'linkbtn', onclick: toggleHide }, I('eye'), t('show_amounts')) : null,
+    kv([[t('ex_by'), x.createdBy], [t('date'), prettyDate(x.createdAt)], [t('ex_payee'), x.payee], [t('project'), p && p.title], [t(x.status === 'no' ? 'ex_no_by' : 'ex_ok_by'), x.okBy], [t('ex_where'), x.where ? x.where + ' · ' + prettyDate(x.whereDate) : ''], [t('ex_paid_on'), x.paidOn ? prettyDate(x.paidOn) + ' · ' + t(x.how === 'bank' ? 'ex_bank' : 'ex_cash') : '']])),
+    live || x.status === 'paid' ? h('ol', { class: 'track' }, st.map(([k, ok], i) => h('li', { class: ok ? 'ok' : i === now ? 'now' : null, 'aria-current': i === now ? 'step' : null }, h('i', null, ok ? I('check') : i + 1), t(k)))) : null,
+    x.why && !live ? h('div', { class: 'block mark' }, h('h4', null, t('ex_reason')), h('div', { class: 'txt' }, x.why)) : null, x.note ? h('div', { class: 'block' }, h('h4', null, t('ex_why')), h('div', { class: 'txt' }, words(x.note))) : null,
+    x.status === 'new' && exBoss() && own ? h('p', { class: 'meta' }, t('ex_own')) : x.status === 'new' && !exBoss() ? h('p', { class: 'meta' }, t('ex_wait')) : null, x.status === 'paid' && x.bill === 'yes' && !filesOf(x.id).length ? h('p', { class: 'meta' }, t('ex_photo')) : null,
+    h('div', { class: 'toolbar' }, exCan(x) ? dkBtn(t('ex_ok'), 'check', () => reveal(() => exOk(x)), 'primary wide') : null, exPay(x) ? dkBtn(t('ex_pay'), 'wallet', () => reveal(() => exPaid(x)), 'primary wide') : null, x.no && x.status !== 'off' ? dkBtn(t('ex_voucher') + ' PDF', 'print', () => reveal(() => exPaper(x)), 'gold wide') : null,
+      exCan(x) ? dkBtn(t('ex_no'), 'x', () => exNo(x, 'no')) : null, own && x.status === 'new' ? dkBtn(t('edit'), 'edit', () => exForm(x)) : null, live && (own || (exBoss() && x.status === 'ok')) ? dkBtn(t('ex_off'), 'x', () => exNo(x, 'off')) : null, x.financeId && findItem('Finance', x.financeId) ? dkBtn(t('ex_fund'), 'wallet', () => go('#/Finance/' + x.financeId), 'wide') : null));
+  return h('div', null, h('div', { class: 'grid' }, left, h('div', { class: 'stack lane' }, filesBlock('Spend', x.id), commentsBlock('Spend', x.id))));
+}
+/** the voucher: the same as the printed form, already filled in */
+function exPaper(x) {
+  const p = x.projectId && findItem('Projects', x.projectId), dots = '....................................', box = (on, l) => (on ? '☑ ' : '☐ ') + l, row = (a, b, c, d) => h('tr', null, h('th', null, a), h('td', c ? null : { colspan: '3' }, b || ''), c ? [h('th', null, c), h('td', null, d || '')] : null), paid = x.status === 'paid';
+  const sg = (a, b, d) => h('div', null, dots, h('br'), a, h('br'), b, h('br'), 'දිනය: ' + (d || '.......................'));
+  paperOf('ගෙවීම් වවුචරය', [h('table', { class: 'ex-v' }, h('tbody', null, row('වවුචර අංකය', x.no, 'දිනය', paid ? prettySi(x.paidOn) : ''), row('ගෙවන්නේ කුමකටද', x.title), row('ව්‍යාපෘතිය', p && p.title), row('මුදල ලබන්නා', x.payee, 'මුදල', tlRs(x.amount)), row('මුදල අකුරින්', ''),
+    row('ගෙවූ ආකාරය', box(paid && x.how === 'cash', 'මුදලින්') + '   ' + box(paid && x.how === 'bank', 'බැංකුවෙන්'), 'බිල්පත', box(paid && x.bill === 'yes', 'ඇත') + '   ' + box(paid && x.bill === 'no', 'නැත')), row('අනුමත කළ රැස්වීම', x.where, 'රැස්වීමේ දිනය', prettySi(x.whereDate)), row('ඉල්ලුවේ', x.createdBy, 'App එකේ අනුමත කළේ', x.okBy))),
+    h('div', { class: 'ex-sig' }, sg('අනුමත කළේ', 'සභාපති'), sg('ගෙවීම කළේ', 'භාණ්ඩාගාරික'), sg('මුදල ලබාගත්තේ', 'නම: ........................'))], null, true);
+}
+
+/* ============================== what the society owns (v2.15): what there is and who keeps it ============================== */
+const asLive = () => (D.Assets || []).filter((x) => x.status !== 'off').sort((a, b) => a.no.localeCompare(b.no)), asMine = () => asLive().filter((x) => x.holder === me() && !x.okAt), asMay = () => !D.basic && canDo('Assets');
+const asState = (x) => x.status === 'off' ? ['gray', 'as_s_off'] : !x.holder ? ['red', 'as_s_none'] : x.okAt ? ['green', 'as_s_ok'] : ['amber', 'as_s_wait'], asBadge = (x) => h('span', { class: 'badge ' + asState(x)[0] }, t(asState(x)[1]));
+const asCard = (x) => h('div', { class: 'card', 'data-id': x.id, onclick: () => go('#/Assets/' + x.id) }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.name), h('div', { class: 'meta' }, h('span', null, x.no), x.holder ? h('span', null, I('user'), x.holder) : null)), asBadge(x)));
+function viewAssets() {
+  const l = asLive(), off = (D.Assets || []).filter((x) => x.status === 'off'), adm = D.me && D.me.admin;
+  return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('as_t')), h('div', { class: 'ph-actions' }, l.length && !D.basic ? h('button', { class: 'pill-btn ghostish', onclick: asPaper }, I('print'), 'PDF') : null, asMay() ? h('button', { class: 'pill-btn main', onclick: () => asForm() }, I('plus'), t('add')) : null)),
+    l.length ? l.map(asCard) : stateBox('', 'inbox', t('as_none'), adm && !off.length ? t('as_first_d') : t('as_none_d'), adm && !off.length ? t('as_first') : null, async (e) => { if (e && e.currentTarget) e.currentTarget.disabled = true; try { await asDo({ o: 'first' }); } catch (x) { toast(errMsg(x)); render(); } }),
+    off.length ? h('section', null, h('h2', { class: 'sec' }, t('as_g_off')), off.map(asCard)) : null);
+}
+async function asDo(b) { const had = new Set((D.Assets || []).map((x) => x.id)); D.Assets = await api('asset', b); cache(); closeSheet(); const n = b.o === 'save' && !b.id && D.Assets.find((x) => !had.has(x.id)); if (n) go('#/Assets/' + n.id); else render(); toast(t('saved')); }
+const asWho = (id, v) => h('select', { id }, h('option', { value: '' }, '— ' + t('choose_person') + ' —'), personGroups().map(([label, names]) => h('optgroup', { label }, names.filter((n) => n !== v).map((n) => h('option', { value: n }, n)))));
+function asForm(x) {
+  const w = x || {}, a = exIn('as_a', 'text', w.name, { maxlength: '120' }), d = exIn('as_d', 'text', w.detail, { maxlength: '300' }), g = exIn('as_g', 'date', w.got, { max: today() }), hs = x ? null : asWho('as_h', ''), m = canDo('Finance'), by = m ? exIn('as_b', 'text', w.gaveBy, { maxlength: '120' }) : null, v = m ? exIn('as_v', 'number', w.value, { inputmode: 'decimal', step: 'any', min: '0' }) : null;
+  exSheet(t(x ? 'edit' : 'as_new'), [dkField(t('as_name') + ' *', a), dkField(t('as_detail'), d), hs ? dkField(t('as_holder'), hs) : null, dkField(t('as_got'), g), m ? [dkField(t('as_gave'), by), dkField(t('as_value'), v), h('p', { class: 'meta' }, t('as_priv'))] : null], 'save', () => (a.value.trim() ? null : [a, t('as_name')]), () => asDo(Object.assign({ o: 'save', id: w.id, name: a.value, detail: d.value, got: g.value, holder: hs ? hs.value : undefined }, m ? { gaveBy: by.value, value: v.value } : {})));
+}
+function asGive(x) { const w = asWho('as_h', x.holder), d = exIn('as_g', 'date', today(), { max: today() }); exSheet(t('as_give'), [h('p', { class: 'meta' }, x.name + (x.holder ? ' · ' + t('as_now', x.holder) : '')), dkField(t('as_to') + ' *', w), dkField(t('date') + ' *', d)], 'as_give', () => (!w.value ? [w, t('as_to')] : !d.value || d.value > today() ? [d, t('date')] : null), () => asDo({ o: 'give', id: x.id, to: w.value, d: d.value })); }
+function asOff(x) { const n = dkArea('as_y', '', 3); n.maxLength = 300; exSheet(t('as_off'), [h('p', { class: 'meta' }, x.name + ' · ' + t('as_off_d')), dkField(t('ex_reason') + ' *', n)], 'as_off', () => (n.value.trim() ? null : [n, t('ex_reason')]), () => asDo({ o: 'off', id: x.id, why: n.value }), 'danger'); }
+function asOne(id) {
+  const x = findItem('Assets', id); if (!x) return emptyBox(); const live = x.status !== 'off', me0 = live && x.holder === me() && !x.okAt, kv = (l) => h('div', { class: 'kv', style: 'margin:0' }, l.filter((k) => k[1]).map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v))));
+  return h('div', null, h('div', { class: 'grid' }, h('div', { class: 'stack' }, h('div', { class: 'detail-head', style: 'margin:0' }, h('div', { class: 'row' }, asBadge(x), h('span', { class: 'badge' }, x.no)), h('h2', null, x.name), x.detail ? h('div', { class: 't' }, x.detail) : null, kv([[t('as_holder'), x.holder], [t('as_since'), prettyDate(x.since)], [t('as_got'), prettyDate(x.got)], [t('as_gave'), x.gaveBy], [t('as_value'), x.value ? cash(x.value) : '']])),
+    x.why ? h('div', { class: 'block mark' }, h('h4', null, t('ex_reason')), h('div', { class: 'txt' }, x.why)) : null, me0 ? h('div', { class: 'block mark' }, h('h4', null, t('as_q')), h('div', { class: 'meta', style: 'margin-bottom:12px' }, t('as_q_d')), dkBtn(t('as_mine'), 'check', async (e) => { e.currentTarget.disabled = true; try { await asDo({ o: 'mine', id: x.id }); } catch (er) { toast(errMsg(er)); render(); } }, 'primary wide')) : null,
+    asMay() && live ? h('div', { class: 'toolbar' }, dkBtn(t('as_give'), 'send', () => asGive(x), 'wide'), dkBtn(t('edit'), 'edit', () => asForm(x)), dkBtn(t('as_off'), 'x', () => asOff(x))) : null),
+    h('div', { class: 'stack lane' }, h('section', null, h('h2', { class: 'sec' }, t('as_log')), (x.log || []).length ? (x.log || []).slice().reverse().map((l) => h('div', { class: 'bar2' }, h('span', null, l.to, h('small', { style: 'display:block;color:var(--sub)' }, prettyDate(l.d))), h('span', { class: 'meta' }, l.ok ? '✓ ' + shortDate(l.ok) : t('as_s_wait')))) : emptyBox()))));
+}
+function asPaper() {
+  const all = canDo('Finance');
+  paperOf('වත්කම් ලේඛනය', [h('div', { class: 'period' }, prettySi(today()) + ' දිනට'), table(['අංකය', 'වත්කම'].concat(all ? ['පරිත්‍යාග කළේ'] : [], ['භාරය', 'තහවුරු කළේ']), asLive().map((x) => [x.no, x.name + (x.detail ? ' (' + x.detail + ')' : '')].concat(all ? [x.gaveBy || ''] : [], [x.holder || '', x.okAt ? prettySi(x.okAt) : '']))), h('p', { style: 'margin-top:16px' }, 'හෙට දැක්ම පදනමේ කටයුතු සඳහා ලැබී ඇති වත්කම් මෙම ලේඛනයේ නිවැරදිව ඇතුළත් කර ඇති බව සහතික කරමු.')],
+    ['ලේකම්', 'භාණ්ඩාගාරික', 'සභාපති'], true);
+}
 
 /* ------------------------------------------------------------------ PWA: service worker, updates, install, push */
 function registerSW() {
