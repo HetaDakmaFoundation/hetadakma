@@ -208,7 +208,7 @@
       '<form id="gf"><label for="ph">දුරකථන අංකය</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="07X XXX XXXX" maxlength="16">' +
       '<button class="go" id="go" type="submit">විවෘත කරන්න</button><div class="err" id="ge" role="alert">' + esc(msg || '') + '</div></form>' +
       '<a class="join" href="join.html">තවම සාමාජිකයෙක් නොවේද? සාමාජිකත්වයට අයදුම් කරන්න</a>' +
-      '<small>ඔබගේ අංකය වැඩ නොකරන්නේ නම් සමිතියේ නිල අංකයට (077 151 8780) කතා කරන්න. මේ පිටුවේ ඇති දේ සමිතියේ සාමාජිකයින්ට පමණයි; කරුණාකර link එක හෝ screenshots වෙනත් අයට යොමු නොකරන්න.</small></div></div>';
+      '<small>ඔබගේ අංකය වැඩ නොකරන්නේ නම් සමිතියේ නිල අංකයට (077 151 8780) කතා කරන්න. මෙම පිටුවේ ඇති දේ සමිතියේ සාමාජිකයින්ට පමණයි; කරුණාකර link එක හෝ screenshots වෙනත් අයට යොමු නොකරන්න.</small></div></div>';
     var f = document.getElementById('gf'), ph = document.getElementById('ph'), go = document.getElementById('go'), ge = document.getElementById('ge');
     setTimeout(function () { ph.focus(); }, 80);
     f.addEventListener('submit', function (e) {
@@ -220,7 +220,7 @@
       }).catch(function (er) {
         go.disabled = false; go.textContent = 'විවෘත කරන්න';
         var m = er.message;
-        ge.textContent = m === 'member_not_found' ? 'මේ අංකය සාමාජික ලැයිස්තුවේ නැහැ. වෙනත් අංකයක් (WhatsApp අංකය) උත්සාහ කරන්න, නැත්නම් නිලධාරියෙකුට කතා කරන්න.' : m === 'member_busy' ? 'මේ මොහොතේ කාර්යබහුලයි. මිනිත්තුවකින් නැවත උත්සාහ කරන්න.' : 'සම්බන්ධ වෙන්න බැරි වුණා. අන්තර්ජාලය බලලා නැවත උත්සාහ කරන්න.';
+        ge.textContent = m === 'member_not_found' ? 'මෙම අංකය සාමාජික ලැයිස්තුවේ නැත. වෙනත් අංකයක් (WhatsApp අංකය) උත්සාහ කරන්න, නැත්නම් නිලධාරියෙකු අමතන්න.' : m === 'member_busy' ? 'මේ මොහොතේ කාර්යබහුලයි. මිනිත්තුවකින් නැවත උත්සාහ කරන්න.' : 'සම්බන්ධ වීමට නොහැකි වුණා. අන්තර්ජාලය පරීක්ෂා කර නැවත උත්සාහ කරන්න.';
       });
     });
   }
@@ -231,13 +231,13 @@
     shell(p.name);
     document.getElementById('main').innerHTML = '<div class="skel" style="width:40%;margin-top:40px"></div><div class="skel"></div><div class="skel" style="width:80%"></div>';
     post({ action: 'memberData', pass: p.pass }).then(function (d) { DATA = d; route(); })
-      .catch(function (e) { if (e.message === 'member_pass') { localStorage.removeItem(KEY); gate('ඔබගේ පිවිසුම කල් ඉකුත් වුණා. නැවත දුරකථන අංකය ඇතුළත් කරන්න.'); } else document.getElementById('main').innerHTML = '<p class="muted" style="padding:50px 0">පූරණය කරන්න බැරි වුණා. අන්තර්ජාල සම්බන්ධතාව බලලා පිටුව නැවත පූරණය කරන්න.</p>'; });
+      .catch(function (e) { if (e.message === 'member_pass') { localStorage.removeItem(KEY); gate('ඔබගේ පිවිසුම කල් ඉකුත් වී ඇත. නැවත දුරකථන අංකය ඇතුළත් කරන්න.'); } else document.getElementById('main').innerHTML = '<p class="muted" style="padding:50px 0">පූරණය කිරීමට නොහැකි වුණා. අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කර පිටුව නැවත පූරණය කරන්න.</p>'; });
   }
   function shell(name) {
     app.innerHTML = '<header><div class="h-in"><img src="icons/seal.webp" alt=""><div><b>හෙට දැක්ම පදනම</b><small>සාමාජික පිටුව</small></div><button class="modebtn" id="mode" type="button" aria-label="දිවා / රාත්‍රී පෙනුම"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14"/></svg></button><button class="out" id="out">ඉවත් වන්න</button></div></header>' +
       '<nav aria-label="කොටස්"><div class="n-in" id="nav">' + TABS.map(function (t) { return '<a href="#' + t[0] + '" data-t="' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div></nav>' +
       '<main id="main"></main>' +
-      '<footer><div class="f-in">විවෘත කළේ: <strong>' + esc(name) + '</strong>. මේ පිටුවේ ඇති දේ හෙට දැක්ම පදනමේ සාමාජිකයින්ට පමණයි – කරුණාකර link එක, screenshots හෝ ලේඛන සමිතියෙන් පිටත අයට යොමු නොකරන්න. ප්‍රශ්න තියෙනවා නම් නිල අංකයට කතා කරන්න: <a href="tel:+94771518780">077 151 8780</a>.<span id="upd"></span></div></footer>' +
+      '<footer><div class="f-in">විවෘත කළේ: <strong>' + esc(name) + '</strong>. මෙම පිටුවේ ඇති දේ හෙට දැක්ම පදනමේ සාමාජිකයින්ට පමණයි – කරුණාකර link එක, screenshots හෝ ලේඛන සමිතියෙන් පිටත අයට යොමු නොකරන්න. ප්‍රශ්න ඇත්නම් නිල අංකය අමතන්න: <a href="tel:+94771518780">077 151 8780</a>.<span id="upd"></span></div></footer>' +
       '<div class="wm">' + esc(name) + ' · සාමාජිකයින්ට පමණයි</div>';
     document.getElementById('mode').onclick = function () { var d = document.body.classList.toggle('dark'); try { localStorage.setItem('hd_theme', d ? 'night' : 'day'); } catch (e) {} };
     document.getElementById('out').onclick = function () { if (confirm('මේ උපාංගයෙන් ඉවත් වන්නද?')) logout(); };
@@ -265,10 +265,10 @@
     return '<p class="welcome">ආයුබෝවන් ' + esc(first) + '</p><p class="sub">සමිතිය ගැන ඔබ දැනගත යුතු දේ – අපේ කතාව, ව්‍යවස්ථාව, ව්‍යාපෘති, නිලධාරීන් සහ අරමුදල – එක තැනක.</p>' +
       '<section class="ledger"><span class="crest" aria-hidden="true"></span><span class="eyebrow">ඊළඟ වැඩසටහන</span><b class="t">වැල්ලවත්ත වෙරළ පිරිසිදු කිරීම</b><small>2027 ජනවාරි 22, සිකුරාදා (දුරුතු පොහොය) · උදෑසන 6.30–9.30</small>' +
       (b.families ? '<small>දැනට ලියාපදිංචි: ' + b.families + ' (මුළු පිරිස ' + b.people + ')</small>' : '') +
-      '<a class="goldbtn" href="beach.html">මමත් එනවා</a></section>' + meets +
+      '<a class="goldbtn" href="beach.html">සහභාගී වෙනවා</a></section>' + meets +
       '<div class="grid">' +
-      '<a href="#say"><b>සමිතියට කියන්න</b><span>අදහසක්, යෝජනාවක්, ගැටලුවක් හෝ පැමිණිල්ලක්</span></a>' +
-      '<a href="#story"><b>අපේ කතාව</b><span>අදහස ඉපදුණේ කොහොමද, තීරණ ගත්තේ ඇයි</span></a>' +
+      '<a href="#say"><b>සමිතියට දන්වන්න</b><span>අදහසක්, යෝජනාවක්, ගැටලුවක් හෝ පැමිණිල්ලක්</span></a>' +
+      '<a href="#story"><b>අපේ කතාව</b><span>අදහස ඇති වූ ආකාරය සහ තීරණවලට හේතු</span></a>' +
       '<a href="#journey"><b>අපේ ගමන</b><span>මුල සිට අද දක්වා පියවරෙන් පියවර</span></a>' +
       '<a href="#decisions"><b>තීරණ</b><span>සමිතිය ගත් තීරණ සහ මහා සභාවට යන යෝජනා</span></a>' +
       '<a href="#projects"><b>ව්‍යාපෘති</b><span>සැලසුම් කළ සහ ඉදිරි වැඩසටහන්</span></a>' +
@@ -287,33 +287,33 @@
   function vDecisions() {
     var ds = DATA.decisions || [], ps = DATA.proposals || [], card = function (x) { return '<div class="event"><b>' + esc(x.title) + '</b><span class="when">' + (x.date ? esc(pretty(x.date)) : 'ඊළඟ මහා සභාවට') + '</span><p style="margin:6px 0 0;white-space:pre-line">' + esc(x.text) + '</p></div>'; };
     return '<h2 class="pt">තීරණ</h2><p class="sub">සමිතිය ගත් තීරණ, සහ ඔබගේ අනුමැතියට එන යෝජනා.</p>' +
-      (ps.length ? '<h3>මහා සභාවට යන යෝජනා</h3><p class="muted">මේවා තාම තීරණ නෙවෙයි. මාසික මහා සභාවේදී ඔබත් එකතු වෙලා තීරණය කරනවා.</p>' + ps.map(card).join('') : '') +
-      '<h3>ගත් තීරණ</h3>' + (ds.length ? ds.map(card).join('') : '<p class="muted">තවම තීරණ එකතු කර නැහැ.</p>');
+      (ps.length ? '<h3>මහා සභාවට යන යෝජනා</h3><p class="muted">මේවා තවම තීරණ නොවේ. මාසික මහා සභාවේදී ඔබගේද සහභාගීත්වයෙන් තීරණය කෙරේ.</p>' + ps.map(card).join('') : '') +
+      '<h3>ගත් තීරණ</h3>' + (ds.length ? ds.map(card).join('') : '<p class="muted">තවම තීරණ එකතු කර නැත.</p>');
   }
   function vStory() {
     var s = DATA.story;
-    if (!s) return '<h2 class="pt">අපේ කතාව</h2><p class="muted">තවම එකතු කර නැහැ.</p>';
-    return '<h2 class="pt">අපේ කතාව</h2><p class="sub">batch හමුවක ඉපදුණ අදහසක ඉඳන් අද දක්වා – අපි කළ දේ සහ ඒ හැම දෙයක්ම කළේ ඇයි කියලා.</p><div class="prose">' + paras(s.body) + '</div>';
+    if (!s) return '<h2 class="pt">අපේ කතාව</h2><p class="muted">තවම එකතු කර නැත.</p>';
+    return '<h2 class="pt">අපේ කතාව</h2><p class="sub">batch හමුවක ඇති වූ අදහසක සිට අද දක්වා – අප කළ දේ සහ ඒ සෑම දෙයකටම හේතුව.</p><div class="prose">' + paras(s.body) + '</div>';
   }
   function vJourney() {
     var items = (DATA.journey || []).slice().sort(function (a, b) { return dkey(a.date).localeCompare(dkey(b.date)); });
-    if (!items.length) return '<h2 class="pt">අපේ ගමන</h2><p class="muted">තවම පියවර නැහැ.</p>';
+    if (!items.length) return '<h2 class="pt">අපේ ගමන</h2><p class="muted">තවම පියවර නැත.</p>';
     var months = []; items.forEach(function (e) { var m = String(e.date).slice(0, 7); if (months.indexOf(m) < 0) months.push(m); });
     var n = 0;
-    return '<h2 class="pt">අපේ ගමන</h2><p class="sub">සිදු වුණ දේ, ඇයි ඒ තීරණ ගත්තේ, ඒවායින් මොකද වුණේ.</p>' + months.map(function (m) {
+    return '<h2 class="pt">අපේ ගමන</h2><p class="sub">සිදු වූ දේ, එම තීරණවලට හේතු සහ ඒවායේ ප්‍රතිඵල.</p>' + months.map(function (m) {
       return '<section class="jm"><div class="jm-l">' + esc(mName(m)) + '<small>' + esc(m.slice(0, 4)) + '</small></div><ol class="steps">' +
         items.filter(function (e) { return String(e.date).slice(0, 7) === m; }).map(function (e) {
           n++; var nx = e.category === 'upcoming';
           return '<li class="st' + (nx ? ' next' : '') + '"><span class="no">' + (n < 10 ? '0' + n : n) + '</span><div class="meta">' + esc(String(e.date).length > 7 ? mName(e.date) + ' ' + Number(String(e.date).slice(8, 10)) : mName(e.date) + ' මාසයේ') + ' · ' + esc(KIND[e.category] || '') + '</div>' +
             '<h4>' + esc(e.title) + '</h4>' + (e.body ? '<p>' + esc(e.body) + '</p>' : '') +
-            ((e.why || e.result) ? '<dl>' + (e.why ? '<dt>ඇයි?</dt><dd>' + esc(e.why) + '</dd>' : '') + (e.result ? '<dt>ප්‍රතිඵලය</dt><dd>' + esc(e.result) + '</dd>' : '') + '</dl>' : '') + '</li>';
+            ((e.why || e.result) ? '<dl>' + (e.why ? '<dt>හේතුව</dt><dd>' + esc(e.why) + '</dd>' : '') + (e.result ? '<dt>ප්‍රතිඵලය</dt><dd>' + esc(e.result) + '</dd>' : '') + '</dl>' : '') + '</li>';
         }).join('') + '</ol></section>';
     }).join('');
   }
   function vProjects() {
     var all = DATA.projects || [], order = ['active', 'planned', 'postponed', 'done'];
-    var head = { active: 'දැන් කරමින් පවතින', planned: 'ඉදිරියට සැලසුම් කළ', postponed: 'ලියාපදිංචියෙන් පසු කරන්න කල් තැබූ', done: 'අවසන් කළ' };
-    return '<h2 class="pt">ව්‍යාපෘති</h2><p class="sub">සමිතිය සැලසුම් කරපු සහ ඉදිරියට කරන්න බලාපොරොත්තු වෙන වැඩ. ලොකු ව්‍යාපෘති පටන් ගන්නේ ලියාපදිංචිය සහ නිල ගිණුම විවෘත කළාට පස්සේ.</p>' +
+    var head = { active: 'දැන් කරමින් පවතින', planned: 'ඉදිරියට සැලසුම් කළ', postponed: 'ලියාපදිංචියෙන් පසුවට කල් තැබූ', done: 'අවසන් කළ' };
+    return '<h2 class="pt">ව්‍යාපෘති</h2><p class="sub">සමිතිය සැලසුම් කළ සහ ඉදිරියේදී කිරීමට අපේක්ෂිත වැඩ. විශාල ව්‍යාපෘති ආරම්භ කරන්නේ ලියාපදිංචියෙන් සහ නිල ගිණුම විවෘත කිරීමෙන් පසුවයි.</p>' +
       order.map(function (st) {
         var l = all.filter(function (p) { return (p.status || 'planned') === st; }); if (!l.length) return '';
         return '<h3>' + head[st] + '</h3>' + l.map(function (p) {
@@ -323,7 +323,7 @@
       }).join('');
   }
   function vLaw() {
-    var c = DATA.constitution; if (!c) return '<h2 class="pt">ව්‍යවස්ථාව</h2><p class="muted">තවම එකතු කර නැහැ.</p>';
+    var c = DATA.constitution; if (!c) return '<h2 class="pt">ව්‍යවස්ථාව</h2><p class="muted">තවම එකතු කර නැත.</p>';
     var lines = String(c.body).split('\n'), toc = [], out = [], intro = [], sec = 0;
     lines.forEach(function (l) {
       l = l.trim(); if (!l || /^#\s/.test(l)) return;
@@ -354,7 +354,7 @@
           });
           s.classList.toggle('hidden', !any);
         });
-        if (!hits) law.innerHTML = '<p class="muted">"' + esc(q) + '" හමු වුණේ නැහැ.</p>';
+        if (!hits) law.innerHTML = '<p class="muted">"' + esc(q) + '" හමු වුණේ නැත.</p>';
       }, 200);
     });
   }
@@ -364,63 +364,63 @@
     var comm = all.filter(function (o) { return o.position === 'committee'; });
     var other = all.filter(function (o) { return core.indexOf(o) < 0 && comm.indexOf(o) < 0; });
     var list = function (l) { return '<div class="off">' + l.map(function (o) { return '<div><b>' + esc(o.name) + '</b><span>' + esc(POS[o.position] || o.position) + (o.fromDate ? ' · ' + esc(pretty(o.fromDate)) + ' සිට' : '') + '</span></div>'; }).join('') + '</div>'; };
-    return '<h2 class="pt">නිලධාරීන්</h2><p class="sub">දැනට තනතුරු දරන අය. සමිතිය ගැන ප්‍රශ්නයක් තියෙනවා නම් නිලධාරියෙකුට හෝ නිල අංකයට කතා කරන්න.</p>' +
+    return '<h2 class="pt">නිලධාරීන්</h2><p class="sub">දැනට තනතුරු දරන අය. සමිතිය ගැන ප්‍රශ්නයක් ඇත්නම් නිලධාරියෙකු හෝ නිල අංකය අමතන්න.</p>' +
       (core.length ? '<h3>නිලධාරී මණ්ඩලය</h3>' + list(core) : '') + (comm.length ? '<h3>කාරක සභාව</h3>' + list(comm) : '') + (other.length ? '<h3>උපදේශක</h3>' + list(other) : '');
   }
   function vFund() {
     var f = DATA.fund || {}, months = f.months || [], max = Math.max.apply(null, months.map(function (m) { return m.amount; }).concat([1]));
     var mins = DATA.minutes || [];
-    return '<h2 class="pt">අරමුදල සහ වාර්තා</h2><p class="sub">ලියාපදිංචිය අවසන් වන තුරු ක්‍රියාකාරී සාමාජිකයින්ගේ ස්වේච්ඡා දායකත්වය භාණ්ඩාගාරිකගේ තාවකාලික Commercial Bank ගිණුමේ තැන්පත් කරනවා. ලියාපදිංචියෙන් පසු මේ මුදල් පදනමේ නිල ගිණුමට මාරු කරනවා. තනි තනි අයගේ ගෙවීම් මෙහි පෙන්වන්නේ නැහැ.</p>' +
+    return '<h2 class="pt">අරමුදල සහ වාර්තා</h2><p class="sub">ලියාපදිංචිය අවසන් වන තුරු ක්‍රියාකාරී සාමාජිකයින්ගේ ස්වේච්ඡා දායකත්වය භාණ්ඩාගාරිකගේ තාවකාලික Commercial Bank ගිණුමේ තැන්පත් කරයි. ලියාපදිංචියෙන් පසු මෙම මුදල් පදනමේ නිල ගිණුමට මාරු කරයි. තනි තනි අයගේ ගෙවීම් මෙහි නොපෙන්වයි.</p>' +
       '<div class="money"><div><b>' + rs(f.balance) + '</b><span>දැනට ශේෂය</span></div><div><b>' + rs(f.income) + '</b><span>මුළු ලැබීම්</span></div><div><b>' + rs(f.expense) + '</b><span>මුළු වියදම්</span></div></div>' +
       (months.length ? '<h3>මාසික ස්වේච්ඡා දායකත්ව</h3><div class="bars">' + months.map(function (m) { return '<div class="bar"><span>' + esc(MS[Number(m.month.slice(5, 7)) - 1] + ' ' + m.month.slice(2, 4)) + '</span><i style="width:' + Math.max(4, Math.round(m.amount / max * 100)) + '%"></i><em>' + rs(m.amount) + '</em></div>'; }).join('') + '</div>' : '') +
       ((f.inKind || []).length ? '<h3>ද්‍රව්‍යමය පරිත්‍යාග</h3><ul class="prose">' + f.inKind.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
-      '<h3>අනුමත රැස්වීම් වාර්තා</h3>' + (mins.length ? '<p class="muted" style="font-size:14.5px">ඊළඟ සභා රැස්වීමේදී අනුමත කළ වාර්තා පමණක් මෙහි පෙන්වනවා.</p>' + mins.map(function (m) { return '<details><summary><span>' + esc(m.title) + '<small>' + esc(pretty(m.date)) + '</small></span></summary><div class="mins">' + esc(m.minutes) + '</div></details>'; }).join('') : '<p class="muted">තවම අනුමත වාර්තා නැහැ.</p>');
+      '<h3>අනුමත රැස්වීම් වාර්තා</h3>' + (mins.length ? '<p class="muted" style="font-size:14.5px">ඊළඟ සභා රැස්වීමේදී අනුමත කළ වාර්තා පමණක් මෙහි පෙන්වයි.</p>' + mins.map(function (m) { return '<details><summary><span>' + esc(m.title) + '<small>' + esc(pretty(m.date)) + '</small></span></summary><div class="mins">' + esc(m.minutes) + '</div></details>'; }).join('') : '<p class="muted">තවම අනුමත වාර්තා නැත.</p>');
   }
 
   var SKILLS = ['ප්‍රථමාධාර', 'වෛද්‍ය / සෞඛ්‍ය', 'ඉගැන්වීම / උපදෙස් දීම', 'ලිපි ලිවීම / භාෂා', 'Photography / Video', 'Design / Poster', 'සමාජ මාධ්‍ය', 'IT / පරිගණක', 'ගිණුම් / මුදල්', 'නීතිය', 'ඉංජිනේරු / ඉදිකිරීම්', 'වැඩසටහන් සංවිධානය', 'අනුග්‍රාහකයින් සෙවීම', 'ක්‍රීඩා පුහුණුව', 'සංගීතය / කලාව', 'වාහනයක් තියෙනවා'];
   var AVAIL = ['සති අන්ත', 'පොහොය දින', 'සතියේ දිනවල හවස', 'Online පමණයි'];
   var ICAT = [['social', 'සමාජ සුබසාධන'], ['school', 'පාසල'], ['health', 'සෞඛ්‍ය / ලේ දන්දීම'], ['education', 'අධ්‍යාපනය'], ['environment', 'පරිසරය'], ['income', 'අරමුදල් එකතු කිරීම'], ['admin', 'සමිතියේ කටයුතු']];
-  var ISTAT = { new: 'ලැබුණා', shortlisted: 'සලකා බලනවා', used: 'ක්‍රියාත්මකයි', dropped: 'දැනට නොකරනවා' };
-  function chips(name, list, sel) { sel = sel || []; return '<div class="chips">' + list.map(function (x) { var on = sel.indexOf(x) >= 0; return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" name="' + name + '" value="' + esc(x) + '"' + (on ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') + '</div>'; }
+  var ISTAT = { new: 'ලැබුණා', shortlisted: 'සලකා බලමින්', used: 'ක්‍රියාත්මකයි', dropped: 'දැනට සිදු නොකෙරේ' };
+  function chips(name, list, sel) { sel = sel || []; return '<div class="chips">' + list.map(function (x) { var on = sel.indexOf(x) >= 0; return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" name="' + name + '" value="' + esc(x) + '"' + (on ? ' checked' : '') + '>' + esc(x.replace('තියෙනවා', 'ඇත')) + '</label>'; }).join('') + '</div>'; }
   function vMine() {
     var mine = DATA.mine || [], tot = mine.reduce(function (a, x) { return a + x.amount; }, 0), sk = DATA.skills || {};
     var rows = mine.filter(function (x) { return x.amount; }).map(function (x) { return '<tr><td>' + esc(x.forMonth ? mName(x.forMonth) + ' ' + x.forMonth.slice(0, 4) : pretty(x.date)) + '</td><td>' + rs(x.amount) + '</td></tr>'; }).join('');
     var kind = mine.filter(function (x) { return !x.amount && x.description; }).map(function (x) { return '<li>' + esc(x.description) + '</li>'; }).join('');
-    return '<h2 class="pt">ඔබගේ කොටස</h2><p class="sub">මේ කොටසේ තියෙන දේ පේන්නේ ඔබට පමණයි.</p>' +
+    return '<h2 class="pt">ඔබගේ කොටස</h2><p class="sub">මෙම කොටසේ ඇති දේ පෙනෙන්නේ ඔබට පමණයි.</p>' +
       '<h3>සාමාජික කාඩ්පත</h3><div class="idcard"><span class="crest" aria-hidden="true"></span><div class="hd"><img src="icons/seal.webp" alt=""><div class="caps">HETA DAKMA<br>FOUNDATION</div></div><b>' + esc(DATA.me) + '</b><small>සාමාජික</small></div>' +
-      '<h3>ඔබගේ ස්වේච්ඡා දායකත්වය</h3>' + (rows ? '<table class="tbl">' + rows + '<tr class="tot"><td>එකතුව</td><td>' + rs(tot) + '</td></tr></table>' : '<p class="muted">ඔබගේ නමින් තවම දායකත්වයක් සටහන් වී නැහැ. වැරැද්දක් තියෙනවා නම් භාණ්ඩාගාරිකට කියන්න.</p>') +
+      '<h3>ඔබගේ ස්වේච්ඡා දායකත්වය</h3>' + (rows ? '<table class="tbl">' + rows + '<tr class="tot"><td>එකතුව</td><td>' + rs(tot) + '</td></tr></table>' : '<p class="muted">ඔබගේ නමින් තවම දායකත්වයක් සටහන් වී නැත. වැරැද්දක් ඇත්නම් භාණ්ඩාගාරිකට දන්වන්න.</p>') +
       (kind ? '<p class="lbl" style="margin-top:14px;font-weight:600">ද්‍රව්‍යමය පරිත්‍යාග – ස්තූතියි!</p><ul>' + kind + '</ul>' : '') +
-      '<h3>ඔබගේ හැකියාවන්</h3><p class="muted" style="max-width:38em">ව්‍යාපෘතියකට උදව් ඕන වුණාම නිලධාරීන්ට හරි කෙනාට කතා කරන්න පුළුවන් වෙන්න, ඔබට කරන්න පුළුවන් දේ තෝරන්න.</p>' +
-      '<form class="frm" id="skf">' + chips('sk', SKILLS, sk.skills) + '<span class="lbl">සහභාගී වෙන්න පුළුවන් වෙලාවල්</span>' + chips('av', AVAIL, sk.availability) +
+      '<h3>ඔබගේ හැකියාවන්</h3><p class="muted" style="max-width:38em">ව්‍යාපෘතියකට සහාය අවශ්‍ය වූ විට නිලධාරීන්ට සුදුසු අය ඇමතීමට හැකි වන පරිදි, ඔබට කළ හැකි දේ තෝරන්න.</p>' +
+      '<form class="frm" id="skf">' + chips('sk', SKILLS, sk.skills) + '<span class="lbl">සහභාගී විය හැකි වේලාවන්</span>' + chips('av', AVAIL, sk.availability) +
       '<textarea id="skn" maxlength="300" placeholder="වෙනත් දෙයක් (අවශ්‍ය නම්)">' + esc(sk.note || '') + '</textarea><button class="btn1" type="submit">සුරකින්න</button><div class="okmsg" id="skm"></div></form>';
   }
-  var CST = { 'new': 'ලැබුණා', looking: 'බලනවා', solved: 'විසඳුණා' };
+  var CST = { 'new': 'ලැබුණා', looking: 'පරීක්ෂා කරමින්', solved: 'විසඳුණා' };
   function vSay() {
     var opt = function (v, l) { return '<option value="' + esc(v) + '">' + esc(l) + '</option>'; }, kind = function (v, a, b) { return '<label class="saykind"><input type="radio" name="sk" value="' + v + '"' + (v === 'idea' ? ' checked' : '') + '><span><b>' + a + '</b><small>' + b + '</small></span></label>'; }, li = function (a, b) { return '<li><span>' + esc(a) + '</span><span class="muted">' + esc(b) + '</span></li>'; };
-    return '<h2 class="pt">සමිතියට කියන්න</h2><p class="sub">හිතේ තියෙන දේ type කරලා එවන්න.</p>' +
-      '<form class="frm" id="sayf">' + kind('idea', 'අදහසක් හෝ වෙන ඕනම දෙයක්', 'නිලධාරීන් ඔක්කොටම පේනවා') + kind('prop', 'යෝජනාවක්', 'නිලධාරීන් ඔක්කොටම පේනවා') + kind('con', 'ගැටලුවක් හෝ පැමිණිල්ලක්', 'සභාපතිට සහ උප සභාපතිට විතරයි') +
-      '<div id="saycon" hidden><p class="saynote">මේක පේන්නේ සභාපතිට සහ උප සභාපතිට විතරයි. එයාලගෙන් කෙනෙක් ගැන නම්, ඒ කෙනාට පේන්නේ නැහැ. තහවුරු කරගන්න ඔබට call එකක් එන්න පුළුවන්.</p><label class="lbl" for="saya">මේක කා ගැනද?</label><select id="saya">' + opt('', '— තෝරන්න —') + opt('-', 'කෙනෙක් ගැන නෙවෙයි') + (DATA.people || []).map(function (n) { return opt(n, n); }).join('') + opt('?', 'වෙන කෙනෙක් (විස්තරේ ලියන්න)') + '</select></div>' +
-      '<div id="sayidea"><label class="lbl" for="sayc">මොන වගේ එකක්ද?</label><select id="sayc">' + ICAT.map(function (c) { return opt(c[0], c[1]); }).join('') + '</select></div>' +
+    return '<h2 class="pt">සමිතියට දන්වන්න</h2><p class="sub">ඔබගේ අදහස type කර එවන්න.</p>' +
+      '<form class="frm" id="sayf">' + kind('idea', 'අදහසක් හෝ වෙනත් ඕනෑම දෙයක්', 'සියලු නිලධාරීන්ට පෙනේ') + kind('prop', 'යෝජනාවක්', 'සියලු නිලධාරීන්ට පෙනේ') + kind('con', 'ගැටලුවක් හෝ පැමිණිල්ලක්', 'සභාපතිට සහ උප සභාපතිට පමණයි') +
+      '<div id="saycon" hidden><p class="saynote">මෙය පෙනෙන්නේ සභාපතිට සහ උප සභාපතිට පමණයි. ඔවුන්ගෙන් කෙනෙකු ගැන නම්, එම අයට නොපෙනේ. තහවුරු කර ගැනීමට ඔබට ඇමතුමක් ලැබිය හැක.</p><label class="lbl" for="saya">මෙය කවුරුන් ගැනද?</label><select id="saya">' + opt('', '— තෝරන්න —') + opt('-', 'කිසිවෙකු ගැන නොවේ') + (DATA.people || []).map(function (n) { return opt(n, n); }).join('') + opt('?', 'වෙනත් අයෙක් (විස්තරයේ ලියන්න)') + '</select></div>' +
+      '<div id="sayidea"><label class="lbl" for="sayc">කුමන වර්ගයේද?</label><select id="sayc">' + ICAT.map(function (c) { return opt(c[0], c[1]); }).join('') + '</select></div>' +
       '<label class="lbl" for="sayt">කෙටියෙන්</label><input type="text" id="sayt" maxlength="120"><label class="lbl" for="sayd">විස්තර</label><textarea id="sayd" maxlength="1500" rows="5"></textarea>' +
-      '<label class="saykind" id="sayhl" hidden><input type="checkbox" id="sayh"><span><b>මගේ නම අනිත් අයට කියන්න එපා</b><small>මේක බලන කෙනාට නම පේනවා, ඒත් එයා වෙන අයට කියන්නේ නැහැ</small></span></label>' +
+      '<label class="saykind" id="sayhl" hidden><input type="checkbox" id="sayh"><span><b>මගේ නම අනෙක් අයට නොදන්වන්න</b><small>මෙය බලන අයට නම පෙනේ. එහෙත් ඔවුන් වෙනත් අයට හෙළි නොකරයි</small></span></label>' +
       '<button class="btn1" type="submit">යවන්න</button><div class="okmsg" id="saym" role="status"></div></form>' +
-      ((DATA.myIdeas || []).length || (DATA.myConcerns || []).length ? '<h3>ඔබ එවපු ඒවා</h3><ul class="ideas-mine">' + (DATA.myConcerns || []).map(function (x) { return li('ගැටලුවක් හෝ පැමිණිල්ලක් · ' + pretty(x.date), CST[x.status] || ''); }).join('') + (DATA.myIdeas || []).map(function (x) { return li(x.title + (x.by ? ' (' + x.by + ' එක්ක එකඟයි)' : x.more ? ' (තව ' + x.more + ' දෙනෙක් එකඟයි)' : ''), ISTAT[x.status] || ''); }).join('') + '</ul>' : '');
+      ((DATA.myIdeas || []).length || (DATA.myConcerns || []).length ? '<h3>ඔබ එවූ ඒවා</h3><ul class="ideas-mine">' + (DATA.myConcerns || []).map(function (x) { return li('ගැටලුවක් හෝ පැමිණිල්ලක් · ' + pretty(x.date), CST[x.status] || ''); }).join('') + (DATA.myIdeas || []).map(function (x) { return li(x.title + (x.by ? ' (' + x.by + ' සමඟ එකඟයි)' : x.more ? ' (තව ' + x.more + ' දෙනෙක් එකඟයි)' : ''), ISTAT[x.status] || ''); }).join('') + '</ul>' : '');
   }
   function wireSay() {
     var g = function (i) { return document.getElementById(i); }, p = pass(), k = function () { return document.querySelector('input[name=sk]:checked').value; };
     [].forEach.call(document.querySelectorAll('input[name=sk]'), function (x) { x.addEventListener('change', function () { var c = k() === 'con'; g('saycon').hidden = !c; g('sayhl').hidden = !c; g('sayidea').hidden = c; }); });
     g('sayf').addEventListener('submit', function (e) {
       e.preventDefault(); var b = e.target.querySelector('button'), m = g('saym'), c = k() === 'con', bad = function (x, el) { m.className = 'okmsg bad'; m.textContent = x; if (el) el.focus(); }; m.className = 'okmsg'; m.textContent = '';
-      if (c && !g('saya').value) return bad('මේක කා ගැනද කියලා තෝරන්න.', g('saya')); if (g('sayt').value.trim().length < 3) return bad('කෙටියෙන් මොකක්ද කියලා ලියන්න.', g('sayt')); if (c && !g('sayd').value.trim()) return bad('විස්තරේ ලියන්න.', g('sayd'));
+      if (c && !g('saya').value) return bad('මෙය කවුරුන් ගැනදැයි තෝරන්න.', g('saya')); if (g('sayt').value.trim().length < 3) return bad('කරුණ කෙටියෙන් ලියන්න.', g('sayt')); if (c && !g('sayd').value.trim()) return bad('විස්තරය ලියන්න.', g('sayd'));
       var apart = e.target.apart === g('sayt').value;
       var twin = function (x) {   // someone has said it already: agree with it, or say how this one differs
-        m.className = 'okmsg'; m.innerHTML = '<div class="saynote"><b>' + esc(x.title) + '</b><br>' + (x.mine ? 'මේ අදහස ඔබ දැනටමත් එවලා තියෙනවා.' : 'මේ අදහස දැනටමත් තියෙනවා. මුලින්ම කිව්වේ ' + esc(x.by) + ', ' + esc(pretty(x.date)) + '.<br><button type="button" class="btn1" id="sayb">මමත් එකඟයි</button>') + '<br><small>ඔබේ එක වෙනස් නම්, ආයෙත් "යවන්න" ඔබන්න. එතකොට වෙනම යනවා.</small></div>'; e.target.apart = g('sayt').value;
-        var k2 = g('sayb'); if (k2) k2.onclick = function () { k2.disabled = true; post({ action: 'memberBack', pass: p.pass, id: x.id }).then(function () { (DATA.myIdeas = DATA.myIdeas || []).push({ title: x.title, status: 'new', by: x.by }); g('sayt').value = ''; g('sayd').value = ''; m.textContent = 'ඔබේ නමත් එකතු කළා. ස්තූතියි!'; }, function () { k2.disabled = false; bad('යවන්න බැරි වුණා. ආයෙත් උත්සාහ කරන්න.'); }); };
+        m.className = 'okmsg'; m.innerHTML = '<div class="saynote"><b>' + esc(x.title) + '</b><br>' + (x.mine ? 'මෙම අදහස ඔබ දැනටමත් එවා ඇත.' : 'මෙම අදහස දැනටමත් ඇත. මුලින්ම ඉදිරිපත් කළේ ' + esc(x.by) + ', ' + esc(pretty(x.date)) + '.<br><button type="button" class="btn1" id="sayb">මමත් එකඟයි</button>') + '<br><small>ඔබේ අදහස වෙනස් නම්, නැවත "යවන්න" ඔබන්න. එවිට වෙනම යැවේ.</small></div>'; e.target.apart = g('sayt').value;
+        var k2 = g('sayb'); if (k2) k2.onclick = function () { k2.disabled = true; post({ action: 'memberBack', pass: p.pass, id: x.id }).then(function () { (DATA.myIdeas = DATA.myIdeas || []).push({ title: x.title, status: 'new', by: x.by }); g('sayt').value = ''; g('sayd').value = ''; m.textContent = 'ඔබේ නමත් එකතු කළා. ස්තූතියි!'; }, function () { k2.disabled = false; bad('යැවීමට නොහැකි වුණා. නැවත උත්සාහ කරන්න.'); }); };
       };
       b.disabled = true;
       post(c ? { action: 'memberConcern', pass: p.pass, title: g('sayt').value, details: g('sayd').value, about: g('saya').value, hide: g('sayh').checked } : { action: 'memberIdea', pass: p.pass, title: (k() === 'prop' ? 'යෝජනාව: ' : '') + g('sayt').value, category: g('sayc').value, details: g('sayd').value, apart: apart })
-        .then(function (r) { if (r && r.same) { twin(r.same); return; } if (c) (DATA.myConcerns = DATA.myConcerns || []).push({ date: r.date, status: 'new' }); else (DATA.myIdeas = DATA.myIdeas || []).push({ title: g('sayt').value.trim(), status: 'new' }); g('sayt').value = ''; g('sayd').value = ''; m.textContent = c ? 'යැව්වා. සභාපතිට සහ උප සභාපතිට විතරක් පේනවා.' : 'යැව්වා. ස්තූතියි! නිලධාරීන්ට ලැබුණා.'; })
-        .catch(function (er) { bad(er.message === 'too_many' ? 'අදට එවන්න පුළුවන් ගාණ ඉවරයි. හෙට ආයෙත් එවන්න.' : 'යවන්න බැරි වුණා. ආයෙත් උත්සාහ කරන්න.'); })
+        .then(function (r) { if (r && r.same) { twin(r.same); return; } if (c) (DATA.myConcerns = DATA.myConcerns || []).push({ date: r.date, status: 'new' }); else (DATA.myIdeas = DATA.myIdeas || []).push({ title: g('sayt').value.trim(), status: 'new' }); g('sayt').value = ''; g('sayd').value = ''; m.textContent = c ? 'යැව්වා. පෙනෙන්නේ සභාපතිට සහ උප සභාපතිට පමණයි.' : 'යැව්වා. ස්තූතියි! නිලධාරීන්ට ලැබුණා.'; })
+        .catch(function (er) { bad(er.message === 'too_many' ? 'අදට එවිය හැකි ගණන අවසන්. හෙට නැවත එවන්න.' : 'යැවීමට නොහැකි වුණා. නැවත උත්සාහ කරන්න.'); })
         .then(function () { b.disabled = false; });
     });
   }
@@ -432,13 +432,13 @@
       e.preventDefault(); var b = e.target.querySelector('button'), m = document.getElementById('skm'); b.disabled = true; m.className = 'okmsg'; m.textContent = '';
       post({ action: 'memberSkills', pass: p.pass, skills: vals('sk'), availability: vals('av'), note: document.getElementById('skn').value })
         .then(function () { DATA.skills = { skills: vals('sk'), availability: vals('av'), note: document.getElementById('skn').value }; m.textContent = 'සුරැකුණා. ස්තූතියි!'; })
-        .catch(function (er) { m.className = 'okmsg bad'; m.textContent = er.message === 'too_many' ? 'අද වෙනස් කිරීම් වැඩියි. හෙට උත්සාහ කරන්න.' : 'සුරකින්න බැරි වුණා. නැවත උත්සාහ කරන්න.'; })
+        .catch(function (er) { m.className = 'okmsg bad'; m.textContent = er.message === 'too_many' ? 'අද වෙනස් කිරීම් වැඩියි. හෙට උත්සාහ කරන්න.' : 'සුරැකීමට නොහැකි වුණා. නැවත උත්සාහ කරන්න.'; })
         .then(function () { b.disabled = false; });
     });
   }
 
   window.addEventListener('hashchange', route);
-  if (!API || /PASTE_/.test(API)) { app.innerHTML = '<p style="padding:40px">මේ පිටුව තවම සකසා නැහැ.</p>'; return; }
+  if (!API || /PASTE_/.test(API)) { app.innerHTML = '<p style="padding:40px">මෙම පිටුව තවම සකසා නැත.</p>'; return; }
   load();
 })();
 </script>

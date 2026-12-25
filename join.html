@@ -96,7 +96,7 @@
 </header>
 
 <main>
-  <p class="lead">සභාවේ අනුමැතියට යටත්ව, වයස අවුරුදු 18ට වැඩි, මේ අරමුණුවලට කැමති ඕනෑම කෙනෙකුට සාමාජිකත්වය ගන්න පුළුවන්. මේ පෝරමය පුරවලා එවුවාම නිලධාරියෙක් ඔබට කතා කරනවා.</p>
+  <p class="lead">සභාවේ අනුමැතියට යටත්ව, වයස අවුරුදු 18ට වැඩි, මේ අරමුණුවලට කැමති ඕනෑම අයෙකුට සාමාජිකත්වය ලබා ගත හැක. මෙම පෝරමය පුරවා එවූ පසු නිලධාරියෙකු ඔබව අමතනු ඇත.</p>
 
   <h2>අපි කරන දේ</h2>
   <ul class="list aims">
@@ -121,8 +121,8 @@
       <div><label for="area">පදිංචි ප්‍රදේශය</label><input type="text" id="area" maxlength="80" placeholder="උදා: වැල්ලවත්ත"></div>
     </div>
     <div><label>වැඩියෙන්ම කැමති කටයුතු</label><div class="chips" id="int"></div></div>
-    <div><label>ඔබට කරන්න පුළුවන් දේ <span class="hint">(තිබේ නම්)</span></label><div class="chips" id="sk"></div></div>
-    <div><label for="how">අප ගැන දැනගත්තේ කොහොමද? <span class="hint">(විකල්ප)</span></label><input type="text" id="how" maxlength="120" placeholder="උදා: යාළුවෙක් කිව්වා, Facebook"></div>
+    <div><label>ඔබට කළ හැකි දේ <span class="hint">(තිබේ නම්)</span></label><div class="chips" id="sk"></div></div>
+    <div><label for="how">අප ගැන දැනගත්තේ කෙසේද? <span class="hint">(විකල්ප)</span></label><input type="text" id="how" maxlength="120" placeholder="උදා: මිතුරෙකු මගින්, Facebook"></div>
     <div><label for="note">වෙනත් දෙයක් <span class="hint">(විකල්ප)</span></label><textarea id="note" maxlength="500"></textarea></div>
     <label class="check"><input type="checkbox" id="age"> මම වයස අවුරුදු 18ට වැඩියි, සහ පදනමේ අරමුණුවලට එකඟයි.</label>
     <p class="err" id="err" role="alert"></p>
@@ -131,13 +131,13 @@
 
   <div class="done" id="done" aria-live="polite">
     <h3>ස්තූතියි!</h3>
-    <p>ඔබගේ අයදුම්පත ලැබුණා. නිලධාරියෙක් ඉක්මනින්ම ඔබට කතා කරනවා. සාමාජිකත්වය ස්ථිර වෙන්නේ ඊළඟ සභා රැස්වීමේ අනුමැතියෙන් පස්සේ.</p>
+    <p>ඔබගේ අයදුම්පත ලැබුණා. නිලධාරියෙකු ඉක්මනින්ම ඔබව අමතනු ඇත. සාමාජිකත්වය ස්ථිර වන්නේ ඊළඟ සභා රැස්වීමේ අනුමැතියෙන් පසුවයි.</p>
     <div class="row"><a class="ghost" id="share" target="_blank" rel="noopener">යාළුවන්ටත් යවන්න</a></div>
   </div>
 </main>
 
 <footer>
-  <div class="foot-in">ප්‍රශ්න තියෙනවා නම් සමිතියේ නිල අංකයට කතා කරන්න: <a href="tel:+94771518780">077 151 8780</a>. ඔබ දෙන විස්තර පේන්නේ පදනමේ නිලධාරීන්ට පමණයි; ඒවා භාවිත කරන්නේ ඔබගේ අයදුම්පත සලකා බැලීමට සහ ඔබට කතා කරන්න පමණයි. දැනටමත් සාමාජිකයෙක් නම් <a href="members.html">සාමාජික පිටුවට යන්න</a>.</div>
+  <div class="foot-in">ප්‍රශ්න ඇත්නම් සමිතියේ නිල අංකය අමතන්න: <a href="tel:+94771518780">077 151 8780</a>. ඔබ දෙන විස්තර පෙනෙන්නේ පදනමේ නිලධාරීන්ට පමණයි; ඒවා භාවිත කරන්නේ ඔබගේ අයදුම්පත සලකා බැලීමට සහ ඔබව ඇමතීමට පමණයි. දැනටමත් සාමාජිකයෙක් නම් <a href="members.html">සාමාජික පිටුවට යන්න</a>.</div>
 </footer>
 
 <script src="config.js"></script>
@@ -146,7 +146,7 @@
   var api = (self.APP_CONFIG && self.APP_CONFIG.apiUrl) || '';
   var $ = function (id) { return document.getElementById(id); };
   var INT = ['ලේ දන්දීම / සෞඛ්‍ය', 'දරුවන්ගේ අධ්‍යාපනය', 'වැඩිහිටි / ආබාධිත සුබසාධනය', 'ආපදා සහන', 'පරිසරය', 'රෝහල්වලට සහාය'];
-  var SK = ['ප්‍රථමාධාර', 'වෛද්‍ය / සෞඛ්‍ය', 'ඉගැන්වීම / උපදෙස් දීම', 'ලිපි ලිවීම / භාෂා', 'Photography / Video', 'Design / Poster', 'සමාජ මාධ්‍ය', 'IT / පරිගණක', 'ගිණුම් / මුදල්', 'නීතිය', 'ඉංජිනේරු / ඉදිකිරීම්', 'වැඩසටහන් සංවිධානය', 'ක්‍රීඩා පුහුණුව', 'වාහනයක් තියෙනවා'];
+  var SK = ['ප්‍රථමාධාර', 'වෛද්‍ය / සෞඛ්‍ය', 'ඉගැන්වීම / උපදෙස් දීම', 'ලිපි ලිවීම / භාෂා', 'Photography / Video', 'Design / Poster', 'සමාජ මාධ්‍ය', 'IT / පරිගණක', 'ගිණුම් / මුදල්', 'නීතිය', 'ඉංජිනේරු / ඉදිකිරීම්', 'වැඩසටහන් සංවිධානය', 'ක්‍රීඩා පුහුණුව', 'වාහනයක් ඇත'];
   function chips(el, list, name) {
     el.innerHTML = list.map(function (x) { return '<label><input type="checkbox" name="' + name + '" value="' + x.replace(/"/g, '&quot;') + '">' + x + '</label>'; }).join('');
     [].forEach.call(el.querySelectorAll('input'), function (c) { c.addEventListener('change', function () { c.parentNode.classList.toggle('on', c.checked); }); });
@@ -160,7 +160,7 @@
     if (d.name.length < 3) { $('err').textContent = 'කරුණාකර ඔබගේ නම ලියන්න.'; $('name').focus(); return; }
     if (d.phone.replace(/\D/g, '').length < 9) { $('err').textContent = 'කරුණාකර නිවැරදි දුරකථන අංකයක් ලියන්න.'; $('phone').focus(); return; }
     if (!d.age18) { $('err').textContent = 'සාමාජිකත්වය වයස 18ට වැඩි අයට පමණයි. කොටුව සලකුණු කරන්න.'; return; }
-    if (!api || /PASTE_/.test(api)) { $('err').textContent = 'මේ පිටුව තවම සකසා නැහැ.'; return; }
+    if (!api || /PASTE_/.test(api)) { $('err').textContent = 'මෙම පිටුව තවම සකසා නැත.'; return; }
     $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'යවමින්…';
     fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) throw new Error(j.error);
@@ -168,7 +168,7 @@
     }).catch(function (er) {
       $('go').disabled = false; $('go').textContent = 'අයදුම්පත යවන්න';
       var m = er.message;
-      $('err').innerHTML = m === 'apply_member' ? 'ඔබ දැනටමත් සාමාජිකයෙක්! <a href="members.html">සාමාජික පිටුවට යන්න</a>.' : m === 'too_many' ? 'මේ මොහොතේ කාර්යබහුලයි. ටික වෙලාවකින් නැවත උත්සාහ කරන්න.' : m === 'apply_invalid' ? 'නම සහ දුරකථන අංකය නැවත බලන්න.' : 'යවන්න බැරි වුණා. අන්තර්ජාල සම්බන්ධතාව බලලා නැවත උත්සාහ කරන්න.';
+      $('err').innerHTML = m === 'apply_member' ? 'ඔබ දැනටමත් සාමාජිකයෙක්! <a href="members.html">සාමාජික පිටුවට යන්න</a>.' : m === 'too_many' ? 'මේ මොහොතේ කාර්යබහුලයි. මඳ වේලාවකින් නැවත උත්සාහ කරන්න.' : m === 'apply_invalid' ? 'නම සහ දුරකථන අංකය නැවත බලන්න.' : 'යැවීමට නොහැකි වුණා. අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.';
     });
   });
 })();

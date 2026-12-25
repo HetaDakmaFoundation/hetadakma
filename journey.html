@@ -7,7 +7,7 @@
 <meta name="description" content="හෙට දැක්ම පදනම – 2026 ජූනි සිට අද දක්වා, පියවරෙන් පියවර">
 <meta name="theme-color" content="#0B1933">
 <meta property="og:title" content="අපේ ගමන – හෙට දැක්ම පදනම">
-<meta property="og:description" content="මුල සිට අද දක්වා සිදු වුණ දේ, ඇයි ඒ තීරණ ගත්තේ, ඒවායින් මොකද වුණේ.">
+<meta property="og:description" content="මුල සිට අද දක්වා සිදු වූ දේ, එම තීරණවලට හේතු සහ ඒවායේ ප්‍රතිඵල.">
 <meta property="og:image" content="icons/icon-512.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="pages.css">
@@ -109,7 +109,7 @@
   <div class="hero-in">
     <div class="brand"><img src="icons/seal.webp" alt=""><div><b>හෙට දැක්ම පදනම</b><small>Heta Dakma Foundation</small></div></div>
     <h1>අපේ ගමන</h1>
-    <p class="lede">batch get-together එකක ඉපදුණ අදහසක ඉඳන් අද දක්වා සිදු වුණ දේ, ඇයි ඒ තීරණ ගත්තේ, ඒවායින් මොකද වුණේ කියලා පියවරෙන් පියවර.</p>
+    <p class="lede">batch get-together එකක ඇති වූ අදහසක සිට අද දක්වා සිදු වූ දේ, එම තීරණවලට හේතු සහ ඒවායේ ප්‍රතිඵල, පියවරෙන් පියවර.</p>
     <p class="span" id="span"></p>
   </div>
   <svg class="horizon" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -127,13 +127,13 @@
 <nav class="months" aria-label="මාස"><div class="months-in" id="mnav"></div></nav>
 
 <main>
-  <p class="note">අලුත් දෙයක් සිදු වුණාම නිලධාරීන් මේ පිටුව යාවත්කාලීන කරනවා. යමක් වැරදියි කියලා පේනවා නම් ලේකම්ට හෝ සමිතියේ නිල අංකයට කියන්න.</p>
+  <p class="note">අලුත් දෙයක් සිදු වූ විට නිලධාරීන් මෙම පිටුව යාවත්කාලීන කරයි. යමක් වැරදි බව පෙනේ නම් ලේකම්ට හෝ සමිතියේ නිල අංකයට දන්වන්න.</p>
   <div id="list" aria-live="polite"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>
 </main>
 
 <footer>
   <div class="foot-in">
-    <p>සමිතියේ නිල අංකය <a href="tel:+94771518780">077 151 8780</a>. මේ පිටුව සමිතියේ සාමාජිකයින්ට, ඔවුන්ගේ පවුල්වලට සහ අපේ කටයුතු ගැන දැනගන්න කැමති ඕනෑම කෙනෙකුට.</p>
+    <p>සමිතියේ නිල අංකය <a href="tel:+94771518780">077 151 8780</a>. මෙම පිටුව සමිතියේ සාමාජිකයින්ට, ඔවුන්ගේ පවුල්වලට සහ අපගේ කටයුතු ගැන දැන ගැනීමට කැමති ඕනෑම කෙනෙකුට.</p>
     <div class="actions">
       <a class="btn" href="join.html">සාමාජිකත්වයට අයදුම් කරන්න</a>
       <a class="btn" href="members.html">සාමාජික පිටුව</a>
@@ -161,12 +161,12 @@
 
   var api = (self.APP_CONFIG && self.APP_CONFIG.apiUrl) || '';
   var box = document.getElementById('list');
-  if (!api || /PASTE_/.test(api)) { box.innerHTML = '<div class="state">මේ පිටුව තවම සකසා නැහැ.</div>'; return; }
+  if (!api || /PASTE_/.test(api)) { box.innerHTML = '<div class="state">මෙම පිටුව තවම සකසා නැත.</div>'; return; }
 
   fetch(api + '?journey=1').then(function (r) { return r.json(); }).then(function (res) {
     if (!res || !res.ok) throw new Error('bad');
     var items = (res.items || []).slice().sort(function (a, b) { return key(a.date).localeCompare(key(b.date)); });
-    if (!items.length) { box.innerHTML = '<div class="state">තවම පියවර එකතු කර නැහැ.</div>'; return; }
+    if (!items.length) { box.innerHTML = '<div class="state">තවම පියවර එකතු කර නැත.</div>'; return; }
     var months = [];
     items.forEach(function (e) { var m = String(e.date).slice(0, 7); if (months.indexOf(m) < 0) months.push(m); });
     var done = items.filter(function (e) { return e.category !== 'upcoming'; });
@@ -180,7 +180,7 @@
         return '<li class="step' + (next ? ' next' : '') + '"><span class="no" aria-label="පියවර ' + n + '">' + pad(n) + '</span>' +
           '<div class="meta"><span>' + esc(dayLabel(e.date)) + '</span><span class="kind">' + esc(KIND[e.category] || '') + '</span></div>' +
           '<h3>' + esc(e.title) + '</h3>' + (e.body ? '<p class="body">' + esc(e.body) + '</p>' : '') +
-          ((e.why || e.result) ? '<dl>' + (e.why ? '<dt>ඇයි?</dt><dd>' + esc(e.why) + '</dd>' : '') + (e.result ? '<dt>ප්‍රතිඵලය</dt><dd class="res">' + esc(e.result) + '</dd>' : '') + '</dl>' : '') +
+          ((e.why || e.result) ? '<dl>' + (e.why ? '<dt>හේතුව</dt><dd>' + esc(e.why) + '</dd>' : '') + (e.result ? '<dt>ප්‍රතිඵලය</dt><dd class="res">' + esc(e.result) + '</dd>' : '') + '</dl>' : '') +
           '</li>';
       }).join('') + '</ol></section>';
     }).join('');
@@ -194,7 +194,7 @@
       }, { rootMargin: '-30% 0px -65% 0px' });
       [].forEach.call(document.querySelectorAll('.month'), function (s) { io.observe(s); });
     }
-  }).catch(function () { box.innerHTML = '<div class="state">පූරණය කරන්න බැරි වුණා. අන්තර්ජාල සම්බන්ධතාව බලලා පිටුව නැවත open කරන්න.</div>'; });
+  }).catch(function () { box.innerHTML = '<div class="state">පූරණය කිරීමට නොහැකි වුණා. අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කර පිටුව නැවත විවෘත කරන්න.</div>'; });
 })();
 </script>
 </body>
