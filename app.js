@@ -214,7 +214,7 @@ window.addEventListener('hashchange', () => { const l = PCL; closeSheet(); rende
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
-const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Letters: 'lt_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
+const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Mine: 'my_t', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Letters: 'lt_title', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'Speak' || a === 'Voice') return 'home'; const ar = areaOf(a); if (ar && ['Tasks', 'Meetings'].includes(ar.k)) return ar.k; if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai' || a === 'Desk') return 'Meetings'; return 'menu'; }
 
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
@@ -231,7 +231,7 @@ function NAV() {
   return [
     { g: 'ar_work', k: 'Tasks', icon: 'tasks', items: [['Tasks', 'tasks', 'tasks', myTasks().length || null], ['Projects', 'folder', 'projects'], ['Ideas', 'bulb', 'ideas'], beach ? ['Signups', 'flag', 'signups'] : null] },
     { g: 'ar_meet', k: 'Meetings', icon: 'meet', items: [['Meetings', 'meet', 'meetings'], ['Minutes', 'book', 'minutes_lib'], ['Topics', 'topics', 'topics_all', topicsForMe().length || null], ['Decisions', 'check', 'decisions'], ['Polls', 'poll', 'polls', pollsToVote().length || null]] },
-    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Fees', 'money', 'fees'], canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null] },
+    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Mine', 'user', 'my_t'], canDo('Finance') ? ['Fees', 'money', 'fees'] : null, canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null] },
     { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
     { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Letters', 'file', 'lt_title'], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
     { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
@@ -248,17 +248,19 @@ function render() {
   if (r.a !== 'Register' && PRIV) PRIV = null;
   if (r.a === 'new' && FORMS[r.b]) { history.replaceState(null, '', '#/' + (r.b === 'Polls' ? 'Polls' : r.b)); setTimeout(() => openForm(r.b), 50); return render(); }
   if (((r.a === 'Speak' || r.a === 'Voice') && !micOn()) || (V_KNOWN(r.a) && basicOut(r.a)) || (D.basic && r.a === 'ai') || (r.a === 'Desk' && !(r.b && dkMay())) || (r.a === 'Till' && !canDo('Finance')) || (PCM && /^(menu|more)$/.test(r.a))) { history.replaceState(null, '', '#/home'); return render(); }
+  if (r.a === 'Fees' && !canDo('Finance')) { history.replaceState(null, '', '#/Mine'); return render(); }
   let view, title = t('appName'), bs = null;
   const isMain = (MAIN_TABS.includes(r.a) || r.a === 'more') && !r.b;
   try {
     const V = { home: viewHome, Tasks: viewTasks, Topics: () => { F.topicSeg = 'topics'; return viewTopics(); }, Polls: () => { F.topicSeg = 'polls'; return viewTopics(); }, Decisions: viewDecisions, menu: viewMenu, more: viewMenu,
-      Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Voice: viewVoice, Speak: viewSpeak, Say: viewSay, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
+      Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Mine: () => viewMine(r.b), Voice: viewVoice, Speak: viewSpeak, Say: viewSay, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
       Registration: viewRegistration, Officers: viewOfficers, Contacts: viewContacts, Ideas: viewIdeas, Register: viewRegister, Members: viewMembers, Reports: viewReports, Settings: viewSettings, Devices: viewDevices,
       Requests: viewRequests, Till: viewTill, Pack: viewPack, Letters: () => bkView('Letters', t('lt_title')), Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
     bs = PCM > 1 ? beside(r) : null;
     if (bs) view = bs.view;
     else if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
     else if (r.a === 'Projects' && r.b) { view = projectView(r.b); title = t('dt_Projects'); }
+    else if (r.a === 'Mine' && r.b) { view = viewMine(r.b); title = t('my_note'); }
     else if (r.a === 'Minutes' && r.b) { view = minutesReader(r.b); title = t('minutes'); }
     else if (r.a === 'Desk') { view = viewDesk(r.b); title = t('dk_title'); }
     else if (r.a === 'ai') { view = viewAI(r.b); title = t('ai_title'); }
@@ -370,6 +372,7 @@ const PC2 = {
   Minutes: [() => viewMinutes(), (id) => minutesReader(id)],
   Projects: [() => viewProjects(), (id) => projectView(id)],
   Finance: [() => viewFinance('list'), (id) => (id === 'sum' ? viewFinance('sum') : detailView('Finance', id))],
+  Mine: [() => viewMine(), (id) => (HIDE ? emptyBox() : myOne(id))],
   Members: [() => viewMembers(), (id) => detailView('Members', id)],
   Ideas: [() => viewIdeas(), (id) => pcSheet(() => ideaSheet(findItem('Ideas', id)))],
   Registration: [() => viewRegistration(), (id) => pcSheet(() => regSheet(findItem('Registration', id))), 1],
@@ -580,7 +583,7 @@ function renderOpening() {
 /* Back to where the page belongs, in the page heading (all pages except the four main ones). */
 function backLink(main, title, r) {
   const up = { Tasks: 'Tasks', Meetings: 'Meetings', Minutes: 'Minutes', Projects: 'Projects', Finance: 'Finance', Members: 'Members', Polls: 'Polls', Topics: (findItem('Topics', r.b) || {}).status === 'decided' ? 'Decisions' : 'Topics' }[r.a];
-  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' ? go('#/Finance') : r.a === 'Letters' && r.b ? go('#/Letters') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' ? t('finance') : r.a === 'Letters' && r.b ? t('lt_title') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
+  const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' || (r.a === 'Mine' && !r.b) ? go('#/Finance') : r.a === 'Mine' ? go('#/Mine') : r.a === 'Letters' && r.b ? go('#/Letters') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' || (r.a === 'Mine' && !r.b) ? t('finance') : r.a === 'Mine' ? t('my_t') : r.a === 'Letters' && r.b ? t('lt_title') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
   const plain = PCM && !['ai', 'Desk'].includes(r.a) && !r.b;
   let ph = main.querySelector('.pagehead');
   if (!ph) { ph = h('div', { class: 'pagehead' }, h('h1', null, title)); main.firstChild.prepend(ph); }
@@ -782,6 +785,7 @@ function homeRows() {
   if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups')));
   if (wkDue()) out.push(approval('share', t('wk_t'), t('wk_d'), 0, wkSheet));
   if (D.me && D.me.role === 'treasurer') { const l = tlNotes(); if (l.length) out.push(approval('wallet', t('tl_home'), l[0][0].member, l.length, () => { TL.tab = 'got'; go('#/Till'); }, 'calm')); }
+  const my = myNew()[0]; if (my) out.push(approval('wallet', t('my_got', tlRs(tlSum(my))), tlFor(my), 0, () => go('#/Mine/' + my[0].id)));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', tDev('pn_on_t'), t('pn_on_d'), 0, enablePush));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), ((d) => (d.item.room === 'm0' || d.item.where === 'm0' ? t(FORMS[d.type].title) : draftTitle(d)))(DRAFTS()[0]), dr, draftsPanel, 'calm'));
@@ -824,7 +828,7 @@ function viewActivity() {
 }
 /* The reader's own name, faint, over the pages that must not travel: a screenshot shows whose phone it came from. */
 function nameMark(r) {
-  const x = r.a === 'Topics' && r.b ? findItem('Topics', r.b) : null, on = ['Finance', 'Fees', 'Register'].includes(r.a) || (x && x.room) || (r.a === 'Topics' && !r.b && curRoom() !== 'all');
+  const x = r.a === 'Topics' && r.b ? findItem('Topics', r.b) : null, on = ['Finance', 'Fees', 'Mine', 'Register'].includes(r.a) || (x && x.room) || (r.a === 'Topics' && !r.b && curRoom() !== 'all');
   if (!on) return null;
   const n = new Date(), s = me() + ' · ' + today() + ' ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
   return h('div', { class: 'wmark', 'aria-hidden': 'true' }, Array.from({ length: 36 }, () => h('span', null, s)));
@@ -1279,7 +1283,7 @@ function chips(key, list) { return tabs(list, F[key], (v) => { F[key] = v; rende
 /* who may enter or change it: the server decides and says so in D.can */
 const canDo = (type) => !D || !D.can || D.can[type] !== false, noRight = (type) => t(D && D.basic ? 'e_no_basic' : type === 'Finance' ? 'e_no_money' : 'e_no_topic');
 /* Committee members and the legal adviser: a short menu. The server refuses the rest in any case. */
-const BASIC = ['Tasks', 'Projects', 'Ideas', 'Meetings', 'Minutes', 'Topics', 'Decisions', 'Polls', 'Finance', 'Officers', 'Say', 'Constitution', 'Story', 'Activity', 'Devices', 'Settings'], basicOut = (a) => !!(D && D.basic) && !BASIC.concat('home', 'menu', 'more', 'search').includes(a);
+const BASIC = ['Tasks', 'Projects', 'Ideas', 'Meetings', 'Minutes', 'Topics', 'Decisions', 'Polls', 'Finance', 'Mine', 'Officers', 'Say', 'Constitution', 'Story', 'Activity', 'Devices', 'Settings'], basicOut = (a) => !!(D && D.basic) && !BASIC.concat('home', 'menu', 'more', 'search').includes(a);
 function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pagehead' }, h('h1', null, title), h('div', { class: 'ph-actions' }, extra || null, sheet && canDo(sheet) ? h('button', { class: 'pill-btn main', onclick: () => openForm(sheet, preset) }, I('plus'), t('add')) : null)); }
 const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
@@ -1629,7 +1633,7 @@ function viewFinance(part) {
   if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), canDo('Finance') ? t('fin_empty_btn') : null, () => openForm('Finance', add)));
   const g = feeGrid('payers'), members = D.Members.filter((m) => m.status !== 'inactive').length;
   const side = () => [
-      D.basic ? null : h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
+      !canDo('Finance') ? dkBtn(t('my_t'), 'user', () => go('#/Mine'), 'wide') : h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
       h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))], rows = () => Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h3', { class: 'menu-g' }, monthName(k), h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : ''))), groups[k].map(financeCard)]; });
   if (part === 'sum') return h('div', { class: 'pc-sum' }, balanceChart(), h('div', { class: 'stack' }, side()));
   if (part === 'list') { const s = item(t('pc_sum'), t('pc_sum_d'), () => go('#/Finance')); s.dataset.id = 'sum'; return h('div', null, head, ledger(t('current_balance'), cash(balance())), s, h('h2', { class: 'sec', style: 'margin-top:26px' }, t('transactions')), rows()); }
@@ -1994,7 +1998,7 @@ function viewReports() {
     card('report', t('r_monthly'), t('r_monthly_d'), h('div', { class: 'field' }, h('label', null, t('month')), month), () => openReport('monthly', { month: month.value })),
     card('money', t('r_finance'), t('r_finance_d'), h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', null, t('from')), from), h('div', { class: 'field' }, h('label', null, t('to')), to)), () => openReport('finance', { from: from.value, to: to.value })),
     D.Meetings.length ? card('meet', t('r_minutes'), t('r_minutes_d'), h('div', { class: 'field' }, h('label', null, t('meeting')), mSel), () => openReport('minutes', { meetingId: mSel.value })) : null,
-    card('wallet', t('r_fees'), t('r_fees_d'), null, () => openReport('fees', {})),
+    canDo('Finance') ? card('wallet', t('r_fees'), t('r_fees_d'), null, () => openReport('fees', {})) : null,
     card('tasks', t('r_tasks'), t('r_tasks_d'), null, () => openReport('tasks', {})),
     (() => { const f2 = h('input', { type: 'date', value: today().slice(0, 4) + '-01-01', class: 'searchbox', style: 'margin:0' }), t2 = h('input', { type: 'date', value: today(), class: 'searchbox', style: 'margin:0' });
       return card('timeline', t('r_timeline'), t('r_timeline_d'), h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', null, t('from')), f2), h('div', { class: 'field' }, h('label', null, t('to')), t2)), () => openReport('timeline', { from: f2.value, to: t2.value })); })());
@@ -2130,7 +2134,7 @@ function timelineEvents(plain) {
   D.Polls.filter((p) => p.createdAt && !(findItem('Topics', p.topicId) || {}).room).forEach((p) => { const v = p.votes || {}, n = Object.keys(v).length; const cnt = (p.options || []).map((_, i) => Object.values(v).filter((x) => Number(x) === i).length); const best = cnt.length ? cnt.indexOf(Math.max(...cnt)) : -1;
     ev.push({ date: p.createdAt.slice(0, 10), kind: 'decisions', icon: 'poll', color: '#7B5CC4', label: t('tl_poll'), title: p.question, sub: n ? (p.options[best] + ' · ' + cnt[best] + '/' + n) : '', hash: '#/Polls/' + p.id }); });
   const fp = feePayments(), byMo = {}; fp.forEach((f) => { (byMo[f.forMonth] = byMo[f.forMonth] || []).push(f); });
-  Object.keys(byMo).forEach((mo) => { const l = byMo[mo]; ev.push({ date: mo + '-28' > today() ? today() : mo + '-28', kind: 'finance', icon: 'wallet', color: 'var(--green)', label: t('tl_contrib'), title: monthName(mo) + ' · ' + l.length + ' ' + (lang === 'en' ? 'members' : 'දෙනා'), sub: amt(l.reduce((s, f) => s + Number(f.amount || 0), 0), '+'), hash: '#/Fees' }); });
+  Object.keys(byMo).forEach((mo) => { const l = byMo[mo]; ev.push({ date: mo + '-28' > today() ? today() : mo + '-28', kind: 'finance', icon: 'wallet', color: 'var(--green)', label: t('tl_contrib'), title: monthName(mo) + ' · ' + l.length + ' ' + (lang === 'en' ? 'members' : 'දෙනා'), sub: amt(l.reduce((s, f) => s + Number(f.amount || 0), 0), '+'), hash: canDo('Finance') ? '#/Fees' : '#/Finance' }); });
   D.Finance.filter((f) => !f.forMonth).forEach((f) => ev.push({ date: f.date, kind: 'finance', icon: 'money', color: f.type === 'expense' ? 'var(--red)' : 'var(--green)', label: f.type === 'expense' ? t('tl_expense') : t('tl_income'), title: txt(f.description) || L('finCat', f.category), sub: amt(f.amount, f.type === 'expense' ? '−' : '+'), hash: '#/Finance/' + f.id }));
   D.Members.filter((m) => m.joinedDate).forEach((m) => ev.push({ date: m.joinedDate, kind: 'members', icon: 'users', color: 'var(--brand-2)', label: t('tl_member'), title: m.name, sub: L('role', m.role), hash: '#/Members/' + m.id }));
   return ev.filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date));
@@ -2890,6 +2894,7 @@ function paymentInfo(p) {
     h('div', { class: 'actions' }, canDo('Finance') ? h('button', { class: 'btn danger', onclick: () => remove('Finance', p.id) }, t('undo_payment')) : null, h('button', { class: 'btn ghost', onclick: closeSheet }, t('cancel')))]);
 }
 function feeHistory(name) {
+  if (!canDo('Finance')) return name === me() ? h('div', { class: 'block' }, dkBtn(t('my_t'), 'user', () => go('#/Mine'))) : null;   // who paid what is for the treasurer and the admin
   const l = feePayments().filter((f) => f.member === name).sort((a, b) => b.forMonth.localeCompare(a.forMonth));
   return h('div', { class: 'block' }, h('h4', null, t('fee_history'), canDo('Finance') ? h('button', { class: 'linkbtn', onclick: () => payForm(name) }, '+ ' + t('record_s')) : null),
     l.length ? [h('div', { class: 'mchips' }, l.map((f) => h('span', { class: 'mchip done' }, monthName(f.forMonth)))), h('div', { class: 'meta', style: 'margin-top:8px' }, t('total_paid') + ': ' + cash(l.reduce((s, f) => s + Number(f.amount || 0), 0)))] : h('div', { class: 'meta' }, t('empty')));
@@ -3268,7 +3273,7 @@ const tlRs = (n) => 'රු. ' + Number(n || 0).toLocaleString('en-US'), tlSum =
 /** what one person gave on one day goes into one note */
 const tlSame = (x) => (x.member ? D.Finance.filter((f) => f.type !== 'expense' && f.member === x.member && f.date === x.date) : [x]);
 function tlNotes(sent) { const from = plusDays(-31), g = {}; D.Finance.filter((f) => f.type !== 'expense' && f.member && !!f.ack === !!sent && f.date >= from).forEach((f) => { const k = f.member + '|' + f.date; (g[k] = g[k] || []).push(f); }); return Object.values(g).sort((a, b) => b[0].date.localeCompare(a[0].date) || a[0].member.localeCompare(b[0].member)); }
-const tlFor = (l) => { const mo = l.map((f) => f.forMonth).filter(Boolean).sort(); return mo.length ? mo.map(siMonth).join(', ') + ' දායකත්වය' : l[0].category === 'donations' ? 'පරිත්‍යාගය' : l[0].description || 'දායකත්වය'; }, tlNo = (l) => String(l[0].id).replace(/^F/, '').slice(0, 6).toUpperCase();
+const tlFor = (l) => { const mo = l.map((f) => f.forMonth).filter(Boolean).sort(); return mo.length ? mo.map(siMonth).join(', ') + ' දායකත්වය' : l[0].category === 'donations' ? 'පරිත්‍යාගය' : l[0].description || 'දායකත්වය'; }, tlNo = (l) => (/^HD-/.test(l[0].receipt || '') ? l[0].receipt : String(l[0].id).replace(/^F/, '').slice(0, 6).toUpperCase());
 const tlText = (l, name) => ['🙏 *ස්තූතියි ' + (name || '') + '*', '', 'හෙට දැක්ම පදනමට ඔබ දුන් ' + tlRs(tlSum(l)) + ' ලැබුණා.', '', 'විස්තරය: ' + tlFor(l), 'ලැබුණු දිනය: ' + prettySi(l[0].date), 'අංකය: ' + tlNo(l), '', dkRole('treasurer'), 'භාණ්ඩාගාරික, හෙට දැක්ම පදනම'].join('\n');
 async function tlSent(l) { if (!canDo('Finance') || l.every((f) => f.ack === today())) return; try { const r = await api('till', { o: 'sent', ids: l.map((f) => f.id) }); r.rows.forEach((x) => { upsert('Finance', x); RECENT['Finance|' + x.id] = { sheet: 'Finance', obj: x, at: Date.now() }; }); cache(); tlDraw(); } catch (e) { toast(errMsg(e)); } }
 function tlNote(l) {
@@ -3276,7 +3281,27 @@ function tlNote(l) {
   const draw = () => { pre.textContent = tlText(l, nm.value.trim()); wa.href = tlWa(tlText(l, nm.value.trim()), l[0].member); }; nm.addEventListener('input', draw); draw();
   openSheet([h('h3', null, t('tl_note')), l[0].member ? null : dkField(t('tl_who'), nm), pre, h('div', { class: 'two' }, wa, dkBtn('PDF', 'print', () => { closeSheet(); tlSlip(l, nm.value.trim()); tlSent(l); })), h('div', { class: 'meta', style: 'margin-top:12px' }, t('tl_not_official'))]);
 }
-function tlSlip(l, name) { paperOf('මුදල් ලැබුණු බව දැන්වීම', [table(['විස්තරය', ''], [['අංකය', tlNo(l)], ['ලැබුණු දිනය', prettySi(l[0].date)], ['ලබා දුන්නේ', name || ' '], ['මුදල', tlRs(tlSum(l))], ['කුමක් සඳහාද', tlFor(l)]]), h('p', { class: 'meta', style: 'margin-top:18px' }, 'මෙය මුදල් ලැබුණු බව දැන්වීමක් පමණි. පදනමේ නිල රිසිට්පත් නිකුත් කරන්නේ ලියාපදිංචියෙන් පසුවය (ව්‍යවස්ථාවේ 11.3.2).')], ['භාණ්ඩාගාරික: ' + dkRole('treasurer')], true); }
+function tlSlip(l, name) { paperOf('මුදල් ලැබුණු බවට දැන්වීම', [table(['විස්තරය', ''], [['අංකය', tlNo(l)], ['ලැබුණු දිනය', prettySi(l[0].date)], ['ලබා දුන්නේ', name || ' '], ['මුදල', tlRs(tlSum(l))], ['කුමක් සඳහාද', tlFor(l)]]), h('p', { class: 'meta', style: 'margin-top:18px' }, 'මෙය මුදල් ලැබුණු බව දැන්වීමක් පමණි. පදනමේ නිල රිසිට්පත් නිකුත් කරන්නේ ලියාපදිංචියෙන් පසුවය (ව්‍යවස්ථාවේ 11.3.2).')], ['භාණ්ඩාගාරික: ' + dkRole('treasurer')], true); }
+
+/* ============================== my own contributions (v2.13): what I gave, and what the society did with it ==============================
+   Only what was given is shown here: a month without a payment is never named. */
+const myRows = () => { const g = {}; (D.Mine || []).forEach((f) => { const k = /^HD-/.test(f.receipt || '') ? f.receipt : f.date + '|' + f.category; (g[k] = g[k] || []).push(f); }); return Object.values(g).sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || String(b[0].forMonth).localeCompare(String(a[0].forMonth))); };
+const mySeen = () => (ls.get('hd_mine') || '').split(','), myNew = () => myRows().filter((l) => tlSum(l) && l[0].date >= plusDays(-14) && l[0].recordedBy !== me() && !mySeen().includes(l[0].id));
+function mySlip(l) {
+  if (!mySeen().includes(l[0].id)) ls.set('hd_mine', mySeen().concat(l[0].id).slice(-40).join(','));
+  const amt = tlSum(l), kv = (k, v) => h('div', null, h('dt', null, k), h('dd', null, v)), tx = ['*හෙට දැක්ම පදනම*', 'මුදල් ලැබුණු බවට දැන්වීම', '', 'අංකය: ' + tlNo(l), 'ලැබුණේ: ' + l[0].member, 'මුදල: ' + tlRs(amt), 'කාරණය: ' + tlFor(l), 'දිනය: ' + prettySi(l[0].date), 'භාර ගත්තේ: ' + dkRole('treasurer') + ' (භාණ්ඩාගාරික)'].join('\n');
+  return h('div', { class: 'my-one' }, h('div', { class: 'rc' }, h('img', { src: 'icons/seal.webp', alt: '', width: 74, height: 74 }), h('h2', null, t('brand')), h('div', { class: 'rc-t' }, t('my_note')), h('div', { class: 'rc-a' }, amt ? cash(amt) : l[0].description),
+    h('dl', null, kv(t('my_no'), tlNo(l)), kv(t('my_from'), l[0].member), kv(t('my_for'), lang === 'si' ? tlFor(l) : l.map((f) => (f.forMonth ? monthName(f.forMonth) : L('finCat', f.category))).join(', ')), kv(t('date'), prettyDate(l[0].date)), kv(t('my_by'), [dkRole('treasurer'), h('br'), L('role', 'treasurer')])), h('div', { class: 'rc-h' }, t('my_thanks'))),
+    h('div', { class: 'two' }, dkBtn('PDF', 'print', () => tlSlip(l, l[0].member), 'primary'), h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(tx) }, I('share'), ' WhatsApp')), h('div', { class: 'meta', style: 'margin-top:12px' }, t('tl_not_official')));
+}
+function myList() {
+  const l = myRows(), tot = totals(), out = D.Finance.filter((f) => f.type === 'expense').sort(desc('date')), n = new Set((D.Mine || []).map((f) => f.forMonth).filter(Boolean)).size, line = (k, v, c) => h('div', { class: 'my-u' + (c || '') }, h('span', null, k), h('b', null, v)), more = out.slice(5).reduce((a, f) => a + (Number(f.amount) || 0), 0), open = D.settings.openingBalance || 0;
+  return h('div', null, pageHead(t('my_t')), ledger(t('my_sum'), cash(tlSum(D.Mine || [])), { foot: n ? t('my_months', n) : t('my_none') }),
+    l.length ? [h('h2', { class: 'sec' }, t('my_list')), l.map((x) => h('button', { type: 'button', class: 'my-r', 'data-id': x[0].id, onclick: () => go('#/Mine/' + x[0].id) }, h('span', { class: 'c' }, I('check')), h('span', { class: 'g' }, x[0].forMonth ? x.map((f) => monthName(f.forMonth)).join(', ') : words(x[0].description) || L('finCat', x[0].category), h('small', null, (tlSum(x) ? cash(tlSum(x)) + ' · ' : '') + prettyDate(x[0].date))), I('chev')))] : null,
+    h('h2', { class: 'sec', style: 'margin-top:26px' }, t('my_use')), open ? line(t('opening'), cash(open)) : null, line(t('my_all'), cash(tot.inc)), out.length ? [out.slice(0, 5).map((f) => line(words(f.description) || L('finCat', f.category), cash(f.amount, '−'))), more ? line(t('my_more'), cash(more, '−')) : null] : line(t('my_spent0'), cash(0)), line(t('my_left'), cash(balance()), ' t'));
+}
+const myOne = (id) => { const l = myRows().find((x) => x.some((f) => f.id === id)); return l ? mySlip(l) : emptyBox(); };
+const viewMine = (id) => (HIDE ? h('div', null, pageHead(t('my_t')), stateBox('', 'eye', t('hidden_t'), t('hidden_d'), t('show_amounts'), toggleHide)) : id ? myOne(id) : myList());
 
 /* ---------- the monthly report ---------- */
 function tlData(mo) {
