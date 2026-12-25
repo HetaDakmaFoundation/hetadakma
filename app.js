@@ -319,7 +319,7 @@ function sideRail(active) {
 }
 
 /* ============================== the computer (v2.12) ==============================
-   A wide screen has room, so nothing is folded away there: every page stands in the side bar, in the area it belongs to,
+   A wide screen has room, so every area stands in the side bar and the open one shows its pages under it,
    and a list stands beside whatever was opened from it. Phones never come in here (below 1000 px none of this is used). */
 const isPC = () => window.innerWidth >= 1000, isWide = () => window.innerWidth >= 1200, pcMode = () => (isWide() ? 2 : isPC() ? 1 : 0);
 let PCM = 0, PCL = '', PCS = '', PCF = '', CAP = null, pcT = 0;   // the mode drawn, the list drawn, what is open beside it, the filters drawn
@@ -329,13 +329,17 @@ function pcRail(active) {
   const now = !V_KNOWN(active) ? 'home' : active === 'ai' || active === 'Desk' ? 'Meetings' : active === 'Voice' ? 'Speak' : active === 'Topics' && PCL === 'Decisions' ? 'Decisions' : active;
   const row = (k, label, n, icon) => h('button', { class: 'rp' + (now === k ? ' on' : ''), 'aria-current': now === k ? 'page' : null, onclick: () => go('#/' + k) }, icon ? I(icon) : null, h('span', null, label), n ? h('i', null, n > 99 ? '99+' : n) : null);
   return h('aside', { class: 'rail', id: 'rail', 'aria-label': t('nav_main') },
-    h('div', { class: 'brand', 'aria-label': t('nav_home'), onclick: () => go('#/home') }, h('img', { src: 'icons/seal.webp', alt: '', width: 46, height: 46 }), h('div', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
-    h('div', { class: 'rdo' }, h('button', { class: 'gold', onclick: quickAdd }, I('plus'), h('span', null, t('quick_add'))), micOn() ? h('button', { class: now === 'Speak' ? 'on' : null, 'aria-current': now === 'Speak' ? 'page' : null, onclick: () => go('#/Speak') }, I('mic'), h('span', null, t('pc_speak'))) : null),
+    h('div', { class: 'brand', 'aria-label': t('nav_home'), onclick: () => go('#/home') }, h('img', { src: 'icons/seal.webp', alt: '', width: 78, height: 78 }), h('div', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
     row('home', t('nav_home'), 0, 'home'),
-    NAV().map((x) => h('section', { 'aria-label': t(x.g) }, h('div', { class: 'rg' }, I(x.icon), t(x.g)), h('div', { class: 'rgrid' + (x.own ? ' n3' : '') }, x.items.map(([k, , label, n]) => row(k, shortName(k, label), n))))));
+    NAV().map((x) => {   // one press on an area opens its first page, and its other pages show under it
+      const open = x.items.some((i) => i[0] === now), n = x.items.reduce((a, i) => a + (i[3] || 0), 0);
+      return h('section', { class: open ? 'open' : null }, h('button', { class: 'rg', 'aria-expanded': String(open), onclick: () => go('#/' + x.items[0][0]) }, I(x.icon), h('span', null, t(x.g)), n && !open ? h('i', null, n > 99 ? '99+' : n) : null),
+        open ? h('div', { class: 'rsub' }, x.items.map(([k, , label, m]) => row(k, shortName(k, label), m))) : null);
+    }),
+    h('div', { class: 'rdo' }, h('button', { class: 'gold', onclick: quickAdd }, I('plus'), h('span', null, t('quick_add'))), micOn() ? h('button', { class: now === 'Speak' ? 'on' : null, 'aria-current': now === 'Speak' ? 'page' : null, onclick: () => go('#/Speak') }, I('mic'), h('span', null, t('pc_speak'))) : null));
 }
 /* The side bar stays where it was scrolled to, and the page that is open is always in sight in it. */
-function pcSeen(top) { const r = PCM && root.querySelector('.rail'); if (!r) return; r.scrollTop = top || 0; const e = r.querySelector('.rp.on'); if (!e) return; const a = e.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.bottom > b.bottom - 26) r.scrollTop += a.bottom - b.bottom + 40; else if (a.top < b.top) r.scrollTop -= b.top - a.top + 40; }
+function pcSeen(top) { const r = PCM && root.querySelector('.rail'); if (!r) return; r.scrollTop = top || 0; const e = r.querySelector('.rp.on'); if (!e) return; const a = e.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.bottom > b.bottom - 84) r.scrollTop += a.bottom - b.bottom + 96; else if (a.top < b.top) r.scrollTop -= b.top - a.top + 40; }
 const pcFind = () => h('button', { class: 'pcfind', onclick: lookup, title: t('search') + ' (Ctrl+K)' }, I('search'), h('span', null, t('find_all')));
 /* The list, and beside it the item that was opened. Nothing opened yet: the first one of the list
    (in a story that goes on, the last one), so the space is never empty. */
