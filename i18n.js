@@ -6,6 +6,7 @@ const I18N = {
     en: { fees: 'Voluntary contributions', fees_d: 'Who contributed, month by month', monthly_fee: 'Monthly contribution', f_payers: 'Contributors', paid_months: 'Months contributed', record_payment: 'Record a contribution', months_to_pay: 'Months', paid_on: 'Received on', undo_payment: 'Remove this record', payment_saved: 'Contribution recorded ✓', fee_history: 'Voluntary contributions', total_paid: 'Total contributed', r_fees: 'Voluntary contributions report', r_fees_d: 'Who contributed in each month', tl_contrib: 'Voluntary contributions', fees_note: 'These are voluntary contributions, not official membership fees (constitution 7.2 – after the official bank account opens). Visible to the 5 officials only; do not share with the member group.', vol_months: 'Monthly contributions' },
   },
   si: {
+    pc_pn_on_t: 'මේ PC එකට දැනුම්දීම් ගන්න', pc_notifications: 'PC එකේ දැනුම්දීම්', pc_pn_sent: 'යැව්වා. PC එකේ දකුණු පැත්තේ යට බලන්න.', pc_pn_off: 'මේ PC එකේ off කරන්න', pc_notif_denied: 'දැනුම්දීම් අවහිර කරලා. උඩ තියෙන තිත් තුන (…) ඔබලා, app එකේ permissions වලින් Notifications → Allow කරන්න.',
     pc_speak: 'කතා කරන්න', pc_open: 'තෝරපු එකේ විස්තර', pc_sum: 'සාරාංශය', pc_sum_d: 'මාසික ශේෂය, දායකත්වය, මුළු එකතුව', pc_toc: 'කොටස්', gd_mid: 'මැද + එක', gd_side: 'වම් පැත්තේ යට තියෙන "එක් කරන්න"', pc_ref: 'අලුත්ම දත්ත ටික ගන්න',
     ag_q: 'මේකට එකඟද?', ag_was: 'එකඟ වුණු අය', ag_y: 'එකඟයි', ag_n: 'එකඟ නෑ', ag_why: 'එකඟ නැත්තේ ඇයි? (ඕන නම් ලියන්න)', sz_t: 'අකුරු ප්‍රමාණය', sz_1: 'සාමාන්‍ය', sz_2: 'ලොකු', sz_3: 'ගොඩක් ලොකු', sz_pc: 'පරිගණකයේ නම් Ctrl සහ + එකට ඔබන්න.',
     wk_t: 'සතියේ සාරාංශය', wk_d: 'Operation group එකට යවන්න', gd_t: 'App එක පාවිච්චි කරන විදිය', gd_again: 'මඟ පෙන්වීම බලන්න', gd_skip: 'පස්සේ', gd_next: 'ඊළඟ', gd_done: 'හරි, පටන් ගමු',
@@ -179,6 +180,7 @@ const I18N = {
     just_now: 'දැන්', min_ago: 'මිනිත්තු {0}කට පෙර', hr_ago: 'පැය {0}කට පෙර', day_ago: 'දින {0}කට පෙර',
   },
   en: {
+    pc_pn_on_t: 'Get notifications on this computer', pc_notifications: 'Notifications on this computer', pc_pn_sent: 'Sent. Look at the bottom right of the screen.', pc_pn_off: 'Turn off on this computer', pc_notif_denied: 'Notifications are blocked. Press the three dots (…) at the top, then in the app’s permissions set Notifications → Allow.',
     pc_speak: 'Speak', pc_open: 'Details of the one chosen', pc_sum: 'Summary', pc_sum_d: 'Monthly balance, contributions, totals', pc_toc: 'Parts', gd_mid: 'press + in the middle', gd_side: 'press “Quick actions” at the bottom left', pc_ref: 'Get the newest data',
     ag_q: 'Do you agree?', ag_was: 'Who agreed', ag_y: 'I agree', ag_n: 'I don’t agree', ag_why: 'Why not? (if you like)', sz_t: 'Size of the letters', sz_1: 'Normal', sz_2: 'Large', sz_3: 'Very large', sz_pc: 'On a computer press Ctrl and + together.',
     wk_t: 'The week in one message', wk_d: 'Send it to the Operation group', gd_t: 'How to use the app', gd_again: 'Show the guide', gd_skip: 'Later', gd_next: 'Next', gd_done: 'Let’s start',

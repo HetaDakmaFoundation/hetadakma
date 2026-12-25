@@ -783,7 +783,7 @@ function homeRows() {
   if (wkDue()) out.push(approval('share', t('wk_t'), t('wk_d'), 0, wkSheet));
   if (D.me && D.me.role === 'treasurer') { const l = tlNotes(); if (l.length) out.push(approval('wallet', t('tl_home'), l[0][0].member, l.length, () => { TL.tab = 'got'; go('#/Till'); }, 'calm')); }
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
-  if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', t('pn_on_t'), t('pn_on_d'), 0, enablePush));
+  if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', tDev('pn_on_t'), t('pn_on_d'), 0, enablePush));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), ((d) => (d.item.room === 'm0' || d.item.where === 'm0' ? t(FORMS[d.type].title) : draftTitle(d)))(DRAFTS()[0]), dr, draftsPanel, 'calm'));
   const is = (k) => out.filter((x) => x.classList.contains(k)); return { now: top.concat(is('late'), is('waits')), calm: is('calm') };
 }
@@ -1567,6 +1567,8 @@ function moveSheet(x, to) {
 }
 /* ---------- phone notifications (standard Web Push) ---------- */
 const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !CFG.demo;
+/* notifications are turned on per device, so a computer is called a computer */
+const tDev = (k) => t(!IOS && !/Android/.test(navigator.userAgent) ? 'pc_' + k : k);
 const pushOn = () => PUSH_OK && Notification.permission === 'granted' && !!ls.get('hd_push');
 const keyBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 async function pushSub(ask) {
@@ -1578,16 +1580,16 @@ async function pushSub(ask) {
   await api('pushSave', { sub: s.toJSON(), label: (IOS ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'PC') + (isApp() ? ' (app)' : '') }); ls.set('hd_push', s.endpoint); return s;
 }
 async function enablePush() {
-  try { if (await Notification.requestPermission() !== 'granted') { toast(t('notif_denied'), 9000); render(); return; } toast(t('loading')); await pushSub(true); toast(t('notif_on')); } catch (e) { toast(errMsg(e), 6000); }
+  try { if (await Notification.requestPermission() !== 'granted') { toast(tDev('notif_denied'), 9000); render(); return; } toast(t('loading')); await pushSub(true); toast(t('notif_on')); } catch (e) { toast(errMsg(e), 6000); }
   render();
 }
 async function disablePush() { try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await api('pushOff', { endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); } } catch (e) { /* nothing to turn off */ } ls.del('hd_push'); }
-async function tryPush(digest) { try { const r = await api('testPush', { digest }); toast(t(r === 'none' ? 'pn_none' : r ? 'pn_sent' : 'pn_fail'), 6000); } catch (e) { toast(errMsg(e)); } }
+async function tryPush(digest) { try { const r = await api('testPush', { digest }); toast(r && r !== 'none' ? tDev('pn_sent') : t(r ? 'pn_none' : 'pn_fail'), 6000); } catch (e) { toast(errMsg(e)); } }
 function pushBlock() {
   const off = !PUSH_OK, on = pushOn(), denied = !off && Notification.permission === 'denied';
-  return h('div', { class: 'block' }, h('h4', null, t('notifications'), on ? h('span', { class: 'badge green' }, t('notif_on')) : null),
-    h('div', { class: 'meta', style: 'margin-bottom:10px' }, off ? t(IOS ? 'pn_ios' : 'pn_no') : denied ? t('notif_denied') : t('pn_info')),
-    off || denied ? null : on ? h('div', { class: 'stack flat', style: 'gap:8px' }, h('button', { class: 'btn', onclick: () => tryPush(false) }, t('test_notif')), h('button', { class: 'btn', onclick: () => tryPush(true) }, t('pn_morning')), h('button', { class: 'btn ghost', onclick: async () => { await disablePush(); toast(t('pn_offed')); render(); } }, t('pn_off')))
+  return h('div', { class: 'block' }, h('h4', null, tDev('notifications'), on ? h('span', { class: 'badge green' }, t('notif_on')) : null),
+    h('div', { class: 'meta', style: 'margin-bottom:10px' }, off ? t(IOS ? 'pn_ios' : 'pn_no') : denied ? tDev('notif_denied') : t('pn_info')),
+    off || denied ? null : on ? h('div', { class: 'stack flat', style: 'gap:8px' }, h('button', { class: 'btn', onclick: () => tryPush(false) }, t('test_notif')), h('button', { class: 'btn', onclick: () => tryPush(true) }, t('pn_morning')), h('button', { class: 'btn ghost', onclick: async () => { await disablePush(); toast(t('pn_offed')); render(); } }, tDev('pn_off')))
       : h('button', { class: 'btn primary', style: 'width:100%', onclick: enablePush }, I('bell'), ' ' + t('enable_notif')));
 }
 /* The number on the app's icon: what is due, late or waiting for a reply. */
@@ -3215,7 +3217,7 @@ function tour() {
     [t('gd_2'), t('gd_2d'), pic(h('div', { class: 'approval waits' }, I('topics'), h('span', null, t('tp_need'), h('small', null, t('gd_2p'))), h('b', null, 2), I('chev')))],
     [t('gd_3'), t('gd_3d'), pic(h('div', { class: 'ag-two', style: 'width:100%' }, h('div', { class: 'ag y on' }, I('like'), h('span', null, t('ag_y')), h('b', null, 4)), h('div', { class: 'ag n' }, I('unlike'), h('span', null, t('ag_n')))))],
     D.basic ? [t('gd_4'), t('gd_4b'), pic(I('tasks'))] : r === 'treasurer' ? [t('tl_title'), t('gd_4t'), pic(I('wallet'))] : runs ? [t('gd_4r_t'), t('gd_4r'), pic(I('meet'))] : [t('gd_4'), t('gd_4c'), pic(I('tasks'))],
-    [t('gd_5'), t('gd_5d'), h('div', null, matchMedia('(min-width: 760px)').matches ? null : sizePick(), PUSH_OK && !pushOn() && Notification.permission !== 'denied' ? dkBtn(t('pn_on_t'), 'bell', enablePush, 'gold wide') : null)]];
+    [t('gd_5'), t('gd_5d'), h('div', null, matchMedia('(min-width: 760px)').matches ? null : sizePick(), PUSH_OK && !pushOn() && Notification.permission !== 'denied' ? dkBtn(tDev('pn_on_t'), 'bell', enablePush, 'gold wide') : null)]];
   const box = h('div', { class: 'tour' }), end = () => { ls.set('hd_tour', 'done'); tourOn = false; closeSheet(); }, draw = () => box.replaceChildren(...[P[i][2], h('h4', { class: 'tour-t' }, P[i][0]), h('p', null, PCM ? P[i][1].replace(t('gd_mid'), t('gd_side')) : P[i][1]), h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, P.map((_, k) => h('i', { class: k === i ? 'on' : null }))), h('div', { class: 'actions' }, i ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { i--; draw(); } }, t('back')) : h('button', { type: 'button', class: 'btn ghost', onclick: end }, t('gd_skip')), h('button', { type: 'button', class: 'btn primary', onclick: () => { if (i === P.length - 1) return end(); i++; draw(); } }, t(i === P.length - 1 ? 'gd_done' : 'gd_next')))].filter(Boolean));
   draw(); openSheet([h('h3', null, t('gd_t')), box]); if (sheetEl) sheetEl.addEventListener('close', () => { tourOn = false; ls.set('hd_tour', 'done'); });
 }
