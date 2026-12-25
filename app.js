@@ -565,7 +565,7 @@ function ledger(label, amount, o) {
 }
 function splash(body, inst) {
   document.body.classList.remove('home-top');
-  root.replaceChildren(h('main', { class: 'splash', style: 'width:auto;margin:0;padding:34px 20px' }, h('div', { class: 'loader' + (body ? '' : ' on') }, [0, 1].map(() => h('img', { src: 'icons/seal.webp', alt: '', width: 112, height: 112 }))), h('h1', null, t('appName')), h('div', { class: 'caps' }, 'HETA DAKMA FOUNDATION'),
+  root.replaceChildren(h('main', { class: 'splash', style: 'width:auto;max-width:none;margin:0;padding:34px 20px' }, h('div', { class: 'loader' + (body ? '' : ' on') }, [0, 1].map(() => h('img', { src: 'icons/seal.webp', alt: '', width: 112, height: 112 }))), h('h1', null, t('appName')), h('div', { class: 'caps' }, 'HETA DAKMA FOUNDATION'),
     body ? h('div', { class: 'signin' }, body, !inst && canInstall() ? h('button', { class: 'btn ghost onnavy', style: 'width:100%;margin-top:14px', onclick: () => { ls.del('hd_web'); renderInstall(); } }, I('download'), ' ' + t('install')) : null) : h('p', { class: 'sr', role: 'status' }, t('loading')), body ? langSwitch(false) : null));
 }
 /* First load: the branded opening screen while the data comes in; if it cannot come in, say so and offer a retry. */
