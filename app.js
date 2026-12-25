@@ -210,7 +210,7 @@ const balance = () => { const x = totals(); return (D.settings.openingBalance ||
 /* ------------------------------------------------------------------ router */
 function route() { const p = (location.hash || '#/home').slice(2).split('/'); return { a: p[0] || 'home', b: p[1] || '', c: p[2] || '' }; }
 const go = (hash) => { if (location.hash !== hash) location.hash = hash; else render(); };
-window.addEventListener('hashchange', () => { closeSheet(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const l = PCL; closeSheet(); render(); if (!PCL || PCL !== l) { window.scrollTo(0, 0); pcShow(); } });
 
 /* ------------------------------------------------------------------ shell */
 const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
@@ -240,36 +240,42 @@ function NAV() {
 
 function render() {
   document.documentElement.lang = lang; document.title = t('appName');
-  applyTheme();
+  pcSet(); applyTheme();
   if (!ls.get(KEY.code)) { if (waitingSW) applyUpdate(); return instDone ? renderInstall() : renderLogin(); }   // nothing typed or open yet: a new release can take over at once
   if (GATE) return renderGate();
   if (!D) return renderOpening();
   const r = route();
   if (r.a !== 'Register' && PRIV) PRIV = null;
   if (r.a === 'new' && FORMS[r.b]) { history.replaceState(null, '', '#/' + (r.b === 'Polls' ? 'Polls' : r.b)); setTimeout(() => openForm(r.b), 50); return render(); }
-  if (((r.a === 'Speak' || r.a === 'Voice') && !micOn()) || (V_KNOWN(r.a) && basicOut(r.a)) || (D.basic && r.a === 'ai') || (r.a === 'Desk' && !(r.b && dkMay())) || (r.a === 'Till' && !canDo('Finance'))) { history.replaceState(null, '', '#/home'); return render(); }
-  let view, title = t('appName');
+  if (((r.a === 'Speak' || r.a === 'Voice') && !micOn()) || (V_KNOWN(r.a) && basicOut(r.a)) || (D.basic && r.a === 'ai') || (r.a === 'Desk' && !(r.b && dkMay())) || (r.a === 'Till' && !canDo('Finance')) || (PCM && /^(menu|more)$/.test(r.a))) { history.replaceState(null, '', '#/home'); return render(); }
+  let view, title = t('appName'), bs = null;
   const isMain = (MAIN_TABS.includes(r.a) || r.a === 'more') && !r.b;
   try {
     const V = { home: viewHome, Tasks: viewTasks, Topics: () => { F.topicSeg = 'topics'; return viewTopics(); }, Polls: () => { F.topicSeg = 'polls'; return viewTopics(); }, Decisions: viewDecisions, menu: viewMenu, more: viewMenu,
       Meetings: viewMeetings, Minutes: viewMinutes, Finance: viewFinance, Fees: viewFees, Voice: viewVoice, Speak: viewSpeak, Say: viewSay, Story: () => viewStory(), Constitution: () => viewStory('constitution', 'constitution'), Projects: viewProjects,
       Registration: viewRegistration, Officers: viewOfficers, Contacts: viewContacts, Ideas: viewIdeas, Register: viewRegister, Members: viewMembers, Reports: viewReports, Settings: viewSettings, Devices: viewDevices,
       Requests: viewRequests, Till: viewTill, Pack: viewPack, Letters: () => bkView('Letters', t('lt_title')), Signups: viewSignups, Timeline: viewTimeline, Activity: viewActivity, search: viewSearch };
-    if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
+    bs = PCM > 1 ? beside(r) : null;
+    if (bs) view = bs.view;
+    else if (r.b && DETAIL[r.a]) { view = detailView(r.a, r.b); title = t('dt_' + r.a); }
     else if (r.a === 'Projects' && r.b) { view = projectView(r.b); title = t('dt_Projects'); }
     else if (r.a === 'Minutes' && r.b) { view = minutesReader(r.b); title = t('minutes'); }
     else if (r.a === 'Desk') { view = viewDesk(r.b); title = t('dk_title'); }
     else if (r.a === 'ai') { view = viewAI(r.b); title = t('ai_title'); }
     else view = (V[r.a] || viewHome)();
     if (!r.b && TITLES[r.a]) title = t(TITLES[r.a]);
+    if (PCM > 1 && !bs && PCLAY[r.a]) PCLAY[r.a](view);
   } catch (e) { console.error(e); view = stateBox('error', 'alert', t('st_err_t'), String(e.message || e)); }
-  const home = !V_KNOWN(r.a) || r.a === 'home', key = location.hash, keep = focusKey();
+  const home = !V_KNOWN(r.a) || r.a === 'home', key = location.hash, keep = focusKey(), two = bs ? bs.a : PCM > 1 && r.a === 'Letters' ? r.a : '', same = two && two === PCL; PCL = two;
   document.body.classList.toggle('home-top', home);
-  const main = h('main', { id: 'main', class: (home ? 'home' : '') + (lastKey !== key ? ' enter' : '') }, view);
-  const area = !home && !r.b ? areaOf(r.a) : null, strip = area && !area.own;
+  const main = h('main', { id: 'main', class: (home ? 'home' : '') + (two ? 'pc2' : '') + (lastKey !== key && !same ? ' enter' : '') }, view);
+  const area = !home && !r.b ? areaOf(r.a) : null, strip = area && !area.own && !PCM;
   if (strip) main.prepend(areaTabs(area, r.a));
+  const rs = (root.querySelector('.rail') || {}).scrollTop, ps = same && lastKey === key && (root.querySelector('.sp-r') || {}).scrollTop;
   root.replaceChildren(h('a', { class: 'sr skip', href: '#main', onclick: (e) => { e.preventDefault(); main.tabIndex = -1; main.focus(); } }, t('skip')), sideRail(r.a), h('div', { class: 'shell' }, ...banners(), topBar(home), main), tabBar(tabFor(r.a)), nameMark(r) || '');
-  if (!isMain && !home && !strip) backLink(main, title, r);
+  pcSeen(rs); if (ps && root.querySelector('.sp-r')) root.querySelector('.sp-r').scrollTop = ps;
+  if (PCM && !home) document.title = ((main.querySelector('h1') || {}).textContent || title) + ' · ' + t('appName');
+  if (!isMain && !home && !strip && !two) backLink(main, title, r);
   lastKey = key; tieLabels(main); evenTiles(main); onScroll(); refocus(keep);
   ls.set(KEY.filters, JSON.stringify(F));
 }
@@ -278,9 +284,9 @@ function topBar(home) {
   const dark = document.body.classList.contains('dark');
   return h('header', { class: 'top' },
     h('div', { class: 'brand' }, h('img', { src: 'icons/seal.webp', alt: '', width: 36, height: 36 }), h('span', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
-    h('div', { class: 'crumb' }, h('button', { class: 'iconbtn', id: 'railBtn', type: 'button', 'aria-controls': 'rail', 'aria-expanded': String(railOpen()), 'aria-label': t(railOpen() ? 'rail_close' : 'rail_open'), title: t(railOpen() ? 'rail_close' : 'rail_open'), onclick: toggleRail }, I('more')), h('b', null, t('appName')), h('span', null, '·'), h('span', null, t('appSub'))),
+    PCM ? pcFind() : h('div', { class: 'crumb' }, h('button', { class: 'iconbtn', id: 'railBtn', type: 'button', 'aria-controls': 'rail', 'aria-expanded': String(railOpen()), 'aria-label': t(railOpen() ? 'rail_close' : 'rail_open'), title: t(railOpen() ? 'rail_close' : 'rail_open'), onclick: toggleRail }, I('more')), h('b', null, t('appName')), h('span', null, '·'), h('span', null, t('appSub'))),
     h('div', { class: 'acts' },
-      h('button', { class: 'iconbtn', 'aria-label': t('search'), title: t('search') + ' (Ctrl+K)', onclick: lookup }, I('search')),
+      PCM ? null : h('button', { class: 'iconbtn', 'aria-label': t('search'), title: t('search') + ' (Ctrl+K)', onclick: lookup }, I('search')),
       h('button', { class: 'iconbtn bell' + (alertsUnread() ? ' unread' : ''), 'aria-label': t('alerts') + (alertsUnread() ? ' – ' + t('alerts_new') : ''), title: t('alerts'), onclick: alertsPanel }, I('bell')),
       h('button', { class: 'iconbtn', lang: lang === 'en' ? 'si' : 'en', 'aria-label': lang === 'en' ? 'සිංහලට මාරු වන්න' : 'Switch to English', onclick: () => setLang(lang === 'en' ? 'si' : 'en') }, lang === 'en' ? 'සිං' : 'EN'),
       h('button', { class: 'iconbtn', 'aria-label': t(dark ? 'to_day' : 'to_night'), title: t(dark ? 'to_day' : 'to_night'), onclick: () => setTheme(dark ? 'day' : 'night') }, I(dark ? 'sun' : 'moon')),
@@ -303,7 +309,7 @@ function tabBar(active) {
 }
 /* Desktop / tablet sidebar (hidden on phones) */
 function sideRail(active) {
-  if (!D) return h('aside', { class: 'rail' });
+  if (!D) return h('aside', { class: 'rail' }); if (PCM) return pcRail(active);
   const area = areaOf(active), cur = !V_KNOWN(active) || active === 'home' ? 'home' : area && !area.own ? area.k : active === 'Speak' || active === 'Voice' ? 'Speak' : 'menu';
   const link = (k, icon, label, fn) => h('button', { class: 'rl' + (cur === k ? ' on' : ''), 'aria-current': cur === k ? 'page' : null, title: label, 'aria-label': label, onclick: fn || (() => go('#/' + k)) }, I(icon), h('span', null, label));
   return h('aside', { class: 'rail', id: 'rail', 'aria-label': t('nav_main') },
@@ -311,6 +317,102 @@ function sideRail(active) {
     link('home', 'home', t('nav_home')), NAV().filter((x) => !x.own).map((x) => link(x.k, x.icon, t(x.g))), micOn() ? link('Speak', 'mic', t('speak')) : null, link('menu', 'more', t('menu'), openMenu),
     h('div', { class: 'add' }, h('button', { title: t('quick_add'), 'aria-label': t('quick_add'), onclick: quickAdd }, I('plus'), h('span', null, t('quick_add')))));
 }
+
+/* ============================== the computer (v2.12) ==============================
+   A wide screen has room, so nothing is folded away there: every page stands in the side bar, in the area it belongs to,
+   and a list stands beside whatever was opened from it. Phones never come in here (below 1000 px none of this is used). */
+const isPC = () => window.innerWidth >= 1000, isWide = () => window.innerWidth >= 1200, pcMode = () => (isWide() ? 2 : isPC() ? 1 : 0);
+let PCM = 0, PCL = '', PCS = '', PCF = '', CAP = null, pcT = 0;   // the mode drawn, the list drawn, what is open beside it, the filters drawn
+function pcSet() { PCM = pcMode(); document.body.classList.toggle('pc', PCM > 0); document.body.classList.toggle('wide', PCM > 1); }
+window.addEventListener('resize', () => { clearTimeout(pcT); pcT = setTimeout(() => { if (D && !GATE && pcMode() !== PCM) render(); }, 150); });
+function pcRail(active) {
+  const now = !V_KNOWN(active) ? 'home' : active === 'ai' || active === 'Desk' ? 'Meetings' : active === 'Voice' ? 'Speak' : active === 'Topics' && PCL === 'Decisions' ? 'Decisions' : active;
+  const row = (k, label, n, icon) => h('button', { class: 'rp' + (now === k ? ' on' : ''), 'aria-current': now === k ? 'page' : null, onclick: () => go('#/' + k) }, icon ? I(icon) : null, h('span', null, label), n ? h('i', null, n > 99 ? '99+' : n) : null);
+  return h('aside', { class: 'rail', id: 'rail', 'aria-label': t('nav_main') },
+    h('div', { class: 'brand', 'aria-label': t('nav_home'), onclick: () => go('#/home') }, h('img', { src: 'icons/seal.webp', alt: '', width: 46, height: 46 }), h('div', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
+    h('div', { class: 'rdo' }, h('button', { class: 'gold', onclick: quickAdd }, I('plus'), h('span', null, t('quick_add'))), micOn() ? h('button', { class: now === 'Speak' ? 'on' : null, 'aria-current': now === 'Speak' ? 'page' : null, onclick: () => go('#/Speak') }, I('mic'), h('span', null, t('pc_speak'))) : null),
+    row('home', t('nav_home'), 0, 'home'),
+    NAV().map((x) => h('section', { 'aria-label': t(x.g) }, h('div', { class: 'rg' }, I(x.icon), t(x.g)), h('div', { class: 'rgrid' + (x.own ? ' n3' : '') }, x.items.map(([k, , label, n]) => row(k, shortName(k, label), n))))));
+}
+/* The side bar stays where it was scrolled to, and the page that is open is always in sight in it. */
+function pcSeen(top) { const r = PCM && root.querySelector('.rail'); if (!r) return; r.scrollTop = top || 0; const e = r.querySelector('.rp.on'); if (!e) return; const a = e.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.bottom > b.bottom - 26) r.scrollTop += a.bottom - b.bottom + 40; else if (a.top < b.top) r.scrollTop -= b.top - a.top + 40; }
+const pcFind = () => h('button', { class: 'pcfind', onclick: lookup, title: t('search') + ' (Ctrl+K)' }, I('search'), h('span', null, t('find_all')));
+/* The list, and beside it the item that was opened. Nothing opened yet: the first one of the list
+   (in a story that goes on, the last one), so the space is never empty. */
+function pcTwo(list, open, id, last) {
+  const rows = [...list.querySelectorAll('[data-id]')].filter((e) => !e.closest('.lane')), ids = rows.map((e) => e.dataset.id), still = lastKey === location.hash && ids.includes(PCS);   // new data must not put another item under someone who is reading
+  const sel = id || (still ? PCS : ids[last ? ids.length - 1 : 0]); if (!sel) { PCS = ''; return list; }
+  const fresh = PCS !== sel; PCS = sel; pcMark(list);
+  return h('div', { class: 'sp2' }, h('div', { class: 'sp-l' }, list), h('section', { class: 'sp-r' + (fresh ? ' enter' : ''), 'aria-label': t('pc_open') }, open(sel)));
+}
+function pcMark(box) { (box || root).querySelectorAll('[data-id]').forEach((e) => { if (e.closest('.sp-r')) return; const on = e.dataset.id === PCS; e.classList.toggle('picked', on); if (on) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current'); }); }
+/* What a small window would show, laid out beside the list instead. */
+function pcSheet(fn) {
+  const c = CAP = []; try { fn(); } finally { CAP = null; }
+  const box = h('div', { class: 'stack pc-in' }, c); [...box.querySelectorAll('.actions > .btn')].forEach((b) => { if (b.textContent === t('close')) b.remove(); });
+  return box;
+}
+const pcGo = (a, x, fn) => (PCM > 1 ? go('#/' + a + '/' + x.id) : fn()), pcOpen = (a, x, fn) => (PCM > 1 && route().a === a ? go('#/' + a + '/' + x.id) : fn());
+function pcMeetings() {
+  const up = D.Meetings.filter((m) => m.date >= today()).sort((a, b) => a.date.localeCompare(b.date)), past = D.Meetings.filter((m) => !(m.date >= today())).sort(desc('date'));
+  return h('div', null, meetHead(), up.length ? [h('h2', { class: 'sec' }, t('upcoming')), up.map(meetingCard)] : null, h('h2', { class: 'sec' }, t('past')), past.length ? past.map(meetingCard) : emptyBox());
+}
+const PC2 = {
+  Tasks: [() => viewTasks(), (id) => detailView('Tasks', id)],
+  Topics: [() => { F.topicSeg = 'topics'; return viewTopics(); }, (id) => detailView('Topics', id)],
+  Decisions: [() => viewDecisions(), (id) => detailView('Topics', id)],
+  Polls: [() => { F.topicSeg = 'polls'; return viewTopics(); }, (id) => detailView('Polls', id)],
+  Meetings: [pcMeetings, (id) => detailView('Meetings', id)],
+  Minutes: [() => viewMinutes(), (id) => minutesReader(id)],
+  Projects: [() => viewProjects(), (id) => projectView(id)],
+  Finance: [() => viewFinance('list'), (id) => (id === 'sum' ? viewFinance('sum') : detailView('Finance', id))],
+  Members: [() => viewMembers(), (id) => detailView('Members', id)],
+  Ideas: [() => viewIdeas(), (id) => pcSheet(() => ideaSheet(findItem('Ideas', id)))],
+  Registration: [() => viewRegistration(), (id) => pcSheet(() => regSheet(findItem('Registration', id))), 1],
+  Requests: [() => viewRequests(), (id) => pcSheet(() => appSheet(findItem('Applications', id)))],
+  Contacts: [() => viewContacts(), (id) => pcSheet(() => contactSheet(findItem('Contacts', id)))],
+};
+function beside(r) {
+  let a = r.a, id = r.b; const x = id && findItem({ Minutes: 'Meetings', Requests: 'Applications' }[a] || a, id);
+  if (a === 'Topics' && x) { if (decisionsList().includes(x) && (PCL === 'Decisions' || x.status === 'decided')) a = 'Decisions'; else if (lastKey !== location.hash) F.room = roomOf(x); }
+  if (!PC2[a]) return null;
+  const list = PC2[a][0](), f = [F.tasks, F.dec, F.proj, F.idea, F.room, F.reqSeg].join('|');
+  // another filter was picked and the open item is not in it: the first one of the new list opens
+  if (id && lastKey === location.hash && PCF !== f && ![...list.querySelectorAll('[data-id]')].some((e) => e.dataset.id === id)) { id = r.b = ''; history.replaceState(null, '', '#/' + a); }
+  PCF = f; const view = pcTwo(list, (k) => (id && !x ? emptyBox() : PC2[a][1](k)), id, PC2[a][2]); return PCS ? { a, view } : null;
+}
+/* Opened from another page: its row may be far down the list. */
+function pcShow() { const e = route().b && root.querySelector('.sp-l .picked'); if (!e) return; const b = e.getBoundingClientRect(); if (b.bottom > window.innerHeight - 20) window.scrollTo(0, Math.max(0, b.top + window.scrollY - window.innerHeight / 3)); }
+/* Up and down keys go through the list. */
+document.addEventListener('keydown', (e) => {
+  const c = PCM > 1 && !sheetEl && /^Arrow(Up|Down)$/.test(e.key) && document.activeElement.closest('.sp-l [data-id]'); if (!c) return;
+  const l = [...root.querySelectorAll('.sp-l [data-id]')].filter((x) => !x.closest('.lane')), n = l[l.indexOf(c) + (e.key === 'ArrowDown' ? 1 : -1)]; if (!n) return;
+  e.preventDefault(); const b = n.querySelector('.open') || n; b.focus(); b.click();
+});
+/* A page that is one long column on a phone: the part from `a` up to `b` goes to the right of the rest. */
+function pcCols(v, a, b, cls) {
+  const k = PCM > 1 && v ? [...v.children] : [], i = k.findIndex((e) => e.matches(a)); if (i < 0) return v;
+  let j = b ? k.findIndex((e, n) => n > i && e.matches(b)) : -1; if (j < 0) j = k.length;
+  const hd = k.findIndex((e) => e.classList.contains('pagehead')), L = h('div'), R = h('div'); k.forEach((e, n) => { if (n > hd) (n >= i && n < j ? R : L).append(e); });
+  v.append(h('div', { class: 'cols2 ' + (cls || '') }, L, R)); v.style.maxWidth = 'none'; return v;
+}
+/* A long text: its chapters on the left, always in sight. */
+function pcToc(v) {
+  const p = v.querySelector('.paper.story'), hs = p ? [...p.querySelectorAll('h3')] : []; if (hs.length < 3) return;
+  const rest = [...v.children].filter((e) => !e.querySelector('.pagehead') && !e.classList.contains('pagehead')), box = h('div', { class: 'pc-read' });
+  v.append(h('div', { class: 'pc-book' }, h('nav', { class: 'pc-toc', 'aria-label': t('pc_toc') }, hs.map((e) => h('button', { type: 'button', onclick: () => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' }) }, e.textContent))), box)); box.append(...rest);
+}
+/* The first page: what waits for me, my own work and the news side by side. */
+function pcHome(g) {
+  const a = g.children[0], k = [...a.children], i = k.findIndex((e) => e.matches('h2.sec')), af = g.querySelector('.after'), b = h('div', { class: 'stack flat' }); if (PCM < 2 || i < 0) return g;
+  b.append(...k.slice(i)); if (af) { b.append(...af.childNodes); af.remove(); } a.after(b); g.classList.add('g3'); return g;
+}
+const PCLAY = {
+  Timeline: (v) => { v.style.maxWidth = '1080px'; },
+  ai: (v) => { v.style.maxWidth = '980px'; },
+  Speak: (v) => pcCols(v, '.vstage ~ h2.sec, .sp-heard', '', 'soft'), Voice: (v) => pcCols(v, '.vstage, .vopts + .block', '', 'r'), Say: (v) => pcCols(v, 'h2.sec'), Activity: (v) => pcCols(v, '.pc-who ~ *', '', 'who'),
+  Constitution: pcToc, Story: pcToc, Settings: (v) => { v.style.maxWidth = 'none'; v.classList.add('pc-set'); }, Reports: (v) => v.classList.add('pc-cards'), Devices: (v) => v.classList.add('pc-dev'), Register: (v) => v.classList.add('pc-reg'),
+};
 
 /* ------------------------------------------------------------------ login */
 function renderLogin(err) {
@@ -422,7 +524,7 @@ const sysDark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') :
 function applyTheme() {
   const dark = themePref() === 'night' || (themePref() === 'system' && sysDark.matches);
   document.body.classList.toggle('dark', dark);
-  document.body.classList.toggle('mini', ls.get(LS.mini) === '1');
+  document.body.classList.toggle('mini', ls.get(LS.mini) === '1' && !PCM);
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = dark ? '#09162C' : '#0B1933';
 }
 function setTheme(v) { ls.set(LS.theme, v); render(); }
@@ -475,8 +577,10 @@ function renderOpening() {
 function backLink(main, title, r) {
   const up = { Tasks: 'Tasks', Meetings: 'Meetings', Minutes: 'Minutes', Projects: 'Projects', Finance: 'Finance', Members: 'Members', Polls: 'Polls', Topics: (findItem('Topics', r.b) || {}).status === 'decided' ? 'Decisions' : 'Topics' }[r.a];
   const btn = h('button', { class: 'pill-btn backbtn', onclick: () => (r.b && up ? go('#/' + up) : r.a === 'Fees' ? go('#/Finance') : r.a === 'Letters' && r.b ? go('#/Letters') : r.a === 'ai' || r.a === 'Desk' ? go('#/Meetings/' + r.b) : go('#/home')) }, I('back'), h('span', null, r.b && up ? t({ Tasks: 'tasks', Meetings: 'meetings', Minutes: 'minutes_lib', Projects: 'projects', Finance: 'finance', Members: 'members', Polls: 'polls', Topics: 'topics_decisions', Decisions: 'decisions' }[up]) : r.a === 'Fees' ? t('finance') : r.a === 'Letters' && r.b ? t('lt_title') : r.a === 'ai' || r.a === 'Desk' ? t('meeting') : t('nav_home')));
+  const plain = PCM && !['ai', 'Desk'].includes(r.a) && !r.b;
   let ph = main.querySelector('.pagehead');
   if (!ph) { ph = h('div', { class: 'pagehead' }, h('h1', null, title)); main.firstChild.prepend(ph); }
+  if (plain) return;
   let acts = ph.querySelector('.ph-actions'); if (!acts) { acts = h('div', { class: 'ph-actions' }); acts.append(...[...ph.children].filter((e) => e.tagName === 'BUTTON')); ph.append(acts); }
   acts.prepend(btn);
 }
@@ -530,7 +634,7 @@ function profilePanel() {
   const th = themePref();
   openSheet([h('h3', null, t('my_account')), h('div', { class: 'person' }, h('span', { class: 'avatar' }, initials(me())), h('span', { class: 'who' }, me(), h('small', null, L('role', D.me.role)))),
     h('div', { class: 'meta' }, t('appearance')), tabs([['day', t('th_day')], ['night', t('th_night')], ['system', t('th_system')]], th, (v) => { ls.set(LS.theme, v); render(); profilePanel(); }),
-    inDialog(h('div', null, item(t('card'), t('card_d'), () => setTimeout(cardPanel, 30)), item(t('devices'), t(D.me.admin ? 'devices_admin_d' : 'devices_d'), () => go('#/Devices')), item(t('settings'), t('settings_d'), () => go('#/Settings')))),
+    inDialog(h('div', null, item(t('card'), t('card_d'), () => setTimeout(cardPanel, 30)), item(t('devices'), t(D.me.admin ? 'devices_admin_d' : 'devices_d'), () => go('#/Devices')), item(t('settings'), t('settings_d'), () => go('#/Settings')), PCM ? [item(t('drafts'), t('drafts_d'), () => setTimeout(draftsPanel, 30)), item(t('refresh'), t('pc_ref'), () => { toast(t('refreshing')); load(false, true); })] : null)),
     h('button', { class: 'btn', style: 'margin-top:16px', onclick: () => { closeSheet(); logout(); } }, I('logout'), t('logout'))]);
 }
 /* The card shows only what the records hold: there is no official membership number yet, so none is printed. */
@@ -579,9 +683,9 @@ function finderList() {
   D.Polls.forEach((x) => add('other', t('tl_poll'), x.question, x.options || [], () => go('#/Polls/' + x.id)));
   D.Members.forEach((x) => add('other', t('member'), x.name, [x.nameEn, L('role', x.role), x.phone], () => go('#/Members/' + x.id), L('role', x.role)));
   D.Finance.forEach((x) => add('other', t('finance'), words(x.description) || L('finCat', x.category), [L('finCat', x.category), x.member, x.receipt], () => go('#/Finance/' + x.id), prettyDate(x.date)));
-  (D.Registration || []).forEach((x) => add('other', t('registration'), x.title, [x.org, x.details, x.why, x.nextAction], () => regSheet(x), prettyDate(x.date)));
-  (D.Contacts || []).forEach((x) => add('other', t('contacts'), x.name, [x.org, x.role, x.stance, x.notes], () => contactSheet(x), x.org));
-  (D.Ideas || []).forEach((x) => add('other', t('ideas'), x.title, [x.details, x.proposedBy], () => ideaSheet(x)));
+  (D.Registration || []).forEach((x) => add('other', t('registration'), x.title, [x.org, x.details, x.why, x.nextAction], () => pcGo('Registration', x, () => regSheet(x)), prettyDate(x.date)));
+  (D.Contacts || []).forEach((x) => add('other', t('contacts'), x.name, [x.org, x.role, x.stance, x.notes], () => pcGo('Contacts', x, () => contactSheet(x)), x.org));
+  (D.Ideas || []).forEach((x) => add('other', t('ideas'), x.title, [x.details, x.proposedBy], () => pcGo('Ideas', x, () => ideaSheet(x))));
   (D.Officers || []).forEach((x) => add('other', t('officers'), x.name, [L('position', x.position), x.notes], () => go('#/Officers'), L('position', x.position)));
   [...NAV().flatMap((g) => g.items), ...(micOn() ? [['Speak', 'mic', 'speak'], ['Voice', 'mic', 'sp_sum']] : [])].forEach(([k, , label]) => add('other', t('page'), t(label), [I18N.en[label], I18N.si[label]], () => go('#/' + k)));
   return o;
@@ -701,7 +805,7 @@ function loadAct(who, from) {
 function viewActivity() {
   const adm = D.seeAll, us = (D.users || []).map((x) => x.name), f = F.act === undefined ? '' : F.act, key = adm ? f : me();
   const opts = [['', t('act_all')]].concat(us.map((n) => [n, n]), [['*', t('members')]]);
-  const pick = adm ? h('div', { class: 'field' }, h('label', { for: 'act_who' }, t('act_who')), h('select', { id: 'act_who', onchange: (e) => { F.act = e.target.value; ACT = null; render(); } }, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (v === f) o.selected = true; return o; }))) : null;
+  const pick = adm && PCM > 1 ? h('div', { class: 'pc-who' }, opts.map(([v, l]) => h('button', { class: 'item' + (v === f ? ' picked' : ''), 'aria-pressed': String(v === f), onclick: () => { F.act = v; ACT = null; render(); } }, h('span', null, l)))) : adm ? h('div', { class: 'field' }, h('label', { for: 'act_who' }, t('act_who')), h('select', { id: 'act_who', onchange: (e) => { F.act = e.target.value; ACT = null; render(); } }, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (v === f) o.selected = true; return o; }))) : null;
   const head = [h('div', { class: 'pagehead' }, h('h1', null, t(adm ? 'recent' : 'act_mine'))), h('div', { class: 'meta', style: 'margin-bottom:14px' }, t(adm ? 'act_note_a' : 'act_note')), pick];
   if (!ACT || ACT.who !== key) loadAct(key);
   if (ACT.err) return h('div', { style: 'max-width:760px' }, head, stateBox('error', 'alert', ACT.err));
@@ -725,7 +829,7 @@ function nameMark(r) {
 const decisionsList = () => D.Topics.filter((x) => x.status === 'decided' || x.decision).sort((a, b) => String(b.decisionDate || b.date || '').localeCompare(String(a.decisionDate || a.date || '')));
 const decisionTasks = (x) => D.Tasks.filter((k) => k.topicId === x.id);
 const decisionState = (x) => { const l = decisionTasks(x); return !l.length ? 'none' : l.some((k) => k.status !== 'done') ? 'waiting' : 'done'; };
-function decisionRow(x) { const l = decisionTasks(x), left = l.filter((k) => k.status !== 'done').length, st = decisionState(x); return item(x.title, st === 'none' ? t('dec_none') : left ? t('tasks_left') + ' · ' + left : t('tasks_all_done'), () => go('#/Topics/' + x.id), h('i', { class: 'signal ' + st })); }
+function decisionRow(x) { const l = decisionTasks(x), left = l.filter((k) => k.status !== 'done').length, st = decisionState(x), b = item(x.title, st === 'none' ? t('dec_none') : left ? t('tasks_left') + ' · ' + left : t('tasks_all_done'), () => go('#/Topics/' + x.id), h('i', { class: 'signal ' + st })); b.dataset.id = x.id; return b; }
 function viewDecisions() {
   const all = decisionsList(), f = F.dec || 'all', by = (k) => all.filter((x) => decisionState(x) === k), sets = { all, waiting: by('waiting'), done: by('done'), none: by('none') }, l = sets[f] || all;
   const meets = [...new Set(all.map((x) => x.meetingId).filter(Boolean))].map((id) => findItem('Meetings', id)).filter(Boolean).sort(desc('date'));
@@ -819,7 +923,7 @@ function statusBadge(g, s) {
 }
 function topicCard(x) {
   const nt = D.Tasks.filter((k) => k.topicId === x.id).length, nc = commentsOf(x.id).length, np = D.Polls.filter((p) => p.topicId === x.id).length, ag = agOf(x.id);
-  return h('div', { class: 'card', onclick: () => go('#/Topics/' + x.id) },
+  return h('div', { class: 'card', 'data-id': x.id, onclick: () => go('#/Topics/' + x.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, x.title), lateTalk(x) ? h('span', { class: 'badge amber' }, t('tk_late')) : needsMe(x) ? h('span', { class: 'badge red' }, t('tp_need')) : statusBadge('topicStatus', x.status)),
     h('div', { class: 'meta' }, x.replyBy && liveTopic(x) ? h('span', null, I('clock'), t('tp_by', shortDate(x.replyBy))) : null, x.raisedBy ? h('span', null, I('user'), x.raisedBy) : null, x.date ? h('span', null, I('cal'), prettyDate(x.date)) : null,
       h('span', { class: 'counts' }, nt ? h('span', null, I('tasks'), nt) : null, np ? h('span', null, I('poll'), np) : null, nc ? h('span', null, I('chat'), nc) : null, ag.y.length ? h('span', null, I('like'), ag.y.length) : null, ag.n.length ? h('span', null, I('unlike'), ag.n.length) : null)),
@@ -827,20 +931,20 @@ function topicCard(x) {
 }
 function meetingCard(m) {
   const up = m.date >= today();
-  return h('div', { class: 'card', onclick: () => go('#/Meetings/' + m.id) },
+  return h('div', { class: 'card', 'data-id': m.id, onclick: () => go('#/Meetings/' + m.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, m.title), up ? h('span', { class: 'badge gold' }, t('upcoming')) : (m.minutes ? h('span', { class: 'badge ' + (m.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', m.minutesStatus || 'draft')) : null)),
     h('div', { class: 'meta' }, h('span', null, I('cal'), prettyDate(m.date) + (m.time ? ' · ' + clock(m.time) : '')), m.place ? h('span', null, I('pin'), m.place) : null,
       m.attendance ? h('span', null, I('users'), m.attendance) : null, meetKind(m) === 'op' ? h('span', null, I('lock'), t('mk_op_s')) : null));
 }
 function pollCard(p) {
   const n = Object.keys(p.votes || {}).length, mine = me() in (p.votes || {});
-  return h('div', { class: 'card', onclick: () => go('#/Polls/' + p.id) },
+  return h('div', { class: 'card', 'data-id': p.id, onclick: () => go('#/Polls/' + p.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow t' }, p.question), p.status === 'closed' ? h('span', { class: 'badge gray' }, t('poll_closed')) : (mine ? h('span', { class: 'badge green' }, t('voted')) : h('span', { class: 'badge red' }, t('vote_now')))),
     h('div', { class: 'meta' }, h('span', null, I('poll'), n + ' / ' + (D.users || []).length + ' ' + t('votes')), p.createdBy ? h('span', null, I('user'), p.createdBy) : null, p.closesOn ? h('span', null, I('cal'), prettyDate(p.closesOn)) : null));
 }
 function financeCard(f) {
   const out = f.type === 'expense';
-  return h('div', { class: 'card', onclick: () => go('#/Finance/' + f.id) },
+  return h('div', { class: 'card', 'data-id': f.id, onclick: () => go('#/Finance/' + f.id) },
     h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, words(f.description) || L('finCat', f.category)),
       h('div', { class: 'meta' }, h('span', null, prettyDate(f.date)), h('span', null, L('finCat', f.category)), f.member ? h('span', null, I('user'), f.member) : null, filesOf(f.id).length ? h('span', null, I('clip'), filesOf(f.id).length) : null)),
       h('span', { class: 'amt ' + (out ? 'out' : 'in') }, cash(f.amount, out ? '−' : '+'))));
@@ -863,14 +967,14 @@ function viewHome() {
     h('section', { class: 'hero' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'eyebrow' }, lang === 'en' ? WEEK.en[wd.getDay()] + ' · ' + fullDate(today()) : prettyDate(today()) + ' · ' + WEEK.si[wd.getDay()]),
       h('h1', null, greeting() + (first ? ', ' + first : '')), h('small', null, L('role', D.me.role) + '  ·  ' + t('appName'))),
     h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tasks = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tasks = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
-    h('div', { class: 'grid home-grid' },
+    pcHome(h('div', { class: 'grid home-grid' },
       h('div', { class: 'stack flat' }, rows.now.length ? h('div', { class: 'calls' }, rows.now) : null, spot,
-        micOn() ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
+        micOn() && !PCM ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
         h('h2', { class: 'sec' }, h('div', null, t('other_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tasks = 'mine'; go('#/Tasks'); })),
         mine.length ? mine.slice(0, 5).map(taskCard) : emptyBox(t('no_my_tasks')),
         null),
       h('div', { class: 'stack lane' }, homeLane(rows.calm)),
-      theirs.length ? h('div', { class: 'after' }, h('h2', { class: 'sec' }, h('div', null, t('late_others') + ' ', h('span', { class: 'cnt' }, '· ' + theirs.length)), see(() => { F.tasks = 'late'; go('#/Tasks'); })), theirs.slice(0, 3).map(taskCard)) : null),
+      theirs.length ? h('div', { class: 'after' }, h('h2', { class: 'sec' }, h('div', null, t('late_others') + ' ', h('span', { class: 'cnt' }, '· ' + theirs.length)), see(() => { F.tasks = 'late'; go('#/Tasks'); })), theirs.slice(0, 3).map(taskCard)) : null)),
   ];
 }
 function viewMenu() { return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('menu'))), h('div', { style: 'max-width:640px' }, menuBody())); }
@@ -878,7 +982,7 @@ function viewMenu() { return h('div', null, h('div', { class: 'pagehead' }, h('h
 const minutesList = () => D.Meetings.filter((m) => (m.minutes && m.minutes.trim()) || filesOf(m.id).length).sort(desc('date'));
 function minutesCard(m) {
   const st = m.minutesStatus || 'draft', nd = D.Topics.filter((x) => x.meetingId === m.id && x.decision).length, nf = filesOf(m.id).length;
-  return h('div', { class: 'card mcard', onclick: () => go('#/Minutes/' + m.id) },
+  return h('div', { class: 'card mcard', 'data-id': m.id, onclick: () => go('#/Minutes/' + m.id) },
     h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'doc-ic' }, I('book')),
       h('div', { class: 'grow' }, h('div', { class: 't' }, m.title), h('div', { class: 'meta' }, h('span', null, I('cal'), prettyDate(m.date)), m.attendance ? h('span', null, I('users'), m.attendance) : null, nd ? h('span', null, I('star'), nd) : null, nf ? h('span', null, I('clip'), nf) : null)),
       h('span', { class: 'badge ' + (st === 'approved' ? 'green' : 'amber') }, L('minutesStatus', st))),
@@ -886,7 +990,7 @@ function minutesCard(m) {
 }
 function viewMinutes() {
   const box = h('div');
-  const draw = () => { const q = (F.minq || '').trim().toLowerCase(); const l = minutesList().filter((m) => !q || [m.title, m.minutes, m.agenda].join(' ').toLowerCase().includes(q)); box.replaceChildren(...(l.length ? l.map(minutesCard) : [emptyBox(t('no_minutes'))])); };
+  const draw = () => { const q = (F.minq || '').trim().toLowerCase(); const l = minutesList().filter((m) => !q || [m.title, m.minutes, m.agenda].join(' ').toLowerCase().includes(q)); box.replaceChildren(...(l.length ? l.map(minutesCard) : [emptyBox(t('no_minutes'))])); pcMark(); };
   const inp = h('input', { class: 'searchbox', type: 'search', 'aria-label': t('search'), placeholder: t('search') + '…', value: F.minq || '', oninput: (e) => { F.minq = e.target.value; draw(); } });
   draw();
   return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('minutes_lib'))), h('p', { class: 'lead' }, t('minutes_lib_d')), inp, box);
@@ -1028,7 +1132,9 @@ function dkFill() {
   const [c, s] = d ? dkState() : ['wait', DK.err === 'net' ? t('offline_write') : DK.err || t('loading')], keep = document.activeElement && dkBox.contains(document.activeElement) ? focusKey() : null;
   const head = [h('div', { class: 'dk-head' }, h('h2', null, m.title), h('div', { class: 'meta' }, [prettyDate(m.date), clock(m.time), m.place].filter(Boolean).join(' · ')), h('div', { id: 'dkState', class: 'dk-state ' + c, role: 'status' }, s))];
   const body = !d ? null : !d.items.length ? dkStart(m) : [tabs([['plan', '1. ' + t('dk_1')], ['live', '2. ' + t('dk_2')], ['done', '3. ' + t('dk_3')]], tab, (v) => { DK.tab = v; dkDraw(); }), { plan: dkPlan, live: dkLive, done: dkDone }[tab](m, d)];
-  dkBox.replaceChildren(...[head, body].flat(Infinity).filter(Boolean)); if (keep) refocus(keep);
+  dkBox.replaceChildren(...[head, body].flat(Infinity).filter(Boolean));
+  if (PCM > 1 && d && d.items.length) { if (tab === 'plan' && m.date >= today()) dkBox.append(h('div', { class: 'pc-pane' }, pcSheet(() => dkNoticeSheet(m, d)))); pcCols(dkBox, { plan: '.pc-pane', live: '.dk-at', done: 'h2.sec' }[tab], { live: '.dk-sec:not(.dk-at)', done: '.dk-paper ~ *' }[tab], 'keep'); }
+  if (keep) refocus(keep);
 }
 const dkBtn = (label, icon, fn, cls) => h('button', { type: 'button', class: 'btn ' + (cls || ''), onclick: fn }, icon ? I(icon) : null, ' ' + label), dkOver = (d) => d.stage === 'done';
 function dkStart(m) {
@@ -1045,7 +1151,7 @@ function dkPlan(m, d) {
   return [dkRuleLine(m, d), h('h2', { class: 'sec' }, t('agenda'), total ? h('span', { class: 'meta' }, t('dk_mins', total)) : null),
     h('ol', { class: 'dk-list' }, d.items.map((x, i) => h('li', null, h('button', { type: 'button', class: 'dk-item', disabled: over, onclick: () => dkItemSheet(x) }, h('i', null, i + 1), h('span', null, x.t, h('small', null, [tm[i], x.p, (x.mo || []).length ? t('dk_mo_n', x.mo.length) : ''].filter(Boolean).join(' · '))), over ? null : I('edit'))))),
     over ? null : dkBtn(t('dk_add'), 'plus', () => dkItemSheet(null)),
-    h('div', { class: 'toolbar', style: 'margin-top:18px' }, m.date >= today() ? dkBtn(t('dk_notice'), 'share', () => dkNoticeSheet(m, d), 'primary wide') : null, dkBtn(t('dk_agenda_pdf'), 'print', () => drawReport('agenda', { meetingId: m.id, desk: d }), 'gold wide'))];
+    h('div', { class: 'toolbar', style: 'margin-top:18px' }, m.date >= today() && PCM < 2 ? dkBtn(t('dk_notice'), 'share', () => dkNoticeSheet(m, d), 'primary wide') : null, dkBtn(t('dk_agenda_pdf'), 'print', () => drawReport('agenda', { meetingId: m.id, desk: d }), 'gold wide'))];
 }
 const dkNames = () => { const at = DK.desk.at, l = D.Members.filter((x) => x.name && x.status !== 'inactive'), a = l.filter((x) => at[x.id]).map((x) => x.name), b = l.filter((x) => !at[x.id]).map((x) => x.name); return [[t('dk_here'), a], [t('dk_nothere'), b]]; };
 function dkPick(id, v, none) { const g = dkNames(), all = g.flatMap((x) => x[1]), s = h('select', { id }, h('option', { value: '' }, none || '—'), v && !all.includes(v) ? h('option', { value: v }, v) : null, g.map(([l, n]) => (n.length ? h('optgroup', { label: l }, n.map((x) => h('option', { value: x }, x))) : null))); s.value = v || ''; return s; }
@@ -1073,14 +1179,14 @@ const nowHM = () => { const x = new Date(Date.now() + 330 * 6e4); return x.toISO
 /* ---------- during the meeting ---------- */
 function dkLive(m, d) {
   const over = dkOver(d), n = dkHere(d).length, need = dkRule(m).need;
-  if (!d.start) return [h('div', { class: 'block panel', style: 'text-align:center' }, h('h4', { style: 'justify-content:center' }, t('dk_ready')), h('p', { class: 'meta', style: 'margin-bottom:14px' }, t('dk_ready_d')), dkBtn(t('dk_begin'), 'check', () => { dkDo({ o: 'set', k: 'start', v: nowHM() }, { o: 'set', k: 'stage', v: 'live' }, ...(d.host ? [] : [{ o: 'set', k: 'host', v: dkRole('chair') }])); DK.open = 'at'; DK.tab = 'live'; dkSync(); dkDraw(); }, 'primary'))];
+  if (!d.start) return [h('div', { class: 'block panel', style: 'text-align:center' }, h('h4', { style: 'justify-content:center' }, t('dk_ready')), h('p', { class: 'meta', style: 'margin-bottom:14px' }, t('dk_ready_d')), dkBtn(t('dk_begin'), 'check', () => { dkDo({ o: 'set', k: 'start', v: nowHM() }, { o: 'set', k: 'stage', v: 'live' }, ...(d.host ? [] : [{ o: 'set', k: 'host', v: dkRole('chair') }])); DK.open = PCM > 1 ? DK.desk.items[0].i : 'at'; DK.tab = 'live'; dkSync(); dkDraw(); }, 'primary'))];
   const times = (k, l) => { const i = h('input', { type: 'time', id: 'dk_' + k, value: d[k] || '', disabled: over, onchange: (e) => dkDo({ o: 'set', k, v: e.target.value }) }); return dkField(l, i); };
   const host = dkPick('dk_host', d.host); host.disabled = over; host.addEventListener('change', () => dkDo({ o: 'set', k: 'host', v: host.value })); const gu = h('input', { type: 'text', id: 'dk_g', value: d.guests || '', disabled: over, onchange: (e) => dkDo({ o: 'set', k: 'guests', v: e.target.value }) });
   const ord = Object.keys(LABELS.role), all = D.Members.filter((x) => x.name && (x.status !== 'inactive' || d.at[x.id])).sort((a, b) => ord.indexOf(a.role) - ord.indexOf(b.role) || a.name.localeCompare(b.name));
   const cnt = h('b', null), sum = () => { const k = dkHere(DK.desk).length; cnt.textContent = need ? k + ' / ' + need : String(k); at.classList.toggle('ok', !need || k >= need); sub.textContent = need ? t(k >= need ? 'dk_quorum' : 'dk_quorum_no', need - k) : t('dk_people', k); };
-  const sub = h('small', null), toggle = (k) => () => { DK.open = DK.open === k ? '' : k; dkDraw(); }, at = h('section', { class: 'dk-sec' + (DK.open === 'at' ? ' open' : '') }, h('button', { type: 'button', class: 'dk-item', 'aria-expanded': String(DK.open === 'at'), onclick: toggle('at') }, I('users'), h('span', null, t('dk_at_t'), sub), cnt, I('chev')),
-    DK.open === 'at' ? h('div', { class: 'dk-in' }, h('div', { class: 'meta', style: 'margin-bottom:10px' }, t('dk_tick')), h('div', { class: 'mchips' }, all.map((x) => h('button', { type: 'button', class: 'mchip' + (d.at[x.id] ? ' on' : ''), 'aria-pressed': String(!!d.at[x.id]), disabled: over, onclick: (e) => { const on = !DK.desk.at[x.id]; dkDo({ o: 'at', id: x.id, on, t: nowHM() }); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', String(on)); sum(); } }, x.name))),
-      h('div', { class: 'dk-two' }, dkField(t('dk_host'), host), dkField(t('dk_guests'), gu), times('start', t('dk_start')), times('end', t('dk_end'))), dkBtn(t('dk_at_ok'), 'check', () => { DK.open = (DK.desk.items.find((x) => !x.ok) || {}).i || ''; dkDraw(); }, 'primary')) : null);
+  const sub = h('small', null), toggle = (k) => () => { DK.open = DK.open === k ? '' : k; dkDraw(); }, aside = PCM > 1, at = h('section', { class: 'dk-sec dk-at' + (DK.open === 'at' || aside ? ' open' : '') }, h('button', { type: 'button', class: 'dk-item', 'aria-expanded': String(DK.open === 'at'), onclick: toggle('at') }, I('users'), h('span', null, t('dk_at_t'), sub), cnt, I('chev')),
+    DK.open === 'at' || aside ? h('div', { class: 'dk-in' }, h('div', { class: 'meta', style: 'margin-bottom:10px' }, t('dk_tick')), h('div', { class: 'mchips' }, all.map((x) => h('button', { type: 'button', class: 'mchip' + (d.at[x.id] ? ' on' : ''), 'aria-pressed': String(!!d.at[x.id]), disabled: over, onclick: (e) => { const on = !DK.desk.at[x.id]; dkDo({ o: 'at', id: x.id, on, t: nowHM() }); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', String(on)); sum(); } }, x.name))),
+      h('div', { class: 'dk-two' }, dkField(t('dk_host'), host), dkField(t('dk_guests'), gu), times('start', t('dk_start')), times('end', t('dk_end'))), aside ? null : dkBtn(t('dk_at_ok'), 'check', () => { DK.open = (DK.desk.items.find((x) => !x.ok) || {}).i || ''; dkDraw(); }, 'primary')) : null);
   sum();
   return [at, d.items.map((x, i) => dkOne(x, i, d, over, toggle)), over ? null : h('div', { style: 'margin-top:18px' }, h('div', { class: 'two' }, dkBtn(t('dk_add'), 'plus', () => dkItemSheet(null)), dkBtn(t('dk_finish'), 'check', () => { dkDo(...(d.end ? [] : [{ o: 'set', k: 'end', v: nowHM() }])); DK.tab = 'done'; dkSync(); dkDraw(); window.scrollTo(0, 0); }, d.items.every((x) => x.ok) ? 'primary' : '')))];
 }
@@ -1493,10 +1599,11 @@ function viewTopics() {
   }
   return topicRooms();
 }
+const meetHead = () => pageHead(t('meetings'), 'Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' });
 function viewMeetings() {
   const up = D.Meetings.filter((m) => m.date >= today()).sort((a, b) => a.date.localeCompare(b.date)), past = D.Meetings.filter((m) => !(m.date >= today())).sort(desc('date'));
   const next = up[0], lastMin = minutesList()[0], left = decisionsList().filter((x) => decisionState(x) === 'waiting').length;
-  return h('div', null, pageHead(t('meetings'), 'Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' }),
+  return h('div', null, meetHead(),
     h('div', { class: 'grid' }, h('div', { class: 'stack' }, nextMeeting(false),
       next && next.agenda ? h('section', null, h('h2', { class: 'sec' }, t('agenda')), h('div', { class: 'pre' }, next.agenda)) : null,
       next ? h('div', { class: 'two' }, h('button', { class: 'btn primary', onclick: () => go('#/Meetings/' + next.id) }, t('open_meeting')), h('button', { class: 'btn', onclick: () => addToCalendar(next) }, I('meet'), t('cal_add'))) : null,
@@ -1508,18 +1615,21 @@ function viewMeetings() {
       lastMin ? item(t('latest_minutes'), lastMin.title + ' · ' + shortDate(lastMin.date), () => go('#/Minutes/' + lastMin.id)) : null,
       item(t('minutes_lib'), t('minutes_lib_d'), () => go('#/Minutes'))))));
 }
-function viewFinance() {
+function viewFinance(part) {
   const tot = totals(), list = D.Finance.slice().sort(desc('date')), groups = {};
   list.forEach((f) => { const k = (f.date || '').slice(0, 7); (groups[k] = groups[k] || []).push(f); });
   const fr = D.Finance.map((f) => f.date).filter(Boolean).sort(), add = { date: today(), type: 'income', category: 'contributions' };
   const head = pageHead(t('finance'), 'Finance', add, D.Finance.length && !D.basic ? reportBtn('finance', { from: fr[0], to: today() }) : null);
   if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), canDo('Finance') ? t('fin_empty_btn') : null, () => openForm('Finance', add)));
   const g = feeGrid('payers'), members = D.Members.filter((m) => m.status !== 'inactive').length;
-  return h('div', null, head, ledger(t('current_balance'), cash(balance())), canDo('Finance') ? h('div', { style: 'margin:0 0 18px' }, dkBtn(t('tl_title'), 'inbox', () => go('#/Till'), 'gold wide')) : null,
-    h('div', { class: 'grid' }, h('div', { class: 'stack' }, balanceChart()), h('div', { class: 'stack lane' },
+  const side = () => [
       D.basic ? null : h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
-      h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))),
-      h('section', { class: 'after' }, h('h2', { class: 'sec' }, t('transactions')), Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h3', { class: 'menu-g' }, monthName(k), h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : ''))), groups[k].map(financeCard)]; }))));
+      h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))], rows = () => Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h3', { class: 'menu-g' }, monthName(k), h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : ''))), groups[k].map(financeCard)]; });
+  if (part === 'sum') return h('div', { class: 'pc-sum' }, balanceChart(), h('div', { class: 'stack' }, side()));
+  if (part === 'list') { const s = item(t('pc_sum'), t('pc_sum_d'), () => go('#/Finance')); s.dataset.id = 'sum'; return h('div', null, head, ledger(t('current_balance'), cash(balance())), s, h('h2', { class: 'sec', style: 'margin-top:26px' }, t('transactions')), rows()); }
+  return h('div', null, head, ledger(t('current_balance'), cash(balance())), canDo('Finance') ? h('div', { style: 'margin:0 0 18px' }, dkBtn(t('tl_title'), 'inbox', () => go('#/Till'), 'gold wide')) : null,
+    h('div', { class: 'grid' }, h('div', { class: 'stack' }, balanceChart()), h('div', { class: 'stack lane' }, side()),
+      h('section', { class: 'after' }, h('h2', { class: 'sec' }, t('transactions')), rows())));
 }
 function viewMembers() {
   const roleOrder = Object.keys(LABELS.role);
@@ -1527,10 +1637,10 @@ function viewMembers() {
     const q = F.members.trim().toLowerCase();
     const l = D.Members.filter((m) => !q || [m.name, L('role', m.role), m.phone, m.whatsapp].join(' ').toLowerCase().includes(q))
       .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) || String(a.name).localeCompare(String(b.name)));
-    return l.length ? l.map((m) => h('div', { class: 'card', onclick: () => go('#/Members/' + m.id) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar' }, initials(m.name)),
+    return l.length ? l.map((m) => h('div', { class: 'card', 'data-id': m.id, onclick: () => go('#/Members/' + m.id) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar' }, initials(m.name)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, m.name), h('div', { class: 'meta' }, h('span', null, L('role', m.role || 'member')), m.phone ? h('span', null, m.phone) : null)), m.status === 'inactive' ? statusBadge('memberStatus', 'inactive') : null))) : [emptyBox()];
   };
-  const search = h('input', { class: 'searchbox', placeholder: t('search_members'), value: F.members, oninput: (e) => { F.members = e.target.value; document.getElementById('mlist').replaceChildren(...memberCards()); } });
+  const search = h('input', { class: 'searchbox', placeholder: t('search_members'), value: F.members, oninput: (e) => { F.members = e.target.value; document.getElementById('mlist').replaceChildren(...memberCards()); pcMark(); } });
   const active = D.Members.filter((m) => m.status !== 'inactive').length;
   return h('div', null, pageHead(t('members'), 'Members', { role: 'member', status: 'active' }),
     h('div', { class: 'kv', style: 'margin:0 0 12px' }, h('div', null, h('small', null, t('total_members')), h('b', { style: 'font-size:20px' }, D.Members.length)), h('div', null, h('small', null, t('active')), h('b', { style: 'font-size:20px' }, active))),
@@ -1568,7 +1678,7 @@ function detailView(type, id) {
   } else if (type === 'Meetings') {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
       kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance], [t('mk'), t(meetKind(x) === 'sabha' ? 'mk_sabha' : 'mk_op')]])];
-    body = [h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF')),
+    body = [h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF'), PCM > 1 && x.date >= today() ? h('button', { class: 'btn', onclick: () => addToCalendar(x) }, I('meet'), t('cal_add')) : null),
       block(t('agenda'), x.agenda), dkIs(x.minutes) ? h('div', { class: 'block' }, h('h4', null, t('minutes')), h('div', { class: 'dk-paper reader small' }, minutesDoc(x.minutes, 'h3'))) : block(t('minutes'), x.minutes),
       x.date >= today() && D.Topics.some((k) => k.status === 'sabha') ? h('div', { class: 'block' }, h('h4', null, t('rs_sabha')), D.Topics.filter((k) => k.status === 'sabha').map(topicCard)) : null,
       linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', canDo('Topics') ? () => openForm('Topics', { meetingId: x.id, status: 'decided' }) : null),
@@ -1772,6 +1882,7 @@ const FORMS = {
 };
 let sheetEl = null;
 function openSheet(content, kind) {
+  if (CAP) { CAP.push(content); return; }
   closeSheet(); document.body.classList.add('lock');
   const box = h('div', { class: 'sheet' }, h('div', { class: 'grab' }), content), from = document.activeElement;
   // every dialog gets the same head: its title and a close button
@@ -2164,7 +2275,7 @@ function infoSheet(type, x, head, body) {
 const PSTAT_C = { idea: 'gray', planned: '', active: 'gold', postponed: 'red', done: 'green', cancelled: 'gray' };
 function projectCard(p) {
   const ts = projectTasks(p), mb = projectMaybe(p).length;
-  return h('button', { class: 'ptile', onclick: () => go('#/Projects/' + p.id) }, h('span', null,
+  return h('button', { class: 'ptile', 'data-id': p.id, onclick: () => go('#/Projects/' + p.id) }, h('span', null,
     h('small', { class: 'sum' }, h('span', { class: 'badge ' + (PSTAT_C[p.status] || 'gray') }, L('projStatus', p.status)), p.targetDate ? h('span', null, prettyDate(p.targetDate)) : null, h('span', null, L('projCat', p.category)), p.owner ? h('span', null, p.owner) : null),
     h('h2', null, p.title), p.budget ? h('small', null, t('budget_s') + ' · ' + cash(p.budget)) : null,
     ts.length ? meter(ts.filter((x) => x.status === 'done').length, ts.length) : h('small', null, t('dec_none')), mb ? h('small', null, t('maybe_t') + ' · ' + mb) : null), I('chev'));
@@ -2186,16 +2297,16 @@ function viewProjects() {
       h('section', null, h('h2', { class: 'sec' }, t('recent_decisions'), h('button', { onclick: () => go('#/Decisions') }, t('see_all'), I('chev'))), dec.length ? dec.slice(0, 5).map(decisionRow) : emptyBox()))));
 }
 const RSTAT = { done: ['var(--green)', 'check'], pending: ['var(--gold-2)', 'clock'], blocked: ['var(--red)', 'alert'], info: ['var(--brand)', 'info'] };
-function regCard(x) { return h('div', { class: 'card', onclick: () => regSheet(x) }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : ''))); }
+function regCard(x) { return h('div', { class: 'card', 'data-id': x.id, onclick: () => pcOpen('Registration', x, () => regSheet(x)) }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : ''))); }
 function regSheet(x) { infoSheet('Registration', x, x.title, [kv([[t('date'), prettyDate(x.date)], [t('org'), x.org], [t('status'), L('regStatus', x.status)]]), para(t('details'), x.details), para(t('why'), x.why), para(t('next_action'), x.nextAction)]); }
 function viewRegistration() {
   const list = H().Registration.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const last = list[list.length - 1], next = list.slice().reverse().find((x) => x.nextAction);
-  return h('div', null, pageHead(t('registration'), 'Registration'), h('div', { style: 'margin:0 0 16px' }, dkBtn(t('pk_title'), 'folder', () => go('#/Pack'), 'gold wide')),
+  return h('div', null, pageHead(t('registration'), 'Registration'), PCM ? null : h('div', { style: 'margin:0 0 16px' }, dkBtn(t('pk_title'), 'folder', () => go('#/Pack'), 'gold wide')),
     last ? h('section', { class: 'ledger' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('small', null, t('reg_now')), h('h2', { style: 'margin:4px 0' }, last.title), h('small', null, prettyDate(last.date) + (last.org ? ' · ' + last.org : '')),
       next ? h('div', { style: 'margin-top:14px' }, h('small', null, t('next_action')), next.nextAction) : null) : null,
     list.length ? h('div', { class: 'stepper' }, list.map((x) => { const [c, ic] = RSTAT[x.status] || RSTAT.info;
-      return h('div', { class: 'step', onclick: () => regSheet(x) }, h('span', { class: 'dot', style: 'color:' + c }, I(ic)), h('div', { class: 'grow' }, h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : '')), h('div', { class: 't' }, x.title), x.details ? h('div', { class: 'meta clamp' }, x.details) : null)); })) : emptyBox());
+      return h('div', { class: 'step', 'data-id': x.id, onclick: () => pcOpen('Registration', x, () => regSheet(x)) }, h('span', { class: 'dot', style: 'color:' + c }, I(ic)), h('div', { class: 'grow' }, h('div', { class: 'meta' }, prettyDate(x.date) + (x.org ? ' · ' + x.org : '')), h('div', { class: 't' }, x.title), x.details ? h('div', { class: 'meta clamp' }, x.details) : null)); })) : emptyBox());
 }
 function officerCard(o) { return h('div', { class: 'card', onclick: () => infoSheet('Officers', o, o.name, [kv([[t('position'), L('position', o.position)], [t('from_date'), prettyDate(o.fromDate)], [t('to_date'), o.toDate ? prettyDate(o.toDate) : t('to_now')], [t('appointed_at'), o.meetingRef]]), para(t('notes'), o.notes)]) },
   h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar' }, initials(o.name)), h('div', { class: 'grow' }, h('div', { class: 't' }, o.name), h('div', { class: 'meta' }, L('position', o.position))))); }
@@ -2208,7 +2319,7 @@ function viewOfficers() {
     return [h('h2', { class: 'sec' }, (i === 0 ? t('current_board') : t('board_from')) + ' · ' + prettyDate(k), ref ? h('span', { class: 'meta' }, ref.meetingRef) : null), h('div', { class: 'board' + (i === 0 ? ' now' : '') }, l.map((o) => h('div', { class: 'bm', onclick: () => infoSheet('Officers', o, o.name, [kv([[t('position'), L('position', o.position)], [t('from_date'), prettyDate(o.fromDate)], [t('to_date'), o.toDate ? prettyDate(o.toDate) : t('to_now')], [t('appointed_at'), o.meetingRef]]), para(t('notes'), o.notes)]) },
       h('span', { class: 'avatar' }, initials(o.name)), h('div', null, h('b', null, o.name), h('small', null, L('position', o.position))))))]; }) : emptyBox());
 }
-function contactCard(c) { return h('div', { class: 'card', onclick: () => contactSheet(c) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar', style: 'background:var(--soft);color:var(--bronze);border-color:transparent' }, I('phone')), h('div', { class: 'grow' }, h('div', { class: 't' }, c.name), h('div', { class: 'meta' }, [c.role, c.org].filter(Boolean).join(' · '))))); }
+function contactCard(c) { return h('div', { class: 'card', 'data-id': c.id, onclick: () => pcOpen('Contacts', c, () => contactSheet(c)) }, h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'avatar', style: 'background:var(--soft);color:var(--bronze);border-color:transparent' }, I('phone')), h('div', { class: 'grow' }, h('div', { class: 't' }, c.name), h('div', { class: 'meta' }, [c.role, c.org].filter(Boolean).join(' · '))))); }
 function contactSheet(c) { const tel = (c.phone || '').replace(/[^0-9+]/g, ''), wa = tel.replace(/^0/, '94').replace(/^\+/, '');
   infoSheet('Contacts', c, c.name, [kv([[t('org'), c.org], [t('position'), c.role], [t('phone'), c.phone], [t('email'), c.email], [t('last_contact'), c.lastContact ? prettyDate(c.lastContact) : '']]),
     tel ? h('div', { class: 'two', style: 'margin:8px 0' }, h('a', { class: 'btn ghost', href: 'tel:' + tel, style: 'text-align:center' }, t('call')), h('a', { class: 'btn ghost', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', style: 'text-align:center' }, 'WhatsApp')) : null,
@@ -2229,10 +2340,10 @@ function ideaSheet(x) {
     canPromote ? h('button', { class: 'btn gold', style: 'width:100%;margin-top:14px', onclick: () => ideaToProject(x) }, I('flag'), ' ' + t('idea_to_project')) : null,
     h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')), mayEdit ? h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openForm('Ideas', x), 60); } }, t('edit')) : null)].filter(Boolean));
 }
-function ideaCard(x) { return h('div', { class: 'card', onclick: () => ideaSheet(x) },
+function ideaCard(x) { return h('div', { class: 'card', 'data-id': x.id, onclick: () => pcOpen('Ideas', x, () => ideaSheet(x)) },
   h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, [x.proposedBy, backers(x).length ? t('id_agree', backers(x).length) : ''].filter(Boolean).join(' · ')), words(x.details) ? h('div', { class: 'meta clamp' }, words(x.details)) : null), h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
 function viewIdeas() {
-  const all = H().Ideas, f = F.idea || 'all';
+  const all = H().Ideas, f = F.idea = F.idea || 'all';
   const list = (f === 'all' ? all : all.filter((x) => x.category === f));
   const cats = Object.keys(LABELS.projCat).filter((c) => all.some((x) => x.category === c));
   return h('div', null, pageHead(t('ideas'), 'Ideas'), chips('idea', [['all', t('f_all'), all.length]].concat(cats.map((c) => [c, L('projCat', c), all.filter((x) => x.category === c).length]))), list.length ? list.map(ideaCard) : emptyBox());
@@ -2570,20 +2681,20 @@ function viewSpeak() {
       h('div', { class: 'actions sp-actions' }, V.items.length ? h('button', { class: 'btn primary', disabled: !n || V.saving, onclick: spSave }, I('check'), V.saving ? t('loading') : t(n > 1 ? 'sp_ok' : 'sp_ok1')) : null, h('button', { class: 'btn', disabled: V.saving, onclick: again }, I('mic'), t('sp_again'))),
       h('div', { class: 'block sp-heard' }, h('label', { for: 'spHeard', class: 'meta' }, t('sp_heard')), ta, CFG.test && V.took ? h('p', { class: 'meta' }, V.took) : null, h('button', { class: 'linkbtn', disabled: ta.readOnly || V.saving || V.items.some((x) => x.link), onclick: () => { if (V.heard.trim()) spRun(V.heard.trim()); } }, I('refresh'), t('sp_resort'))));
   }
+  const eg = () => [h('h2', { class: 'sec' }, t('sp_eg')), h('ul', { class: 'rd-list' }, ['sp_e1', 'sp_e2', 'sp_e3', 'sp_e4'].map((k) => h('li', null, t(k)))), h('p', { class: 'meta', style: 'margin-top:16px' }, t(srOff || !SR ? 'sp_private_rec' : 'sp_private'))], pcEg = () => (PCM > 1 ? eg() : null);
   if (V.step === 'live') return page(h('div', { class: 'vstage rec' }, h('div', { class: 'sp-live empty', id: 'spLive', role: 'log', 'aria-live': 'polite', lang: 'si' }, t('sp_listening')),
     h('div', { class: 'vmic-wrap' }, h('div', { class: 'vring' }), h('button', { class: 'vmic on', onclick: spStop, 'aria-label': t('sp_stop') }, h('span', { class: 'vstop' }))), h('div', { class: 'vtime', id: 'spTime' }, fmtSecs(V.secs)), h('div', { class: 'vhint' }, t('sp_stop')),
-    h('div', { class: 'vctl', style: 'grid-template-columns:1fr' }, h('button', { class: 'btn ghost', onclick: () => { spLiveEnd(V); again(); } }, t('cancel')))));
+    h('div', { class: 'vctl', style: 'grid-template-columns:1fr' }, h('button', { class: 'btn ghost', onclick: () => { spLiveEnd(V); again(); } }, t('cancel')))), pcEg());
   if (V.step === 'rec') return page(h('div', { class: 'vstage rec' },
     h('div', { class: 'vmic-wrap' }, h('div', { class: 'vring', id: 'vnRing' }), h('button', { class: 'vmic on', onclick: vnStop, 'aria-label': t('sp_stop') }, h('span', { class: 'vstop' }))),
     h('div', { class: 'vtime', id: 'vnTime' }, fmtSecs(V.secs)), h('div', { class: 'vn-wave' }, Array.from({ length: 24 }, () => h('i'))), h('div', { class: 'vhint' }, t('sp_stop')), h('div', { class: 'vhint' }, t('sp_after')),
-    h('div', { class: 'vctl', style: 'grid-template-columns:1fr' }, h('button', { class: 'btn ghost', onclick: vnCancel }, t('cancel')))));
+    h('div', { class: 'vctl', style: 'grid-template-columns:1fr' }, h('button', { class: 'btn ghost', onclick: vnCancel }, t('cancel')))), pcEg());
   if (V.step === 'ready' && V.text) { const ta = h('textarea', { class: 'ai-ta', id: 'spText', style: 'min-height:120px', 'aria-label': t('sp_heard'), oninput: (e) => { V.text = e.target.value; } }); ta.value = V.text;
     return page(V.err ? h('p', { class: 'sp-ask', role: 'alert' }, I('alert'), V.err) : null, h('div', { class: 'block' }, ta), h('button', { class: 'btn primary', style: 'width:100%', onclick: () => { if (V.text.trim()) spRun(V.text.trim()); } }, I('refresh'), t('sp_retry')), h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: again }, I('mic'), t('sp_again'))); }
   if (V.step === 'ready') return page(h('div', { class: 'vstage' }, h('div', { class: 'vhint', style: 'margin-bottom:14px' }, t('sp_kept')), V.err ? h('p', { class: 'sp-ask', role: 'alert' }, I('alert'), V.err) : null, V.url ? h('audio', { controls: true, src: V.url, style: 'width:100%;margin-bottom:12px' }) : null,
     h('button', { class: 'btn gold', style: 'width:100%', onclick: () => spRun() }, I('refresh'), t('sp_retry')), h('button', { class: 'btn ghost', style: 'width:100%;margin-top:8px', onclick: again }, t('vn_redo'))));
   return page(h('div', { class: 'vstage' }, h('div', { class: 'vmic-wrap' }, h('div', { class: 'vring' }), h('button', { class: 'vmic', onclick: spStart, 'aria-label': t('sp_tap') }, I('mic'))), h('div', { class: 'vtitle' }, t('sp_tap')), h('div', { class: 'vhint' }, t('sp_help'))),
-    h('h2', { class: 'sec' }, t('sp_eg')), h('ul', { class: 'rd-list' }, ['sp_e1', 'sp_e2', 'sp_e3', 'sp_e4'].map((k) => h('li', null, t(k)))),
-    h('p', { class: 'meta', style: 'margin-top:16px' }, t(srOff || !SR ? 'sp_private_rec' : 'sp_private')));
+    eg());
 }
 /* Leaving the page while it is listening turns the microphone off. */
 window.addEventListener('hashchange', () => { const V = VNS.feed; if (V && route().a !== 'Speak') { if (V.step === 'rec') { VN = V; vnCancel(); } else if (V.step === 'live') { spLiveEnd(V); V.step = 'idle'; } } });
@@ -2874,7 +2985,7 @@ function viewRequests() {
     h('div', { class: 'block', style: 'margin-bottom:10px' }, h('h4', null, t('rq_mpage')), h('div', { class: 'meta', style: 'line-height:1.7' }, t('rq_mpage_d')), share(membersPageUrl(), t('su_share_wa'), t('rq_mpage_msg'))),
     h('div', { class: 'block' }, h('h4', null, t('rq_join')), h('div', { class: 'meta', style: 'line-height:1.7' }, t('rq_join_d')), share(joinUrl(), t('rq_share'), t('rq_join_msg')))];
   else body = apps.length ? h('div', { class: 'su-list' }, apps.map((a) => { const st = APP_ST[a.status] || APP_ST.new;
-    return h('div', { class: 'su-row', style: 'cursor:pointer' + (a.status === 'rejected' ? ';opacity:.55' : ''), onclick: () => appSheet(a) }, h('span', { class: 'avatar', style: 'width:36px;height:36px;font-size:13px' }, initials(a.nameEn || a.name)),
+    return h('div', { class: 'su-row', 'data-id': a.id, style: 'cursor:pointer' + (a.status === 'rejected' ? ';opacity:.55' : ''), onclick: () => pcOpen('Requests', a, () => appSheet(a)) }, h('span', { class: 'avatar', style: 'width:36px;height:36px;font-size:13px' }, initials(a.nameEn || a.name)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, a.name), h('div', { class: 'meta' }, h('span', { class: 'badge ' + st[0] }, t(st[1])), ' ', [a.area, (a.interests || []).slice(0, 2).join(', '), ago(a.at)].filter(Boolean).join(' · '))), I('chev')); }))
     : h('div', { class: 'state' }, h('div', { class: 'ic' }, I('inbox')), h('h3', null, t('rq_apps_empty')), h('p', null, t('rq_apps_empty_d')));
   return h('div', null, pageHead(t('requests')), tabsEl, body);
@@ -2964,7 +3075,7 @@ function viewSignups() { bdOpen(); bdBox = h('div', { class: 'bday' }); bdFill()
 function bdFill() {
   const tab = BD.tab || (BD.d.done ? 'rep' : today() >= EVENT_DAY ? 'day' : 'list'), [c, s] = bdState(); BD.tab = tab;
   bdBox.replaceChildren(...[h('div', { class: 'dk-head' }, h('div', { class: 'meta' }, t('su_when')), h('div', { id: 'bdState', class: 'dk-state ' + c, role: 'status' }, s)),
-    tabs([['list', '1. ' + t('bd_1')], ['day', '2. ' + t('bd_2')], ['rep', '3. ' + t('bd_3')]], tab, (v) => { BD.tab = v; bdDraw(); if (v === 'day') bdSync(); }), { list: signupList, day: bdDay, rep: bdRep }[tab]()].flat(Infinity).filter(Boolean));
+    tabs([['list', '1. ' + t('bd_1')], ['day', '2. ' + t('bd_2')], ['rep', '3. ' + t('bd_3')]], tab, (v) => { BD.tab = v; bdDraw(); if (v === 'day') bdSync(); }), { list: signupList, day: bdDay, rep: bdRep }[tab]()].flat(Infinity).filter(Boolean)); pcCols(bdBox, { list: '.su-list, .state', day: 'h2.sec ~ h2.sec', rep: '.block' }[tab], tab === 'rep' ? '.toolbar' : '');
 }
 /* ---------- the day itself ---------- */
 function bdDay() {
@@ -3101,7 +3212,7 @@ function tour() {
     [t('gd_3'), t('gd_3d'), pic(h('div', { class: 'ag-two', style: 'width:100%' }, h('div', { class: 'ag y on' }, I('like'), h('span', null, t('ag_y')), h('b', null, 4)), h('div', { class: 'ag n' }, I('unlike'), h('span', null, t('ag_n')))))],
     D.basic ? [t('gd_4'), t('gd_4b'), pic(I('tasks'))] : r === 'treasurer' ? [t('tl_title'), t('gd_4t'), pic(I('wallet'))] : runs ? [t('gd_4r_t'), t('gd_4r'), pic(I('meet'))] : [t('gd_4'), t('gd_4c'), pic(I('tasks'))],
     [t('gd_5'), t('gd_5d'), h('div', null, matchMedia('(min-width: 760px)').matches ? null : sizePick(), PUSH_OK && !pushOn() && Notification.permission !== 'denied' ? dkBtn(t('pn_on_t'), 'bell', enablePush, 'gold wide') : null)]];
-  const box = h('div', { class: 'tour' }), end = () => { ls.set('hd_tour', 'done'); tourOn = false; closeSheet(); }, draw = () => box.replaceChildren(...[P[i][2], h('h4', { class: 'tour-t' }, P[i][0]), h('p', null, P[i][1]), h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, P.map((_, k) => h('i', { class: k === i ? 'on' : null }))), h('div', { class: 'actions' }, i ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { i--; draw(); } }, t('back')) : h('button', { type: 'button', class: 'btn ghost', onclick: end }, t('gd_skip')), h('button', { type: 'button', class: 'btn primary', onclick: () => { if (i === P.length - 1) return end(); i++; draw(); } }, t(i === P.length - 1 ? 'gd_done' : 'gd_next')))].filter(Boolean));
+  const box = h('div', { class: 'tour' }), end = () => { ls.set('hd_tour', 'done'); tourOn = false; closeSheet(); }, draw = () => box.replaceChildren(...[P[i][2], h('h4', { class: 'tour-t' }, P[i][0]), h('p', null, PCM ? P[i][1].replace(t('gd_mid'), t('gd_side')) : P[i][1]), h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, P.map((_, k) => h('i', { class: k === i ? 'on' : null }))), h('div', { class: 'actions' }, i ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { i--; draw(); } }, t('back')) : h('button', { type: 'button', class: 'btn ghost', onclick: end }, t('gd_skip')), h('button', { type: 'button', class: 'btn primary', onclick: () => { if (i === P.length - 1) return end(); i++; draw(); } }, t(i === P.length - 1 ? 'gd_done' : 'gd_next')))].filter(Boolean));
   draw(); openSheet([h('h3', null, t('gd_t')), box]); if (sheetEl) sheetEl.addEventListener('close', () => { tourOn = false; ls.set('hd_tour', 'done'); });
 }
 const tourMaybe = () => { if (ls.get('hd_tour') === 'go' && D && !tourOn) setTimeout(() => { if (route().a === 'home' && !sheetEl && ls.get('hd_tour') === 'go') tour(); }, 900); };
@@ -3109,14 +3220,14 @@ const tourMaybe = () => { if (ls.get('hd_tour') === 'go' && D && !tourOn) setTim
 /* ============================== letters (v2.11): read when their page is opened ============================== */
 const BK = {}; let bkBox = null;
 async function bkDo(name, b) { try { BK[name] = await api('book', Object.assign({ book: name }, b || {})); bkDraw(name); return true; } catch (e) { if (b || (BK[name] && BK[name].rows)) toast(errMsg(e)); else { BK[name] = { err: errMsg(e) }; bkDraw(name); } return false; } }
-const BKV = { Letters: () => (route().b ? ltOne() : ltList()) };
-function bkDraw(name) { if (!bkBox || route().a !== name) return; const B = BK[name]; bkBox.replaceChildren(...[B && B.rows ? BKV[name]() : B && B.err ? stateBox('error', 'info', B.err, '', t('retry'), () => { BK[name] = null; bkDraw(name); bkDo(name); }) : h('div', { class: 'state small' }, h('p', null, t('loading')))].flat(Infinity).filter(Boolean)); tieLabels(bkBox); }
-function bkView(name, title) { bkBox = h('div', { class: 'bday' }); bkDraw(name); if (!BK[name] || !route().b) bkDo(name); return h('div', { class: 'desk' }, pageHead(title), bkBox); }
+const BKV = { Letters: () => (PCM > 1 ? pcTwo(h('div', null, pageHead(t('lt_title')), ltList()), (id) => h('div', null, ltOne(id)), route().b) : route().b ? ltOne() : ltList()) };
+function bkDraw(name) { if (!bkBox || route().a !== name) return; const B = BK[name]; bkBox.replaceChildren(...[PCM > 1 && !(B && B.rows) ? pageHead(t(TITLES[name])) : null, B && B.rows ? BKV[name]() : B && B.err ? stateBox('error', 'info', B.err, '', t('retry'), () => { BK[name] = null; bkDraw(name); bkDo(name); }) : h('div', { class: 'state small' }, h('p', null, t('loading')))].flat(Infinity).filter(Boolean)); tieLabels(bkBox); }
+function bkView(name, title) { bkBox = h('div', { class: 'bday' }); bkDraw(name); if (!BK[name] || !route().b) bkDo(name); return h('div', { class: 'desk' }, PCM > 1 ? null : pageHead(title), bkBox); }
 
 /* ---------- letters ---------- */
 const ltGaps = (x) => [...new Set(((x.to || '') + '\n' + (x.body || '') + '\n' + (x.copies || '')).match(/\[[^\]\n]+\]/g) || [])], ltDays = (d) => Math.round((Date.parse(today()) - Date.parse(d)) / 864e5);
 function ltList() {
-  const B = BK.Letters, l = B.rows.filter((x) => !x.off).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))), out = l.filter((x) => x.dir !== 'in'), row = (sub, icon) => (x) => tlItem(x.subject, [x.no, String(x.to || '').split('\n')[0].replace(/,\s*$/, ''), sub(x)].filter(Boolean).join(' · '), () => go('#/Letters/' + x.id), icon), sec = (label, a, f) => (a.length ? [h('h2', { class: 'sec' }, label, h('span', { class: 'meta' }, a.length)), h('ul', { class: 'dk-list' }, a.map(f))] : null);
+  const B = BK.Letters, l = B.rows.filter((x) => !x.off).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))), out = l.filter((x) => x.dir !== 'in'), row = (sub, icon) => (x) => tlItem(x.subject, [x.no, String(x.to || '').split('\n')[0].replace(/,\s*$/, ''), sub(x)].filter(Boolean).join(' · '), () => go('#/Letters/' + x.id), icon, x.id), sec = (label, a, f) => (a.length ? [h('h2', { class: 'sec' }, label, h('span', { class: 'meta' }, a.length)), h('ul', { class: 'dk-list' }, a.map(f))] : null);
   return [B.may ? h('div', { class: 'toolbar' }, dkBtn(t('lt_new'), 'plus', ltPick, 'gold wide'), dkBtn(t('lt_in'), 'inbox', () => ltForm({ dir: 'in', date: today() }), 'wide')) : null, l.length ? null : stateBox('', 'file', t('lt_empty'), t('lt_empty_d')),
     sec(t('lt_s1'), out.filter((x) => !x.sentOn), row((x) => (ltGaps(x).length ? t('lt_gaps', ltGaps(x).length) : t('lt_ready')))), sec(t('lt_s2'), out.filter((x) => x.sentOn && !x.replyOn), row((x) => t('lt_since', ltDays(x.sentOn)))), sec(t('lt_s3'), out.filter((x) => x.sentOn && x.replyOn), row((x) => t('lt_got', shortDate(x.replyOn)), 'check')), sec(t('lt_s4'), l.filter((x) => x.dir === 'in'), row((x) => shortDate(x.date)))];
 }
@@ -3131,8 +3242,8 @@ function ltForm(x) {
   openSheet([h('h3', null, t(inn ? 'lt_in' : x.id ? 'edit' : 'lt_new')), h('form', { onsubmit: async (e) => { e.preventDefault(); if (!su.value.trim() || !to.value.trim()) { er.textContent = t('field_need'); return; } btn.disabled = true; const it = { id: x.id, dir: x.dir, to: to.value, subject: su.value.replace(/\s*\n\s*/g, ' '), body: bo.value, copies: co.value }; if (inn) it.date = da.value; const had = BK.Letters.rows.map((k) => k.id); if (!(await bkDo('Letters', { items: [it] }))) { btn.disabled = false; return; } closeSheet(); const nw = x.id || (BK.Letters.rows.find((k) => !had.includes(k.id)) || {}).id; if (nw) go('#/Letters/' + nw); bkDraw('Letters'); } },
     dkField(t(inn ? 'lt_f_from' : 'lt_f_to') + ' *', to), inn ? dkField(t('lt_f_got'), da) : null, dkField(t('lt_f_su') + ' *', su), dkField(t(inn ? 'notes' : 'lt_f_bo'), bo), inn ? null : dkField(t('lt_f_co'), co), er, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), btn))]);
 }
-function ltOne() {
-  const B = BK.Letters, x = B.rows.find((k) => k.id === route().b); if (!x) return [emptyBox(), dkBtn(t('lt_title'), 'back', () => go('#/Letters'))]; const g = ltGaps(x), inn = x.dir === 'in', may = B.may;
+function ltOne(id) {
+  const B = BK.Letters, x = B.rows.find((k) => k.id === (id || route().b)); if (!x) return [emptyBox(), dkBtn(t('lt_title'), 'back', () => go('#/Letters'))]; const g = ltGaps(x), inn = x.dir === 'in', may = B.may;
   return [h('div', { class: 'meta', style: 'margin-bottom:12px' }, [x.no, inn ? t('lt_got', prettyDate(x.date)) : x.sentOn ? t('lt_sent', prettyDate(x.sentOn)) + (x.how ? ' (' + x.how + ')' : '') : t('lt_s1'), x.replyOn ? t('lt_got', prettyDate(x.replyOn)) : ''].filter(Boolean).join(' · ')), !x.sentOn && g.length ? h('div', { class: 'dk-gaps' }, h('b', null, t('lt_fill')), h('ul', null, g.map((k) => h('li', null, k.slice(1, -1))))) : null,
     h('div', { class: 'dk-paper lt-view' }, h('p', { class: 'meta pre' }, x.to), h('h3', null, x.subject), h('div', { class: 'pre' }, x.body), x.copies ? h('p', { class: 'meta pre' }, 'පිටපත්:\n' + x.copies) : null), x.reply ? h('div', { class: 'dk-q pre', style: 'margin-top:14px' }, x.reply) : null,
     h('div', { class: 'toolbar', style: 'margin-top:16px' }, inn ? null : dkBtn('PDF', 'print', () => ltPaper(x), 'primary wide'), may && !inn && !x.sentOn ? dkBtn(t('lt_send'), 'send', () => ltSent(x), 'gold wide') : null, may && !inn && x.sentOn && !x.replyOn ? dkBtn(t('lt_reply'), 'inbox', () => ltReply(x), 'gold wide') : null, may && !x.sentOn ? dkBtn(t('edit'), 'edit', () => ltForm(x), 'wide') : null, may && !x.sentOn ? dkBtn(t('lt_off'), 'x', (e) => { const b = e.currentTarget; if (!b._sure) { b._sure = 1; toast(t('confirm_delete')); return; } bkDo('Letters', { items: [{ id: x.id, off: today() }] }).then((k) => k && go('#/Letters')); }, 'wide') : null),
@@ -3180,18 +3291,24 @@ function tlPaper(mo) {
 }
 
 /* ---------- the page ---------- */
-const tlDraw = () => { if (tlBox && tlBox.isConnected && route().a === 'Till' && !HIDE) { tlFill(); tieLabels(tlBox); } }, tlItem = (title, sub, fn, icon) => h('li', null, h('button', { type: 'button', class: 'dk-item', onclick: fn }, h('span', null, title, h('small', null, sub)), I(icon || 'chev')));
+const tlDraw = () => { if (tlBox && tlBox.isConnected && route().a === 'Till' && !HIDE) { tlFill(); tieLabels(tlBox); } }, tlItem = (title, sub, fn, icon, id) => h('li', null, h('button', { type: 'button', class: 'dk-item', 'data-id': id || null, onclick: fn }, h('span', null, title, h('small', null, sub)), I(icon || 'chev')));
 const tlMonths = (n, k, cur) => h('div', { class: 'mchips', style: 'margin:14px 0' }, Array.from({ length: n }, (_, i) => plusMonth(today().slice(0, 7), -i)).map((m) => h('button', { type: 'button', class: 'mchip' + (m === cur ? ' on' : ''), 'aria-pressed': String(m === cur), onclick: () => { TL[k] = m; tlDraw(); } }, monthName(m))));
-function viewTill() { const head = pageHead(t('tl_title')); if (HIDE) return h('div', { class: 'desk' }, head, stateBox('', 'eye', t('hidden_t'), t('hidden_d'), t('show_amounts'), toggleHide)); tlBox = h('div', { class: 'bday' }); tlFill(); return h('div', { class: 'desk' }, head, tlBox); }
-function tlFill() { const n = tlNotes().length, tab = TL.tab || (n ? 'got' : 'rep'); TL.tab = tab; tlBox.replaceChildren(...[tabs([['got', t('tl_1')], ['ask', t('tl_2')], ['rep', t('tl_3')]], tab, (v) => { TL.tab = v; tlDraw(); }), { got: tlGot, ask: tlAsk, rep: tlRep }[tab]()].flat(Infinity).filter(Boolean)); }
+function viewTill() { const head = pageHead(t('tl_title')); if (HIDE) return h('div', { class: 'desk' }, head, stateBox('', 'eye', t('hidden_t'), t('hidden_d'), t('show_amounts'), toggleHide)); tlBox = h('div', { class: 'bday' }); tlFill(); return h('div', { class: 'desk' }, PCM > 1 ? null : head, tlBox); }
+function tlFill() { const n = tlNotes().length, tab = TL.tab || (n ? 'got' : 'rep'); TL.tab = tab;
+  const all = [tabs([['got', t('tl_1')], ['ask', t('tl_2')], ['rep', t('tl_3')]], tab, (v) => { TL.tab = v; TL.sel = ''; tlDraw(); }), { got: tlGot, ask: tlAsk, rep: tlRep }[tab]()].flat(Infinity).filter(Boolean);
+  if (PCM < 2) { tlBox.replaceChildren(...all); return; }
+  const L = h('div', null, pageHead(t('tl_title')), all), mo = TL.ask || today().slice(0, 7), one = (id) => tlNotes().concat(tlNotes(true)).find((l) => l[0].id === id), has = [...L.querySelectorAll('[data-id]')].some((e) => e.dataset.id === TL.sel);
+  tlBox.replaceChildren(pcTwo(L, (id) => pcSheet(() => (tab === 'got' ? tlNote(one(id)) : tab === 'ask' ? tlAskOne(id, mo) : tlSay(t('tl_wa'), tlRepText(TL.repMo), ''))), tab === 'rep' ? 'rep' : has ? TL.sel : ''));
+}
+const tlPick = (id, fn) => () => { if (PCM < 2) return fn(); TL.sel = id; tlDraw(); };
 function tlGot() {
-  const l = tlNotes(), old = tlNotes(true).slice(0, 10), row = (x) => tlItem(x[0].member, cash(tlSum(x)) + ' · ' + (x.map((f) => f.forMonth).filter(Boolean).sort().map(monShort).join(', ') || L('finCat', x[0].category)) + ' · ' + shortDate(x[0].date), () => tlNote(x), x[0].ack ? 'check' : 'send');
+  const l = tlNotes(), old = tlNotes(true).slice(0, 10), row = (x) => tlItem(x[0].member, cash(tlSum(x)) + ' · ' + (x.map((f) => f.forMonth).filter(Boolean).sort().map(monShort).join(', ') || L('finCat', x[0].category)) + ' · ' + shortDate(x[0].date), tlPick(x[0].id, () => tlNote(x)), x[0].ack ? 'check' : 'send', x[0].id);
   return [h('div', { style: 'margin:16px 0' }, dkBtn(t('tl_add'), 'plus', () => payForm(''), 'gold wide')), h('h2', { class: 'sec' }, t('tl_todo'), l.length ? h('span', { class: 'meta' }, l.length) : null), l.length ? [h('div', { class: 'meta' }, t('tl_todo_d')), h('ul', { class: 'dk-list' }, l.map(row))] : h('div', { class: 'meta' }, t('tl_todo_0')),
     old.length ? [h('h2', { class: 'sec' }, t('tl_done')), h('ul', { class: 'dk-list' }, old.map(row))] : null];
 }
 function tlAsk() {
   const mo = TL.ask || today().slice(0, 7), g = feeGrid('payers'), on = g.people.filter((n) => (memberOf(n) || {}).status !== 'inactive'), last = (n) => feePayments().filter((f) => f.member === n && f.forMonth < mo).map((f) => f.forMonth).sort().pop() || '', no = on.filter((n) => !g.paid(n, mo)), asked = ((D.Till || {}).ask || {})[mo] || {}, back = plusMonth(mo, -2);
-  const now = no.filter((n) => last(n) >= back), far = no.filter((n) => last(n) < back), row = (n) => tlItem(n, [last(n) ? t('tl_last', monthName(last(n))) : '', asked[n] ? t('tl_asked', shortDate(asked[n])) : ''].filter(Boolean).join(' · '), () => tlAskOne(n, mo), asked[n] ? 'check' : 'send');
+  const now = no.filter((n) => last(n) >= back), far = no.filter((n) => last(n) < back), row = (n) => tlItem(n, [last(n) ? t('tl_last', monthName(last(n))) : '', asked[n] ? t('tl_asked', shortDate(asked[n])) : ''].filter(Boolean).join(' · '), tlPick(n, () => tlAskOne(n, mo)), asked[n] ? 'check' : 'send', n);
   return [tlMonths(3, 'ask', mo), h('div', { class: 'bd-big' }, h('b', null, on.length - no.length), h('span', null, t('tl_gave', no.length))), dkBtn(t('tl_group'), 'share', () => tlSay(t('tl_group'), tlAskAll(mo, on.length - no.length), ''), 'gold wide'),
     now.length ? [h('h2', { class: 'sec' }, t('tl_ask1')), h('div', { class: 'meta' }, t(VOLUNTARY ? 'tl_soft' : 'tl_rule')), h('ul', { class: 'dk-list' }, now.map(row))] : null, far.length ? [h('h2', { class: 'sec' }, t('tl_far')), h('ul', { class: 'dk-list' }, far.map(row))] : null];
 }
@@ -3204,7 +3321,7 @@ function tlAskOne(n, mo) {
 function tlRep() {
   const mo = TL.rep || (Number(today().slice(8)) <= 20 ? plusMonth(today().slice(0, 7), -1) : today().slice(0, 7)), d = tlData(mo), box = (a, b) => h('div', null, h('b', null, cash(a)), h('span', null, b)), k = dkArea('tl_kept', (D.Till || {}).kept, 3); k.maxLength = 600;
   k.addEventListener('change', async () => { try { D.Till = (await api('till', { o: 'kept', v: k.value })).till; cache(); toast(t('saved')); } catch (e) { toast(errMsg(e)); } });
-  return [tlMonths(4, 'rep', mo), h('div', { class: 'su-hero tl-sum' }, h('div', { class: 'tiles', style: 'margin-top:0' }, box(d.open, t('tl_open')), box(d.inc, t('income')), box(d.exp, t('expense')), box(d.close, t('tl_close')))),
+  TL.repMo = mo; return [tlMonths(4, 'rep', mo), h('div', { class: 'su-hero tl-sum' }, h('div', { class: 'tiles', style: 'margin-top:0' }, box(d.open, t('tl_open')), box(d.inc, t('income')), box(d.exp, t('expense')), box(d.close, t('tl_close')))),
     h('div', { class: 'toolbar' }, dkBtn(t('tl_pdf'), 'print', () => tlPaper(mo), 'primary wide'), dkBtn(t('tl_wa'), 'share', () => tlSay(t('tl_wa'), tlRepText(mo), ''), 'wide')), h('div', { class: 'meta', style: 'margin:0 0 16px' }, t('tl_rep_d')), dkField(t('tl_kept'), k)];
 }
 
@@ -3222,7 +3339,7 @@ function pkFill() {
     h('h2', { class: 'sec' }, t('pk_todo'), h('span', { class: 'meta' }, pkLeft(PK.todo) || '✓')), PK.todo.slice().sort((a, b) => (a.s === 'ok') - (b.s === 'ok')).map(row),
     h('h2', { class: 'sec' }, t('pk_docs'), h('span', { class: 'meta' }, PK.docs.filter((x) => x.s === 'ok').length + ' / ' + PK.docs.filter((x) => x.s !== 'na').length)), PK.docs.map(row),
     P ? [h('h2', { class: 'sec' }, t('pk_police')), P.map((x) => h('div', { class: 'bar2' }, h('span', null, x.name, h('small', { style: 'display:block;color:var(--sub)' }, L('role', x.role))), h('b', { style: x.till && days(x.till) > 30 ? 'font-size:15px' : 'font-size:15px;color:var(--red)' }, x.till ? t('pk_till', shortDate(x.till)) : t('pol_none')))), h('div', { class: 'meta', style: 'margin-top:8px' }, t('pk_police_d'))] : null,
-    h('div', { class: 'toolbar', style: 'margin-top:22px' }, dkBtn(t('pk_pdf'), 'print', pkPaper, 'wide'), may ? dkBtn(t(PK.given ? 'pk_undo' : 'pk_give'), 'check', () => pkGive(n), PK.given ? 'wide' : 'gold wide') : null)].flat(Infinity).filter(Boolean));
+    h('div', { class: 'toolbar', style: 'margin-top:22px' }, dkBtn(t('pk_pdf'), 'print', pkPaper, 'wide'), may ? dkBtn(t(PK.given ? 'pk_undo' : 'pk_give'), 'check', () => pkGive(n), PK.given ? 'wide' : 'gold wide') : null)].flat(Infinity).filter(Boolean)); pcCols(pkBox, 'h2.sec ~ h2.sec', 'h2.sec ~ h2.sec ~ h2.sec, .toolbar');
 }
 function pkGive(n) {
   const on = PK.given; openSheet([h('h3', null, t(on ? 'pk_undo' : 'pk_give')), h('p', { class: 'meta' }, t(on ? 'pk_undo_q' : n ? 'pk_give_q' : 'pk_give_ok', n)), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, t('cancel')), h('button', { type: 'button', class: 'btn primary', onclick: () => { closeSheet(); pkDo({ o: 'given', v: on ? '' : today() }); } }, t(on ? 'pk_yes' : 'pk_give')))]);
