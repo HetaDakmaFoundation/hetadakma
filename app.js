@@ -235,10 +235,13 @@ function NAV() {
   return [
     { g: 'ar_work', k: 'Tasks', icon: 'tasks', items: [['Tasks', 'tasks', 'tasks', myTasks().length || null], ['Projects', 'folder', 'projects'], ['Ideas', 'bulb', 'ideas'], beach ? ['Signups', 'flag', 'signups'] : null] },
     { g: 'ar_meet', k: 'Meetings', icon: 'meet', items: [['Meetings', 'meet', 'meetings'], ['Minutes', 'book', 'minutes_lib'], ['Topics', 'topics', 'topics_all', topicsForMe().length || null], ['Decisions', 'check', 'decisions'], ['Polls', 'poll', 'polls', pollsToVote().length || null]] },
-    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Mine', 'user', 'my_t'], canDo('Finance') ? ['Fees', 'money', 'fees'] : null, canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null, ['Spend', 'file', 'ex_t', exMine().length || null]] },
-    { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Birthdays', 'cal', 'bd2_t', bqDue().length || null], ['Requests', 'inbox', 'requests', newApps], ['Officers', 'users', 'officers'], ['Contacts', 'phone', 'contacts'], ['Say', 'chat', 'say', newConcerns().length || null], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
-    { g: 'ar_soc', k: 'Reports', icon: 'shield', items: [['Reports', 'report', 'reports'], ['Constitution', 'shield', 'constitution'], ['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title'], ['Letters', 'file', 'lt_title'], ['Assets', 'inbox', 'as_t', asMine().length || null], ['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline']] },
-    { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'recent' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
+    { g: 'ar_money', k: 'Finance', icon: 'wallet', items: [['Finance', 'wallet', 'finance'], ['Mine', 'user', 'my_t'], canDo('Finance') ? ['Fees', 'money', 'fees_s'] : null, canDo('Finance') ? ['Till', 'inbox', 'tl_title', tlNotes().length || null] : null, ['Spend', 'file', 'ex_t', exMine().length || null], ['Assets', 'folder', 'as_t', asMine().length || null]] },
+    { g: 'ar_people', k: 'Members', icon: 'users', items: [['Members', 'users', 'members'], ['Birthdays', 'cal', 'bd2_t', bqDue().length || null], ['Requests', 'inbox', 'requests', newApps], ['Contacts', 'phone', 'contacts'], D.canPrivate ? ['Register', 'lock', 'register'] : null] },
+    { g: 'say', k: 'Say', icon: 'chat', solo: true, items: [['Say', 'chat', 'say', newConcerns().length || null]] },
+    { g: 'ar_docs', k: 'Reports', icon: 'report', items: [['Reports', 'report', 'reports'], ['Letters', 'file', 'lt_title'], ['Constitution', 'shield', 'constitution']] },
+    { g: 'ar_reg', k: 'Registration', icon: 'flag', items: [['Registration', 'flag', 'registration'], ['Pack', 'folder', 'pk_title']] },
+    { g: 'ar_hist', k: 'Story', icon: 'book', items: [['Story', 'book', 'story'], ['Timeline', 'timeline', 'timeline'], ['Officers', 'users', 'officers']] },
+    { g: 'ar_me', k: 'menu', icon: 'gear', own: true, items: [['Activity', 'clock', D.seeAll ? 'm_Activity' : 'act_mine'], ['Devices', 'lock', 'devices'], ['Settings', 'gear', 'settings']] },
   ].map((x) => Object.assign(x, { items: x.items.filter((i) => i && !basicOut(i[0])) })).filter((x) => x.items.length).map((x) => (basicOut(x.k) ? Object.assign(x, { k: x.items[0][0] }) : x));
 }
 
@@ -277,7 +280,7 @@ function render() {
   const home = !V_KNOWN(r.a) || r.a === 'home', key = location.hash, keep = focusKey(), two = bs ? bs.a : PCM > 1 && r.a === 'Letters' ? r.a : '', same = two && two === PCL; PCL = two;
   document.body.classList.toggle('home-top', home);
   const main = h('main', { id: 'main', class: (home ? 'home' : '') + (two ? 'pc2' : '') + (lastKey !== key && !same ? ' enter' : '') }, view);
-  const area = !home && !r.b ? areaOf(r.a) : null, strip = area && !area.own && !PCM;
+  const area = !home && !r.b ? areaOf(r.a) : null, strip = area && !area.own && area.items.length > 1 && !PCM;
   if (strip) main.prepend(areaTabs(area, r.a));
   const rs = (root.querySelector('.rail') || {}).scrollTop, ps = same && lastKey === key && (root.querySelector('.sp-r') || {}).scrollTop;
   root.replaceChildren(h('a', { class: 'sr skip', href: '#main', onclick: (e) => { e.preventDefault(); main.tabIndex = -1; main.focus(); } }, t('skip')), sideRail(r.a), h('div', { class: 'shell' }, ...banners(), topBar(home), main), tabBar(tabFor(r.a)), nameMark(r) || '');
@@ -341,8 +344,8 @@ function pcRail(active) {
     row('home', t('nav_home'), 0, 'home'),
     NAV().map((x) => {   // one press on an area opens its first page, and its other pages show under it
       const open = x.items.some((i) => i[0] === now), n = x.items.reduce((a, i) => a + (i[3] || 0), 0);
-      return h('section', { class: open ? 'open' : null }, h('button', { class: 'rg', 'aria-expanded': String(open), onclick: () => go('#/' + x.items[0][0]) }, I(x.icon), h('span', null, t(x.g)), n && !open ? h('i', null, n > 99 ? '99+' : n) : null),
-        open ? h('div', { class: 'rsub' }, x.items.map(([k, , label, m]) => row(k, shortName(k, label), m))) : null);
+      return h('section', { class: open ? 'open' : null }, h('button', { class: 'rg' + (open && x.solo ? ' on' : ''), 'aria-expanded': x.solo ? null : String(open), 'aria-current': open && x.solo ? 'page' : null, onclick: () => go('#/' + x.items[0][0]) }, I(x.icon), h('span', null, t(x.g)), n && !open ? h('i', null, n > 99 ? '99+' : n) : null),
+        open ? x.solo ? null : h('div', { class: 'rsub' }, x.items.map(([k, , label, m]) => row(k, shortName(k, label), m))) : null);
     }),
     h('div', { class: 'rdo' }, h('button', { class: 'gold', onclick: quickAdd }, I('plus'), h('span', null, t('quick_add'))), micOn() ? h('button', { class: now === 'Speak' ? 'on' : null, 'aria-current': now === 'Speak' ? 'page' : null, onclick: () => go('#/Speak') }, I('mic'), h('span', null, t('pc_speak'))) : null));
 }
@@ -391,7 +394,7 @@ function beside(r) {
   let a = r.a, id = r.b; const x = id && findItem({ Minutes: 'Meetings', Requests: 'Applications' }[a] || a, id);
   if (a === 'Topics' && x) { if (decisionsList().includes(x) && (PCL === 'Decisions' || x.status === 'decided')) a = 'Decisions'; else if (lastKey !== location.hash) F.room = roomOf(x); }
   if (!PC2[a]) return null;
-  const list = PC2[a][0](), f = [F.tasks, F.dec, F.proj, F.idea, F.room, F.reqSeg].join('|');
+  const list = PC2[a][0](), f = [F.tk, F.dec, F.proj, F.idea, F.room, F.reqSeg].join('|');
   // another filter was picked and the open item is not in it: the first one of the new list opens
   if (id && lastKey === location.hash && PCF !== f && ![...list.querySelectorAll('[data-id]')].some((e) => e.dataset.id === id)) { id = r.b = ''; history.replaceState(null, '', '#/' + a); }
   PCF = f; const view = pcTwo(list, (k) => (id && !x ? emptyBox() : PC2[a][1](k)), id, PC2[a][2]); return PCS ? { a, view } : null;
@@ -419,7 +422,7 @@ function pcToc(v) {
 }
 /* The first page: what waits for me, my own work and the news side by side. */
 function pcHome(g) {
-  const a = g.children[0], k = [...a.children], i = k.findIndex((e) => e.matches('h2.sec')), af = g.querySelector('.after'), b = h('div', { class: 'stack flat' }); if (PCM < 2 || i < 0) return g;
+  const a = g.children[0], k = [...a.children], i = k.findIndex((e) => e.matches('h2.rest')), af = g.querySelector('.after'), b = h('div', { class: 'stack flat' }); if (PCM < 2 || i < 0) return g;
   b.append(...k.slice(i)); if (af) { b.append(...af.childNodes); af.remove(); } a.after(b); g.classList.add('g3'); return g;
 }
 const PCLAY = {
@@ -673,7 +676,8 @@ function menuBody() {
   const g = (k) => () => go('#/' + k), late = (fn) => () => setTimeout(fn, 60);
   return [h('button', { class: 'person', onclick: () => { closeSheet(); setTimeout(profilePanel, 60); } }, h('span', { class: 'avatar' }, initials(me())), h('span', { class: 'who' }, me(), h('small', null, L('role', D.me.role))), I('chev')),
     h('button', { class: 'findbar', onclick: () => { closeSheet(); setTimeout(lookup, 60); } }, I('search'), h('span', null, t('find_all'))),
-    NAV().map((x) => h('section', { class: 'area', 'aria-label': t(x.g) }, h('div', { class: 'menu-g' }, t(x.g)), h('div', { class: 'tiles2' },
+    NAV().filter((x) => x.solo).map((x) => h('button', { class: 'findbar saybar', 'aria-label': t(x.g) + (x.items[0][3] ? ' · ' + x.items[0][3] : ''), onclick: () => { closeSheet(); go('#/' + x.k); } }, I(x.icon), h('span', null, t(x.g)), x.items[0][3] ? h('b', null, x.items[0][3]) : I('chev'))),
+    NAV().filter((x) => !x.solo).map((x) => h('section', { class: 'area', 'aria-label': t(x.g) }, h('div', { class: 'menu-g' }, t(x.g)), h('div', { class: 'tiles2' },
       x.own ? [tile('idcard', t('card'), late(cardPanel)), tile('edit', t('drafts'), late(draftsPanel), DRAFTS().length)] : null,
       x.items.map(([k, icon, label, n]) => tile(icon, k === 'Fees' ? t('fees_s') : shortName(k, label), g(k), n, t(label))),
       x.own ? tile('refresh', t('m_Refresh'), () => { toast(t('refreshing')); load(false, true); }, 0, t('refresh')) : null)))];
@@ -722,8 +726,9 @@ function lookup() { F.q = ''; F.scope = 'all'; openSheet([h('h3', null, t('searc
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && D && !sheetEl && !GATE) { e.preventDefault(); lookup(); } });
 
 /* ------------------------------------------------------------------ V11 · home lane, meetings, decisions, projects, fund */
+const nextMeet = () => D.Meetings.filter((x) => x.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
 function nextMeeting(withLink) {
-  const m = D.Meetings.filter((x) => x.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  const m = nextMeet();
   if (!m) return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), emptyBox(t('no_meeting')));
   const days = Math.round((new Date(m.date) - new Date(today())) / 86400000);
   return h('section', null, h('h2', { class: 'sec' }, t('next_meeting')), h('div', { class: 'date link', onclick: () => go('#/Meetings/' + m.id) }, h('div', { class: 'd' }, monShort(m.date), h('strong', null, Number(m.date.slice(8, 10)))), h('div', null, h('b', null, m.title), h('small', null, [clock(m.time), m.place].filter(Boolean).join(' · ')), withLink ? null : h('small', null, days ? t('days_left', days) : t('f_today')))), withLink && !rvA(m) ? null : rvBox(m, true),
@@ -781,30 +786,30 @@ function homeRows() {
   const R = ROOMS(), up = R.m0 ? topTopics().sort((a, b) => (a.replyBy || '9').localeCompare(b.replyBy || '9')) : [], isUp = (x) => up.includes(x), top = [];
   const pv = pollsToVote().filter((p) => (findItem('Topics', p.topicId) || {}).room !== 'm0'), apps = (D.Applications || []).filter((a) => a.status === 'new'), out = [];
   const said = (x) => x.title + (x.replyBy ? ' · ' + t('tp_by', shortDate(x.replyBy)) : ''), open = (l, room) => () => { if (l.length === 1) go('#/Topics/' + l[0].id); else { F.room = room; go('#/Topics'); } };
-  const approval = (icon, title, sub, n, fn, kind) => h('button', { class: 'approval ' + (kind || 'waits'), onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
+  const soon = (l) => (l.some((d) => d && d <= plusDays(2)) ? 'waits' : 'soft');   // gold is for what cannot wait: today, tomorrow or the day after
+  const approval = (icon, title, sub, n, fn, kind) => h('button', { class: 'approval ' + (kind || 'soft'), onclick: fn }, I(icon), h('span', null, title, h('small', null, sub)), n ? h('b', null, n) : null, I('chev'));
   if (canInstall() && !ls.get('hd_ios_tip')) out.push(approval('download', t('install'), t('install_help'), 0, installSheet, 'calm'));
-  if (up.length) top.push(approval('lock', t('hr_talk'), up[0].replyBy ? t('tp_by', shortDate(up[0].replyBy)) : '', up.length, open(up, 'm0'), up.some((x) => x.replyBy && x.replyBy < today()) ? 'late' : 'waits'));
-  const td = topDue(); if (td.length) top.push(approval('lock', t('hr_work'), shortDate(td[0][1].d), td.length, () => { F.room = 'm0'; go(td.length === 1 ? '#/Topics/' + td[0][0].id : '#/Topics'); }));
-  ['r1', 'all'].forEach((k) => { const l = topicsForMe().filter((x) => roomOf(x) === k); if (l.length) out.push(approval('topics', t('tp_need') + (R.r1 ? ' · ' + R[k].name : ''), said(l[0]), l.length, open(l, k))); });
-  if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls')));
+  if (up.length) top.push(approval('lock', t('hr_talk'), up[0].replyBy ? t('tp_by', shortDate(up[0].replyBy)) : '', up.length, open(up, 'm0'), up.some((x) => x.replyBy && x.replyBy < today()) ? 'late' : soon(up.map((x) => x.replyBy))));
+  const td = topDue(); if (td.length) top.push(approval('lock', t('hr_work'), shortDate(td[0][1].d), td.length, () => { F.room = 'm0'; go(td.length === 1 ? '#/Topics/' + td[0][0].id : '#/Topics'); }, soon(td.map((x) => x[1].d))));
+  if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups'), 'waits'));
+  const ap = exMine(); if (ap.length) out.push(approval('wallet', t(ap[0].status === 'new' ? 'ex_h_ok' : 'ex_h_pay'), words(ap[0].title) + ' · ' + cash(ap[0].amount), ap.length, () => go('#/Spend/' + ap[0].id), 'waits'));
+  ['r1', 'all'].forEach((k) => { const l = topicsForMe().filter((x) => roomOf(x) === k); if (l.length) out.push(approval('topics', t('tp_need') + (R.r1 ? ' · ' + R[k].name : ''), said(l[0]), l.length, open(l, k), soon(l.map((x) => x.replyBy)))); });
+  if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls'), soon(pv.map((p) => p.closesOn))));
   const lt = D.Topics.filter((x) => lateTalk(x) && !isUp(x)), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
-  const ap = exMine(); if (ap.length) out.push(approval('wallet', t(ap[0].status === 'new' ? 'ex_h_ok' : 'ex_h_pay'), words(ap[0].title) + ' · ' + cash(ap[0].amount), ap.length, () => go('#/Spend/' + ap[0].id)));
+  const nb = dkNotice(); if (nb) out.push(approval('meet', t('dk_home'), t('dk_by', shortDate(dkRule(nb).by)), 0, () => go('#/Desk/' + nb.id), dkRule(nb).by < plusDays(3) ? 'late' : dkRule(nb).by < plusDays(8) ? 'waits' : 'soft'));
   const am = asMine(); if (am.length) out.push(approval('inbox', t('as_home'), am.map((x) => x.name).join(', '), am.length, () => go(am.length === 1 ? '#/Assets/' + am[0].id : '#/Assets')));
-  const bd = bqDue(); if (bd.length) out.push(approval('cal', t('bd2_today'), bd.map((x) => x.n).join(', '), 0, () => (bd.length === 1 ? bqWish(bd[0]) : go('#/Birthdays'))));
-  const nb = dkNotice(); if (nb) out.push(approval('meet', t('dk_home'), t('dk_by', shortDate(dkRule(nb).by)), 0, () => go('#/Desk/' + nb.id), dkRule(nb).by < plusDays(3) ? 'late' : 'waits'));
-  const nl = dkMay() && myTasks().some((x) => x.dueDate === today()) && D.Meetings.find((m) => m.date === today() && !(m.dk && m.dk.s === 'done')); if (nl) out.push(approval('meet', t('dk_today'), nl.title + (nl.time ? ' · ' + clock(nl.time) : ''), 0, () => go('#/Desk/' + nl.id)));
-  if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups')));
-  if (wkDue()) out.push(approval('share', t('wk_t'), t('wk_d'), 0, wkSheet));
+  const bd = bqDue(); if (bd.length) out.push(approval('cal', t('bd2_today'), bd.map((x) => x.n).join(', '), 0, () => (bd.length === 1 ? bqWish(bd[0]) : go('#/Birthdays')), 'waits'));   // today only
+  if (wkDue()) out.push(approval('share', t('wk_t'), t('wk_d'), 0, wkSheet, 'waits'));
   if (D.me && D.me.role === 'treasurer') { const l = tlNotes(); if (l.length) out.push(approval('wallet', t('tl_home'), l[0][0].member, l.length, () => { TL.tab = 'got'; go('#/Till'); }, 'calm')); }
   const my = myNew()[0]; if (my) out.push(approval('wallet', t('my_got', tlThing(my) ? tGift() : tlRs(tlSum(my))), tlFor(my), 0, () => go('#/Mine/' + my[0].id)));
   if (apps.length) out.push(approval('inbox', t('new_apps'), apps.map((a) => a.name).slice(0, 2).join(', '), apps.length, () => { F.reqSeg = 'apps'; go('#/Requests'); }));
   if (PUSH_OK && isApp() && !pushOn() && Notification.permission !== 'denied') out.push(approval('bell', tDev('pn_on_t'), t('pn_on_d'), 0, enablePush));
   const dr = DRAFTS().length; if (dr) out.push(approval('edit', t('drafts'), ((d) => (d.item.room === 'm0' || d.item.where === 'm0' ? t(FORMS[d.type].title) : draftTitle(d)))(DRAFTS()[0]), dr, draftsPanel, 'calm'));
-  const is = (k) => out.filter((x) => x.classList.contains(k)); return { now: top.concat(is('late'), is('waits')), calm: is('calm') };
+  const is = (k) => out.filter((x) => x.classList.contains(k)); const red = (x) => x.classList.contains('late'); return { late: top.filter(red).concat(is('late')), rest: top.filter((x) => !red(x)).concat(is('waits'), is('soft')), calm: is('calm') };
 }
 function homeLane(out) {
   const dec = decisionsList().filter((x) => roomOf(x) !== 'm0')[0], min = minutesList()[0], ev = NAV()[0].items.find((x) => x[0] === 'Signups');
-  return [out.length ? h('div', { class: 'stack', style: 'gap:10px;border:0;padding:0' }, out) : null, nextMeeting(true),
+  return [out.length ? h('div', { class: 'stack', style: 'gap:10px;border:0;padding:0' }, out) : null, rvNext() && rvNext().id === (nextMeet() || {}).id ? null : nextMeeting(true),
     h('section', null, h('h2', { class: 'sec' }, t('news')), ev ? item(t('signups'), t('su_when'), () => go('#/Signups')) : null, dec ? item(t('latest_decision'), dec.title + (dec.decisionDate ? ' · ' + shortDate(dec.decisionDate) : ''), () => go('#/Topics/' + dec.id)) : null, min ? item(t('latest_minutes'), min.title + ' · ' + shortDate(min.date), () => go('#/Minutes/' + min.id)) : null, !ev && !dec && !min ? emptyBox() : null),
     (D.Activity || []).length ? h('section', null, h('h2', { class: 'sec' }, t('recent'), h('button', { onclick: () => go('#/Activity') }, t('see_all'), I('chev'))), activityFeed(4)) : null];
 }
@@ -825,7 +830,7 @@ function viewActivity() {
   const adm = D.seeAll, us = (D.users || []).map((x) => x.name), f = F.act === undefined ? '' : F.act, key = adm ? f : me();
   const opts = [['', t('act_all')]].concat(us.map((n) => [n, n]), [['*', t('members')]]);
   const pick = adm && PCM > 1 ? h('div', { class: 'pc-who' }, opts.map(([v, l]) => h('button', { class: 'item' + (v === f ? ' picked' : ''), 'aria-pressed': String(v === f), onclick: () => { F.act = v; ACT = null; render(); } }, h('span', null, l)))) : adm ? h('div', { class: 'field' }, h('label', { for: 'act_who' }, t('act_who')), h('select', { id: 'act_who', onchange: (e) => { F.act = e.target.value; ACT = null; render(); } }, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (v === f) o.selected = true; return o; }))) : null;
-  const head = [h('div', { class: 'pagehead' }, h('h1', null, t(adm ? 'recent' : 'act_mine'))), h('div', { class: 'meta', style: 'margin-bottom:14px' }, t(adm ? 'act_note_a' : 'act_note')), pick];
+  const head = [h('div', { class: 'pagehead' }, h('h1', null, t(adm ? 'm_Activity' : 'act_mine'))), h('div', { class: 'meta', style: 'margin-bottom:14px' }, t(adm ? 'act_note_a' : 'act_note')), pick];
   if (!ACT || ACT.who !== key) loadAct(key);
   if (ACT.err) return h('div', { style: 'max-width:760px' }, head, stateBox('error', 'alert', ACT.err));
   let day = '';
@@ -974,26 +979,29 @@ function greeting() { const hr = Number(new Intl.DateTimeFormat('en-GB', { hour:
 function viewHome() {
   tourMaybe();
   const rows = homeRows(), open = openTasks(), late = open.filter(isLate), mrec = memberOf(me()), first = firstName(lang === 'en' && mrec && mrec.nameEn || me());
-  const due = myTasks().filter((x) => x.dueDate === today())[0], meetNow = D.Meetings.find((m) => m.date === today());
-  const mine = myTasks().filter((x) => x !== due).sort(byDue), theirs = late.filter((x) => x.owner !== me()).sort(byDue);
+  const meetNow = D.Meetings.find((m) => m.date === today()), all = myTasks().slice().sort(byDue), now = all.filter((x) => x.dueDate && x.dueDate <= today()), mine = all.filter((x) => !now.includes(x));
+  const theirs = late.filter((x) => x.owner !== me()).sort(byDue);
   const stat = (icon, n, label, fn, cls) => h('button', { class: cls || null, onclick: fn }, h('span', { class: 'medal' }, I(icon)), h('span', null, h('small', null, label), h('strong', null, n)));
   const see = (fn) => h('button', { onclick: fn }, t('see_all'), I('chev'));
   const wd = new Date(today() + 'T00:00:00');
-  const spot = due ? h('button', { class: 'spot', onclick: () => go('#/Tasks/' + due.id) }, I('clock'), h('span', null, h('small', null, t('due_today')), due.title), I('chev'))
-    : meetNow ? h('button', { class: 'spot', onclick: () => go((dkMay() && !(meetNow.dk && meetNow.dk.s === 'done') ? '#/Desk/' : '#/Meetings/') + meetNow.id) }, I('meet'), h('span', null, h('small', null, t('meet_today')), meetNow.title + (meetNow.time ? ' · ' + clock(meetNow.time) : '')), I('chev'))
-    : h('button', { class: 'spot', onclick: () => { F.tasks = 'open'; go('#/Tasks'); } }, I('check'), h('span', null, t('today_clear')), I('chev'));
+  const spot = meetNow ? h('button', { class: 'spot', onclick: () => go((dkMay() && !(meetNow.dk && meetNow.dk.s === 'done') ? '#/Desk/' : '#/Meetings/') + meetNow.id) }, I('meet'), h('span', null, h('small', null, t('meet_today')), meetNow.title + (meetNow.time ? ' · ' + clock(meetNow.time) : '')), I('chev'))
+    : now.length || rows.late.length || rows.rest.length ? null : h('button', { class: 'spot', onclick: () => { F.tk = 'open'; go('#/Tasks'); } }, I('check'), h('span', null, t('today_clear')), I('chev'));
+  // what must be done today, then what is wrong, then the meeting, then at most three more: the others wait behind one press
+  const some = rows.rest.length > 4 ? 3 : 4, more = rows.rest.slice(some), fold = more.length ? h('div', { class: 'calls', hidden: !F.hm }, more) : null;
+  const wait = [rows.late.length ? h('div', { class: 'calls' }, rows.late) : null, rvHome(), rows.rest.length ? h('div', { class: 'calls' }, rows.rest.slice(0, some)) : null, fold,
+    fold ? h('button', { class: 'btn hm-more', 'aria-expanded': String(!!F.hm), onclick: (e) => { F.hm = !F.hm; fold.hidden = !F.hm; e.currentTarget.setAttribute('aria-expanded', String(F.hm)); e.currentTarget.firstChild.textContent = F.hm ? t('hm_less') : t('hm_more', more.length); ls.set(KEY.filters, JSON.stringify(F)); } }, h('span', null, F.hm ? t('hm_less') : t('hm_more', more.length)), I('chev')) : null];
   return [
     h('section', { class: 'hero' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'eyebrow' }, lang === 'en' ? WEEK.en[wd.getDay()] + ' · ' + fullDate(today()) : prettyDate(today()) + ' · ' + WEEK.si[wd.getDay()]),
       h('h1', null, greeting() + (first ? ', ' + first : '')), h('small', null, L('role', D.me.role) + '  ·  ' + t('appName'))),
-    h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tasks = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tasks = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
+    h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tk = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tk = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
     pcHome(h('div', { class: 'grid home-grid' },
-      h('div', { class: 'stack flat' }, rvHome(), rows.now.length ? h('div', { class: 'calls' }, rows.now) : null, spot,
+      h('div', { class: 'stack flat' }, spot, now.length ? h('section', { class: 'hm-now' }, h('h3', null, t('hm_today')), now.slice(0, 4).map(taskCard), now.length > 4 ? h('button', { class: 'linkbtn', onclick: () => { F.tk = 'mine'; go('#/Tasks'); } }, t('hm_more', now.length - 4)) : null) : null, wait,
         micOn() && !PCM ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
-        h('h2', { class: 'sec' }, h('div', null, t('other_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tasks = 'mine'; go('#/Tasks'); })),
-        mine.length ? mine.slice(0, 5).map(taskCard) : emptyBox(t('no_my_tasks')),
+        mine.length || !now.length || PCM > 1 ? [h('h2', { class: 'sec rest' }, h('div', null, t(now.length ? 'other_tasks' : 'my_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tk = 'mine'; go('#/Tasks'); })),
+        mine.length ? mine.slice(0, 3).map(taskCard) : emptyBox(t(now.length ? 'no_my_tasks' : 'hm_none'))] : null,
         null),
       h('div', { class: 'stack lane' }, homeLane(rows.calm)),
-      theirs.length ? h('div', { class: 'after' }, h('h2', { class: 'sec' }, h('div', null, t('late_others') + ' ', h('span', { class: 'cnt' }, '· ' + theirs.length)), see(() => { F.tasks = 'late'; go('#/Tasks'); })), theirs.slice(0, 3).map(taskCard)) : null)),
+      theirs.length ? h('div', { class: 'after' }, h('h2', { class: 'sec' }, h('div', null, t('late_others') + ' ', h('span', { class: 'cnt' }, '· ' + theirs.length)), see(() => { F.tk = 'late'; go('#/Tasks'); })), theirs.slice(0, 3).map(taskCard)) : null)),
   ];
 }
 function viewMenu() { return h('div', null, h('div', { class: 'pagehead' }, h('h1', null, t('menu'))), h('div', { style: 'max-width:640px' }, menuBody())); }
@@ -1299,7 +1307,7 @@ function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pageh
 const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
 function viewTasks() {
-  const all = D.Tasks, f = F.tasks || 'open';
+  const all = D.Tasks, f = F.tk || (myTasks().length ? 'mine' : 'open');
   const todo = all.filter((x) => x.status === 'todo' || !x.status), doing = all.filter((x) => x.status === 'doing'), done = all.filter((x) => x.status === 'done');
   const sets = { open: openTasks(), mine: myTasks(), late: openTasks().filter(isLate), done, today: openTasks().filter((x) => x.dueDate === today()), all };
   const pct = all.length ? Math.round((done.length / all.length) * 100) : 0;
@@ -1308,17 +1316,16 @@ function viewTasks() {
   if (f === 'done') {
     const groups = {}; done.slice().sort(desc('completedAt')).forEach((x) => { const k = (x.completedAt || '').slice(0, 7) || '—'; (groups[k] = groups[k] || []).push(x); });
     body = Object.keys(groups).length ? Object.keys(groups).map((k) => [sub(k === '—' ? t('no_date') : monthName(k), groups[k].length), groups[k].map(taskCard)]) : null;
-  } else if (f === 'open') {
-    const late = sets.open.filter(isLate), rest = sets.open.filter((x) => !isLate(x));
+  } else if (f === 'open' || f === 'mine') {
+    const late = sets[f].filter(isLate), rest = sets[f].filter((x) => !isLate(x));
     const d = rest.filter((x) => x.status === 'doing').sort(byDue), td = rest.filter((x) => x.status !== 'doing').sort(byDue);
-    body = sets.open.length ? [late.length ? [sub(t('f_late'), late.length), late.sort(byDue).map(taskCard)] : null,
+    body = sets[f].length ? [late.length ? [sub(t('f_late'), late.length), late.sort(byDue).map(taskCard)] : null,
       d.length ? [sub(t('st_doing'), d.length), d.map(taskCard)] : null, td.length ? [sub(t('st_todo'), td.length), td.map(taskCard)] : null] : null;
   } else { const list = (sets[f] || sets.open).slice().sort(byDue); body = list.length ? list.map(taskCard) : null; }
   return h('div', null, pageHead(t('tasks'), 'Tasks'),
     h('div', { class: 'grid' }, h('div', { class: 'stack flat' },
-      h('h3', { class: 'listname' }, t('task_list')),
-      chips('tasks', [['open', t('f_open'), sets.open.length], ['mine', t('f_mine'), sets.mine.length], ['late', t('f_late'), sets.late.length], ['done', t('f_done'), done.length], ['today', t('f_today'), sets.today.length], ['all', t('f_all'), all.length]]),
-      body || (f === 'open' ? stateBox('', 'tasks', t('st_empty_t'), t('st_empty_d'), t('new_task'), () => openForm('Tasks')) : stateBox('', 'tasks', t('no_tasks_here'), '', t('see_open'), () => { F.tasks = 'open'; render(); }))),
+      tabs([['mine', t('f_mine'), sets.mine.length], ['late', t('f_late'), sets.late.length], ['today', t('f_today'), sets.today.length], ['open', t('f_open'), sets.open.length], ['done', t('f_done'), done.length], ['all', t('f_all'), all.length]], f, (v) => { F.tk = v; render(); }),
+      body || (f === 'open' ? stateBox('', 'tasks', t('st_empty_t'), t('st_empty_d'), t('new_task'), () => openForm('Tasks')) : stateBox('', 'tasks', t('no_tasks_here'), '', t('see_open'), () => { F.tk = 'open'; render(); }))),
     h('div', { class: 'stack lane' },
       h('section', null, h('h2', { class: 'sec' }, t('task_progress')), meter(done.length, all.length), h('div', { class: 'meta' }, t('st_todo') + ' ' + todo.length + ' · ' + t('st_doing') + ' ' + doing.length)),
       nextMeeting(true))));
@@ -1636,16 +1643,18 @@ function viewMeetings() {
       lastMin ? item(t('latest_minutes'), lastMin.title + ' · ' + shortDate(lastMin.date), () => go('#/Minutes/' + lastMin.id)) : null,
       item(t('minutes_lib'), t('minutes_lib_d'), () => go('#/Minutes'))))));
 }
+/** a part that opens and closes, and stays the way it was left */
+function foldBox(id, open, head, body) { const m = F.fold = F.fold || {}; return h('details', { class: 'fold', open: m[id] === undefined ? open : m[id], ontoggle: (e) => { m[id] = e.currentTarget.open; ls.set(KEY.filters, JSON.stringify(F)); } }, h('summary', null, head, I('chev')), body); }
 function viewFinance(part) {
   const tot = totals(), list = fCash(D.Finance).sort(desc('date')), gifts = D.Finance.filter(fGift).sort(desc('date')), groups = {};
   list.forEach((f) => { const k = (f.date || '').slice(0, 7); (groups[k] = groups[k] || []).push(f); });
-  const fr = D.Finance.map((f) => f.date).filter(Boolean).sort(), add = { date: today(), type: 'income', category: 'contributions' };
-  const head = pageHead(t('finance'), 'Finance', add, D.Finance.length && !D.basic ? reportBtn('finance', { from: fr[0], to: today() }) : null);
-  if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), canDo('Finance') ? t('fin_empty_btn') : null, () => openForm('Finance', add)));
+  const fr = D.Finance.map((f) => f.date).filter(Boolean).sort();
+  const head = h('div', { class: 'pagehead' }, h('h1', null, t('finance')), h('div', { class: 'ph-actions' }, D.Finance.length && !D.basic ? reportBtn('finance', { from: fr[0], to: today() }) : null, canDo('Finance') ? h('button', { class: 'pill-btn main', onclick: moneyAdd }, I('plus'), t('add')) : null));
+  if (!D.Finance.length) return h('div', null, head, ledger(t('current_balance'), cash(balance())), stateBox('', 'wallet', t('fin_empty_t'), t('fin_empty_d'), canDo('Finance') ? t('fin_empty_btn') : null, moneyAdd));
   const g = feeGrid('payers'), members = D.Members.filter((m) => m.status !== 'inactive').length;
   const side = () => [
       !canDo('Finance') ? dkBtn(t('my_t'), 'user', () => go('#/Mine'), 'wide') : h('section', null, h('h2', { class: 'sec' }, t('participation')), h('div', { class: 'meta' }, t('part_of', g.people.length, members)), h('div', { class: 'meter' }, h('i', { style: 'width:' + (members ? Math.min(100, Math.round(100 * g.people.length / members)) : 0) + '%' })), h('button', { class: 'btn', onclick: () => go('#/Fees') }, t('fee_table'), I('chev'))),
-      h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))], rows = () => Object.keys(groups).map((k) => { const s = totals(groups[k]); return [h('h3', { class: 'menu-g' }, monthName(k), h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : ''))), groups[k].map(financeCard)]; }).concat(gifts.length ? [[h('h3', { class: 'menu-g' }, t('gifts_t')), gifts.map(financeCard)]] : []);
+      h('section', null, h('h2', { class: 'sec' }, t('all_time')), h('div', { class: 'bar2' }, h('span', null, t('income')), h('b', null, cash(tot.inc))), h('div', { class: 'bar2' }, h('span', null, t('expense')), h('b', null, cash(tot.exp))))], rows = () => Object.keys(groups).map((k, i) => { const s = totals(groups[k]); const sum = h('span', { class: 'meta', style: 'font-family:var(--sans)' }, HIDE ? MASK : cash(s.inc, '+') + (s.exp ? ' · ' + cash(s.exp, '−') : '')); return part === 'list' ? [h('h3', { class: 'menu-g' }, monthName(k), sum), groups[k].map(financeCard)] : foldBox('fin' + k, i < 1, [monthName(k), sum], groups[k].map(financeCard)); }).concat(gifts.length ? [part === 'list' ? [h('h3', { class: 'menu-g' }, t('gifts_t')), gifts.map(financeCard)] : foldBox('fingift', false, [t('gifts_t'), h('span', { class: 'meta' }, gifts.length)], gifts.map(financeCard))] : []);
   if (part === 'sum') return h('div', { class: 'pc-sum' }, balanceChart(), h('div', { class: 'stack' }, side()));
   if (part === 'list') { const s = item(t('pc_sum'), t('pc_sum_d'), () => go('#/Finance')); s.dataset.id = 'sum'; return h('div', null, head, ledger(t('current_balance'), cash(balance())), s, h('h2', { class: 'sec', style: 'margin-top:26px' }, t('transactions')), rows()); }
   return h('div', null, head, ledger(t('current_balance'), cash(balance())), canDo('Finance') ? h('div', { style: 'margin:0 0 18px' }, dkBtn(t('tl_title'), 'inbox', () => go('#/Till'), 'gold wide')) : null,
@@ -1699,11 +1708,12 @@ function detailView(type, id) {
   } else if (type === 'Meetings') {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
       kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance], [t('mk'), t(meetKind(x) === 'sabha' ? 'mk_sabha' : 'mk_op')]])];
-    body = [h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF'), PCM > 1 && x.date >= today() ? h('button', { class: 'btn', onclick: () => addToCalendar(x) }, I('meet'), t('cal_add')) : null),
-      x.date >= today() ? rvPage(x) : null, block(t('agenda'), x.agenda), dkIs(x.minutes) ? h('div', { class: 'block' }, h('h4', null, t('minutes')), h('div', { class: 'dk-paper reader small' }, minutesDoc(x.minutes, 'h3'))) : block(t('minutes'), x.minutes),
+    const soon = x.date >= today(), hasD = D.Topics.some((k) => k.meetingId === x.id), hasT = D.Tasks.some((k) => k.meetingId === x.id);
+    body = [soon ? rvPage(x) : null, h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF'), PCM > 1 && x.date >= today() ? h('button', { class: 'btn', onclick: () => addToCalendar(x) }, I('meet'), t('cal_add')) : null),
+      block(t('agenda'), x.agenda), dkIs(x.minutes) ? h('div', { class: 'block' }, h('h4', null, t('minutes')), h('div', { class: 'dk-paper reader small' }, minutesDoc(x.minutes, 'h3'))) : block(t('minutes'), x.minutes),
       x.date >= today() && D.Topics.some((k) => k.status === 'sabha') ? h('div', { class: 'block' }, h('h4', null, t('rs_sabha')), D.Topics.filter((k) => k.status === 'sabha').map(topicCard)) : null,
-      linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', canDo('Topics') ? () => openForm('Topics', { meetingId: x.id, status: 'decided' }) : null),
-      linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { meetingId: x.id }) : null)];
+      soon && !hasD ? null : linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', canDo('Topics') ? () => openForm('Topics', { meetingId: x.id, status: 'decided' }) : null),
+      soon && !hasT ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { meetingId: x.id }) : null)];
   } else if (type === 'Polls') {
     head = [p_status(x), h('h2', null, x.question), kv([[t('created_by'), who(x.createdBy)], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
     body = [pollBlock(x), D.basic ? null : h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
@@ -1850,7 +1860,7 @@ function filesBlock(type, id) {
     h('div', { class: 'files' }, list.map(tile),
       D.basic || (type === 'Finance' && !canDo('Finance')) ? null : [h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => input.click() }, I('clip'), t('upload')),
       h('div', { class: 'file add', role: 'button', tabindex: '0', onclick: () => pasteFromButton(type, id) }, I('paste'), t('paste_btn'))]),
-    D.basic || (type === 'Finance' && !canDo('Finance')) ? null : h('div', { class: 'files-hint' }, t('paste_tip')), input);
+    D.basic || (type === 'Finance' && !canDo('Finance')) ? null : matchMedia('(hover: hover) and (pointer: fine)').matches ? h('div', { class: 'files-hint' }, t('paste_tip')) : null, input);
   PASTE_TO = D.basic ? null : { type, id, el: block };
   return block;
 }
@@ -1881,24 +1891,24 @@ async function upload(type, id, files) {
 /* ------------------------------------------------------------------ forms */
 const FORMS = {
   Tasks: { title: 'qa_task', fields: () => [['title', t('task') + ' *', 'text'], ['details', t('details'), 'area'], ['owner', t('owner') + ' *', 'person'], ['dueDate', t('due') + ' *', 'date'],
-    ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.filter((x) => !x.room).sort(desc('date')).map((x) => [x.id, x.title]))], projectField()], req: ['title'] },
+    ['status', t('status'), 'sel', opts('taskStatus')], ['priority', t('priority'), 'sel', opts('priority')], ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.filter((x) => !x.room).sort(desc('date')).map((x) => [x.id, x.title]))], projectField()], req: ['title'], more: ['status', 'priority', 'topicId', '_project'], hint: { title: 'eg_task' } },
   Topics: { title: 'qa_topic', fields: (it) => [['title', t('topic') + ' *', 'text'], ['details', t('details'), 'area'],
     whereEdit(it) && !it.meetingId ? ['where', t('wh_q') + ' *', 'sel', whereList(it.status === 'decided')] : null, whereEdit(it) && !it.meetingId ? ['whereDate', t('wh_date'), 'date'] : null, mayWho(it) ? ['raisedBy', t('who_q') + (it.id && !it.raisedBy ? '' : ' *'), 'person'] : null,
     ROOMS().r1 && !it.id && it.status !== 'decided' && !it.meetingId ? ['room', t('tp_room') + ' *', 'sel', roomList()] : null, it.status === 'decided' ? null : ['replyBy', t('tp_replyby') + ' *', 'date']]
     .concat((it.id && !it.room) || it.status === 'decided' || it.meetingId ? [['status', t('status'), 'sel', opts('topicStatus')], ['decision', t('decision'), 'area'], ['meetingId', t('related_meeting'), 'sel', [['', '—']].concat(D.Meetings.slice().sort(desc('date')).map((m) => [m.id, prettyDate(m.date) + ' – ' + m.title]))]] : []).concat([projectField()]).filter(Boolean), req: ['title'] },
-  Meetings: { title: 'qa_meeting', fields: () => [['title', t('title') + ' *', 'text'], ['kind', t('mk') + ' *', 'sel', [['sabha', t('mk_sabha')], ['op', t('mk_op')]]], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
-    ['agenda', t('agenda'), 'area'], ['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']], req: ['title', 'date'] },
-  Finance: { title: 'qa_finance', fields: () => [['type', t('type'), 'sel', opts('finType')], ['amount', t('amount') + ' *', 'number'], ['date', t('date') + ' *', 'date'], ['category', t('category'), 'sel', opts('finCat')],
-    ['description', t('description'), 'text'], ['member', t('member'), 'list', people()], ['forMonth', t('for_month'), 'month'], ['receipt', t('receipt'), 'text']], req: ['amount', 'date'] },
+  Meetings: { title: 'qa_meeting', fields: (it) => [['title', t('title') + ' *', 'text'], ['kind', t('mk') + ' *', 'sel', [['sabha', t('mk_sabha')], ['op', t('mk_op')]]], ['date', t('date') + ' *', 'date'], ['time', t('time'), 'time'], ['place', t('place'), 'text'],
+    ['agenda', t('agenda'), 'area']].concat(!it.id || (it.date > today() && !it.minutes) ? [] : [['minutes', t('minutes'), 'area'], ['attendance', t('attendance'), 'number'], ['minutesStatus', t('minutes_status'), 'sel', opts('minutesStatus')], ['approvedOn', t('approved_on'), 'date']]), req: ['title', 'date'] },
+  Finance: { title: 'qa_finance', fields: (it) => [it.id || it.type === 'expense' ? ['type', t('type'), 'sel', opts('finType')] : null, ['amount', t('amount') + ' *', 'number'], ['date', t('date') + ' *', 'date'], ['category', t('category'), 'sel', opts('finCat')],
+    ['description', t('description'), 'text'], ['member', t('member'), 'list', people()], ['forMonth', t('for_month'), 'month'], ['receipt', t('receipt'), 'text']].filter(Boolean), req: ['amount', 'date'] },
   Members: { title: 'qa_member', fields: () => [['name', t('name') + ' *', 'text'], ['nameEn', t('name_en'), 'text'], ['role', t('role'), 'sel', opts('role')], ['phone', t('phone'), 'tel'], ['whatsapp', t('whatsapp'), 'tel'], ['email', t('email'), 'email'],
-    ['joinedDate', t('joined'), 'date'], ['status', t('status'), 'sel', opts('memberStatus')], ['notes', t('notes'), 'area']], req: ['name'] },
+    ['joinedDate', t('joined'), 'date'], ['status', t('status'), 'sel', opts('memberStatus')], ['notes', t('notes'), 'area']], req: ['name'], more: ['nameEn', 'whatsapp', 'joinedDate', 'status', 'notes'] },
   Projects: { title: 'qa_project', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('projStatus')], ['budget', t('budget'), 'number'],
-    ['owner', t('owner'), 'person'], ['startDate', t('start_date'), 'date'], ['targetDate', t('target_date'), 'date'], ['description', t('description'), 'area'], ['why', t('why'), 'area'], ['notes', t('notes'), 'area']], req: ['title'] },
+    ['owner', t('owner'), 'person'], ['startDate', t('start_date'), 'date'], ['targetDate', t('target_date'), 'date'], ['description', t('description'), 'area'], ['why', t('why'), 'area'], ['notes', t('notes'), 'area']], req: ['title'], more: ['status', 'budget', 'startDate', 'why', 'notes'] },
   Registration: { title: 'qa_reg', fields: () => [['date', t('date') + ' *', 'date'], ['title', t('title') + ' *', 'text'], ['org', t('org'), 'text'], ['status', t('status'), 'sel', opts('regStatus')], ['details', t('details'), 'area'], ['why', t('why'), 'area'], ['nextAction', t('next_action'), 'area']], req: ['date', 'title'] },
   Officers: { title: 'qa_officer', fields: () => [['name', t('name') + ' *', 'list', people()], ['position', t('position'), 'sel', opts('position')], ['fromDate', t('from_date') + ' *', 'date'], ['toDate', t('to_date'), 'date'], ['meetingRef', t('appointed_at'), 'text'], ['notes', t('notes'), 'area']], req: ['name', 'fromDate'] },
   Contacts: { title: 'qa_contact', fields: () => [['name', t('name') + ' *', 'text'], ['org', t('org'), 'text'], ['role', t('position'), 'text'], ['phone', t('phone'), 'tel'], ['email', t('email'), 'email'], ['lastContact', t('last_contact'), 'date'], ['stance', t('stance'), 'area'], ['notes', t('notes'), 'area']], req: ['name'] },
   Journey: { title: 'qa_journey', fields: () => [['date', t('j_date_hint') + ' *', 'text'], ['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('jCat')], ['body', t('j_body'), 'area'], ['why', t('j_why'), 'area'], ['result', t('j_result'), 'area'], ['public', t('j_visible'), 'sel', opts('jPublic')]], req: ['date', 'title'] },
-  Ideas: { title: 'qa_idea', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('ideaStatus')], ['proposedBy', t('proposed_by'), 'text'], ['date', t('date'), 'date'], ['estCost', t('budget'), 'number'], ['details', t('details'), 'area']], req: ['title'] },
+  Ideas: { title: 'qa_idea', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('ideaStatus')], ['proposedBy', t('proposed_by'), 'text'], ['date', t('date'), 'date'], ['estCost', t('budget'), 'number'], ['details', t('details'), 'area']], req: ['title'], more: ['status', 'proposedBy', 'date', 'estCost'] },
   Polls: { title: 'qa_poll', fields: () => [['question', t('question') + ' *', 'text'], ['options', t('options') + ' *', 'options'], ['closesOn', t('closes_on'), 'date'],
     ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.slice().sort(desc('date')).map((x) => [x.id, x.title]))]], req: ['question'] },
 };
@@ -1922,9 +1932,11 @@ function drawForm(type, item) {
   if (linkable) { it._project = it._project || (projectLink(it).ids[0] || ''); it.details = plainText(it.details); }
   const form = h('form', { onsubmit: (e) => { e.preventDefault(); submit(); } });
   if (type === 'Topics' && isEdit && (it.path || []).length) { it.where = it.path[0].k; it.whereDate = it.path[0].d; }
+  if (type === 'Finance' && !isEdit) it.type = it.type || 'income';
   if (type === 'Topics' && !isEdit) { it.status = it.status || 'open'; it.raisedBy = it.raisedBy || (it.meetingId ? me() : ''); }
+  const extra = !isEdit && cfg.more ? h('details', { class: 'more-f' }, h('summary', null, t('f_more'), I('chev'))) : null, had = { topicId: it.topicId, _project: it._project };
   cfg.fields(it).forEach(([k, label, kind, list]) => {
-    let inp;
+    let inp; const into = extra && cfg.more.includes(k) ? extra : form;
     if (kind === 'area') inp = h('textarea', { name: k });
     else if (kind === 'sel') { inp = h('select', { name: k }, list.map(([v, l]) => h('option', { value: v }, l))); if (!it[k]) it[k] = list[0][0]; }
     else if (kind === 'person') {
@@ -1941,9 +1953,11 @@ function drawForm(type, item) {
       form.append(h('div', { class: 'field' }, h('label', null, label), box)); return;
     } else inp = h('input', { name: k, type: kind === 'text' ? 'text' : kind, inputmode: kind === 'number' ? 'decimal' : null, step: kind === 'number' ? 'any' : null });
     inp.value = it[k] == null ? '' : it[k];
-    inp.id = 'f_' + k; inputs[k] = inp; form.append(h('div', { class: 'field' }, h('label', { for: inp.id }, label), inp));
+    inp.id = 'f_' + k; inputs[k] = inp; if (cfg.hint && cfg.hint[k]) inp.placeholder = t(cfg.hint[k]); into.append(h('div', { class: 'field' }, h('label', { for: inp.id }, label), inp));
     inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); const er = inp.parentNode.querySelector('.err'); if (er) er.remove(); });
   });
+  if (extra) { form.append(extra); extra.open = !!(had.topicId || had._project); }
+  if (inputs.topicId && inputs._project) inputs.topicId.addEventListener('change', () => { const x = findItem('Topics', inputs.topicId.value), p = x && projectLink(x).ids[0]; if (p && !inputs._project.value) inputs._project.value = p; });   // the topic already says which project it is
   if (type === 'Topics') whereForm(inputs, it);
   if (type === 'Meetings') kindForm(inputs, it);
   if (type === 'Ideas') ideaForm(inputs, it);
@@ -1965,7 +1979,7 @@ function drawForm(type, item) {
     const bad = isEdit ? [] : mustFill(type, out, inputs).filter(([k]) => !miss.includes(k)), words = Object.fromEntries(bad); bad.forEach(([k]) => { if (!miss.includes(k)) miss.push(k); }); if (miss.includes('replyBy')) words.replyBy = t('dy_need');
     if (miss.length) {
       miss.forEach((k) => { const el = inputs[k]; if (el && el.nodeType) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'e_' + k); el.after(h('div', { class: 'err', id: 'e_' + k }, words[k] || t('field_need'))); } });
-      const f1 = inputs[miss[0]]; if (f1 && f1.focus) f1.focus(); toast(t('required')); return;
+      const f1 = inputs[miss[0]]; if (extra && miss.some((k) => cfg.more.includes(k))) extra.open = true; if (f1 && f1.focus) f1.focus(); toast(t('required')); return;
     }
     const ask = isEdit ? '' : askTwice(type, out), note = form.querySelector('.asktwice');
     if (ask && form.asked !== ask) { form.asked = ask; if (note) note.remove(); actions.before(h('p', { class: 'sp-ask asktwice', role: 'alert' }, I('alert'), h('span', null, ask))); form.querySelector('.btn.primary').textContent = t('ak_yes'); return; }
@@ -1981,20 +1995,20 @@ function drawForm(type, item) {
     else if (!isEdit && type === 'Finance' && r.type !== 'expense') tlNote([r]);
     else if (!isEdit && DETAIL[type] && type !== 'Finance' && type !== 'Members') go('#/' + type + '/' + r.id);
   };
-  openSheet([h('h3', null, (isEdit ? t('edit') + ' · ' : '') + t(cfg.title)), form]);
+  openSheet([h('h3', null, (isEdit ? t('edit') + ' · ' : '') + t(type === 'Finance' && it.type === 'income' ? 'qa_in' : cfg.title)), form]);
   if (!isEdit) setTimeout(() => { const f = form.querySelector('.field input,.field textarea'); if (f && !form.querySelector('.shot')) f.focus(); }, 280);
 }
 function quickAdd() {
   if (D.basic) return openForm('Ideas');
   const run = (fn) => () => { closeSheet(); setTimeout(fn, 60); }, f = (type, preset) => run(() => openForm(type, preset));
-  const tile = (icon, label, fn) => h('button', { onclick: fn }, h('b', { class: 'ic' }, I(icon)), h('span', null, label));
   openSheet([h('h3', null, t('quick_add')),
     micOn() ? [h('button', { class: 'qa-mic', onclick: run(() => go('#/Speak')) }, h('span', { class: 'ic' }, I('mic')), h('span', null, t('speak'), h('small', null, t('sp_help'))), I('chev')), h('div', { class: 'menu-g' }, t('qa_type'))] : null,
-    h('div', { class: 'tiles2 qa-grid' },
-      tile('tasks', t('qa_task'), f('Tasks')), canDo('Finance') ? tile('wallet', t('qa_finance'), f('Finance', { date: today(), type: 'expense', category: 'project' })) : null,
-      tile('file', t('ex_new'), run(() => exForm())), tile('meet', t('qa_meeting'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' })), canDo('Topics') ? tile('topics', t('qa_topic'), f('Topics')) : null,
-      tile('folder', t('qa_project'), f('Projects')), tile('bulb', t('qa_idea'), f('Ideas')),
-      tile('poll', t('qa_poll'), f('Polls')), tile('users', t('qa_member'), f('Members', { role: 'member', status: 'active' })))], 'bottom');
+    h('div', { class: 'qa-grid' },
+      qaRow('tasks', t('qa_task'), t('qa_task_d'), f('Tasks')), canDo('Topics') ? qaRow('topics', t('qa_topic'), t('qa_topic_d'), f('Topics')) : null,
+      qaRow('meet', t('qa_meeting'), t('qa_meeting_d'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' })),
+      canDo('Finance') ? qaRow('wallet', t('qa_in'), t('qa_in_d'), run(() => payForm(''))) : null, qaRow('file', t('qa_out'), t('qa_out_d'), run(() => exForm())),
+      qaRow('bulb', t('qa_idea'), t('qa_idea_d'), f('Ideas')), qaRow('folder', t('qa_project'), t('qa_project_d'), f('Projects')),
+      qaRow('poll', t('qa_poll'), t('qa_poll_d'), f('Polls')), qaRow('users', t('qa_member'), t('qa_member_d'), f('Members', { role: 'member', status: 'active' })))], 'bottom');
 }
 
 /* ------------------------------------------------------------------ reports */
@@ -2631,6 +2645,7 @@ async function spStore(x) {
   if (x.kind === 'meeting') return put('Meetings', { title: x.title.trim(), date: x.date, time: x.time, place: x.place, agenda: x.details });
   if (x.kind === 'idea') { await put('Ideas', { title: x.title.trim(), details: x.details, category: 'social', status: 'new', proposedBy: me(), date: today(), estCost: x.amount }); return '#/Ideas'; }
   if (spIsFee(x)) { const l = await api('savePayments', { member: x.member, months: x.months, amount: Number(x.amount), date: x.date, receipt: '' }); l.forEach((r) => { RECENT['Finance|' + r.id] = { sheet: 'Finance', obj: r, at: Date.now() }; upsert('Finance', r); }); return '#/Finance/' + l[0].id; }
+  if (x.finType === 'expense') { const p = x.project && (D.Projects || []).find((q) => q.id === x.project || keyOf(q.id) === x.project), r = await api('spend', { o: 'add', title: x.title.trim() || t('qa_out'), amount: Number(x.amount), payee: x.member || '', projectId: p ? p.id : '', note: x.date ? t('date') + ': ' + prettyDate(x.date) : '' }); D.Spend = D.Spend || []; upsert('Spend', r.row); return '#/Spend/' + r.row.id; }   // spoken or typed, it is asked for first
   return put('Finance', { type: x.finType, amount: Number(x.amount), date: x.date, category: x.category, description: x.title.trim(), member: x.member, forMonth: '', receipt: '' });
 }
 async function spSave() {
@@ -2864,7 +2879,7 @@ function feeGrid(scope) {
 function viewFees() {
   F.feeScope = F.feeScope || 'payers';
   const g = feeGrid(F.feeScope), pct = g.expected ? Math.round((g.received / g.expected) * 100) : 0, payers = feeGrid('payers').people.length, all = feeGrid('all').people.length;
-  const head = h('div', { class: 'pagehead' }, h('div', null, h('small', { class: 'over' }, g.months.length ? monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]) : ''), h('h1', null, t('fees'))),
+  const head = h('div', { class: 'pagehead' }, h('div', null, h('small', { class: 'over' }, g.months.length ? monthName(g.months[0]) + ' – ' + monthName(g.months[g.months.length - 1]) : ''), h('h1', null, t('fees_s'))),
     h('div', { class: 'ph-actions' }, g.people.length ? reportBtn('fees') : null, canDo('Finance') ? h('button', { class: 'pill-btn main', onclick: () => payForm('') }, I('plus'), t('record_s')) : null));
   if (HIDE) return h('div', null, head, stateBox('', 'eye', t('hidden_t'), t('hidden_d'), t('show_amounts'), toggleHide));
   const cols = g.months.slice().reverse();
@@ -2882,6 +2897,12 @@ function viewFees() {
     g.people.length ? h('div', { class: 'ftable-wrap', tabindex: '0', role: 'region', 'aria-label': t('monthly_records') }, h('table', { class: 'ftable' }, h('thead', null, th), h('tbody', null, rows, foot))) : emptyBox(),
     h('p', { class: 'meta', style: 'margin-top:14px;max-width:80ch' }, t('fees_note')));
 }
+/** money comes in, or it is to be spent: nothing is spent without being agreed to (10.3.1) */
+function moneyAdd() {
+  const run = (fn) => () => { closeSheet(); setTimeout(fn, 60); };
+  openSheet([h('h3', null, t('money_t')), h('div', { class: 'qa-grid' }, qaRow('wallet', t('qa_in'), t('qa_in_d'), run(() => payForm(''))), qaRow('file', t('qa_out'), t('qa_out_d'), run(() => exForm())))], 'bottom');
+}
+const qaRow = (icon, label, sub, fn) => h('button', { type: 'button', onclick: fn }, h('b', { class: 'ic' }, I(icon)), h('span', null, label, h('small', null, sub)), I('chev'));
 function payForm(member, preset) {
   if (!canDo('Finance')) return toast(noRight('Finance'), 5000);
   const g = feeGrid('all'), sel = new Set(preset || []);
@@ -2898,7 +2919,7 @@ function payForm(member, preset) {
     try { const rows = await api('savePayments', { member: who.value.trim(), months: [...sel].sort(), amount: amt.value, date: date.value, receipt: rec.value }); rows.forEach((r) => upsert('Finance', r)); closeSheet(); render(); toast(t('payment_saved')); if (rows.length) tlNote(rows.map((r) => findItem('Finance', r.id) || r)); }
     catch (e) { toast(errMsg(e)); saveBtn.disabled = false; }
   } }, t('save'));
-  openSheet([h('h3', null, t('record_payment')), h('datalist', { id: 'fee_people' }, people().map((p) => h('option', { value: p }))),
+  openSheet([h('h3', null, t('qa_in')), member ? null : h('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:16px', onclick: () => { closeSheet(); setTimeout(() => openForm('Finance', { date: today(), type: 'income', category: 'donations' }), 60); } }, t('in_other')), h('datalist', { id: 'fee_people' }, people().map((p) => h('option', { value: p }))),
     h('div', { class: 'field' }, h('label', null, t('member') + ' *'), who),
     h('div', { class: 'field' }, h('label', null, t('months_to_pay') + ' *'), box),
     h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', null, t('amount_per_month')), amt), h('div', { class: 'field' }, h('label', null, t('paid_on')), date)),
