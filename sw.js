@@ -1,5 +1,5 @@
 /* Service worker: offline app shell, updates, and push notifications. */
-const VERSION = '2.17.0';   // keep equal to config.js; changing it is what makes phones pick up a new release
+const VERSION = '2.17.1';   // keep equal to config.js; changing it is what makes phones pick up a new release
 importScripts('./config.js?v=' + VERSION);
 const CACHE = 'hetadakma-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './pages.css', './i18n.js', './app.js', './config.js', './manifest.webmanifest', './manifest-pc.webmanifest', './icons/pc-64.png', './icons/pc-192.png',

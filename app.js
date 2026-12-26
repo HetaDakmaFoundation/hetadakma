@@ -810,6 +810,7 @@ function homeRows() {
   if (today() === EVENT_DAY && !D.basic) out.push(approval('flag', t('bd_today'), t('su_when'), 0, () => go('#/Signups'), 'waits'));
   const ap = exMine(); if (ap.length) out.push(approval('wallet', t(ap[0].status === 'new' ? 'ex_h_ok' : 'ex_h_pay'), words(ap[0].title) + ' · ' + cash(ap[0].amount), ap.length, () => go('#/Spend/' + ap[0].id), 'waits'));
   ['r1', 'all'].forEach((k) => { const l = topicsForMe().filter((x) => roomOf(x) === k); if (l.length) out.push(approval('topics', t('tp_need') + (R.r1 ? ' · ' + R[k].name : ''), said(l[0]), l.length, open(l, k), soon(l.map((x) => x.replyBy)))); });
+  const ni = newIdeas(); if (ni.length) out.push(approval('bulb', t(ni.length > 1 ? 'id_new_n' : 'id_new'), (ni[0].proposedBy ? ni[0].proposedBy + ': ' : '') + ni[0].title, ni.length > 1 ? ni.length : 0, () => { F.idea = 'all'; go('#/Ideas'); if (ni.length === 1) setTimeout(() => pcOpen('Ideas', ni[0], () => ideaSheet(ni[0])), 120); else markIdeas(ni); }));
   if (pv.length) out.push(approval('chat', t('vote_now'), pv[0].question, pv.length, () => go(pv.length === 1 ? '#/Polls/' + pv[0].id : '#/Polls'), soon(pv.map((p) => p.closesOn))));
   const lt = D.Topics.filter((x) => lateTalk(x) && !isUp(x)), cn = newConcerns(); if (lt.length) out.push(approval('topics', t('tk_late'), lt[0].title, lt.length, () => go('#/Topics/' + lt[0].id), 'late')); if (cn.length) out.push(approval('lock', t('say_in'), t('cn_new'), cn.length, () => go('#/Say'), 'late'));
   const nb = dkNotice(); if (nb) out.push(approval('meet', t('dk_home'), t('dk_by', shortDate(dkRule(nb).by)), 0, () => go('#/Desk/' + nb.id), dkRule(nb).by < plusDays(3) ? 'late' : dkRule(nb).by < plusDays(8) ? 'waits' : 'soft'));
@@ -853,9 +854,9 @@ function viewActivity() {
   const u = (D.users || []).find((x) => x.name === key);
   return h('div', { style: 'max-width:760px' }, head,
     u ? h('div', { class: 'meta', style: 'margin:12px 0' }, u.lastSeen ? t('act_seen', prettyDate(u.lastSeen.slice(0, 10)) + ' ' + u.lastSeen.slice(11, 16)) : t('act_never')) : null,
-    ACT.rows.length ? h('div', { class: 'feed' }, ACT.rows.map((a) => { const d = (a.at || '').slice(0, 10), hd = d !== day ? h('h2', { class: 'sec' }, prettyDate(d)) : null; day = d; const cn = a.type === 'Concerns' && inboxOf().find((c) => c.id === a.refId), can = cn || (DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId));
-      return [hd, h('div', { class: 'it', onclick: can ? () => (cn ? concernView(cn) : go('#/' + a.type + '/' + a.refId)) : null }, h('span', { class: 'atime' }, (a.at || '').slice(11, 16)),
-        h('div', { class: 'tx' }, key && key !== '*' ? null : [h('b', null, a.who), ' '], a.type && a.who !== 'Admin' && I18N[lang]['t_' + a.type] ? t('t_' + a.type) + ' ' : '', t('a_' + a.action), a.summary ? [' ', h('q', null, words(a.summary))] : null, actDetail(a)))]; })) : ACT.busy ? h('div', { class: 'skel' }) : emptyBox(),
+    ACT.rows.length ? h('div', { class: 'feed' }, ACT.rows.map((a) => { const d = (a.at || '').slice(0, 10), hd = d !== day ? h('h2', { class: 'sec' }, prettyDate(d)) : null; day = d; const cn = a.type === 'Concerns' && inboxOf().find((c) => c.id === a.refId), can = cn ? () => concernView(cn) : actOpen(a);
+      return [hd, h('div', { class: 'it', onclick: can }, h('span', { class: 'atime' }, (a.at || '').slice(11, 16)),
+        h('div', { class: 'tx' }, key && key !== '*' ? null : [h('b', null, a.who), ' '], actWords(a), a.summary ? [' ', h('q', null, words(a.summary))] : null, actDetail(a)))]; })) : ACT.busy ? h('div', { class: 'skel' }) : emptyBox(),
     ACT.rows.length && ACT.rows.length < ACT.total ? h('button', { class: 'btn', style: 'width:100%;margin-top:16px', disabled: !!ACT.busy, onclick: (e) => { e.currentTarget.disabled = true; loadAct(key, ACT.rows.length); } }, t('act_more')) : null);
 }
 /* The reader's own name, faint, over the pages that must not travel: a screenshot shows whose phone it came from. */
@@ -1308,13 +1309,20 @@ async function dkFinish(m, b) {
 /* ------------------------------------------------------------------ search */
 function viewSearch() { return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('search'))), finderBody(true)); }
 const saidBeside = (a) => { const x = a.type === 'Topics' && a.action === 'created' ? findItem('Topics', a.refId) : null; return x && x.raisedBy && x.raisedBy !== a.who ? h('small', null, t('raised_by') + ': ' + x.raisedBy) : null; };
+/* What was done, in words, and what a press on the line opens. An idea or a project is named too, so that nobody looks for it in the wrong place. */
+const actWords = (a) => { const k = a.type && a.who !== 'Admin' && !['commented', 'uncommented', 'agreed', 'voted', 'uploaded'].includes(a.action) && I18N[lang]['t_' + a.type] ? t('t_' + a.type) : '', w = t('a_' + a.action); return (lang === 'si' ? [k, w] : [w, k]).filter(Boolean).join(' '); };
+function actOpen(a) {
+  if (a.action === 'deleted') return null; const x = findItem(a.type, a.refId); if (!x) return null;
+  if (a.type === 'Ideas') return () => { F.idea = 'all'; go('#/Ideas'); setTimeout(() => pcOpen('Ideas', x, () => ideaSheet(x)), 120); };
+  return DETAIL[a.type] || a.type === 'Projects' ? () => go('#/' + a.type + '/' + a.refId) : null;
+}
 function activityFeed(n) {
   const list = (D.Activity || []).slice(0, n);
   if (!list.length) return null;
-  return h('div', { class: 'feed' }, list.map((a) => { const can = DETAIL[a.type] && a.action !== 'deleted' && findItem(a.type, a.refId);
-    return h('div', { class: 'it', onclick: can ? () => go('#/' + a.type + '/' + a.refId) : null },
+  return h('div', { class: 'feed' }, list.map((a) => { const can = actOpen(a);
+    return h('div', { class: 'it', onclick: can },
       h('span', { class: 'avatar' }, initials(a.who)),
-      h('div', { class: 'tx' }, h('b', null, a.who), ' ', t('a_' + a.action), ' ', a.type && I18N[lang]['t_' + a.type] ? t('t_' + a.type) : '', a.summary ? [' ', h('q', null, words(a.summary))] : null, saidBeside(a), h('small', null, ago(a.at)))); }));
+      h('div', { class: 'tx' }, h('b', null, a.who), ' ', actWords(a), a.summary ? [' ', h('q', null, words(a.summary))] : null, saidBeside(a), h('small', null, ago(a.at))), can ? I('chev') : null); }));
 }
 const findItem = (type, id) => (D[type] || []).find((x) => x.id === id);
 
@@ -1444,7 +1452,7 @@ function topicRooms() {
 const linkTo = (type, id) => location.origin + location.pathname + '#/' + type + '/' + id;
 const waBtn = (label, tx) => h('a', { class: 'btn ghost wide', style: 'text-align:center', href: 'https://wa.me/?text=' + encodeURIComponent(tx), target: '_blank', rel: 'noopener' }, I('share'), ' ' + label);
 function topicExtras(x) {
-  const R = ROOMS(), k = roomOf(x), names = (R[k] || R.all).names.filter((n) => n !== x.createdBy && (joined(n) || saidBy(x, n))), said = names.filter((n) => saidBy(x, n)), left = names.filter((n) => !said.includes(n));
+  const R = ROOMS(), k = roomOf(x), names = (R[k] || R.all).names.filter((n) => n !== x.createdBy && (joined(n) || saidBy(x, n))), said = names.filter((n) => saidBy(x, n)), left = names.filter((n) => !said.includes(n)), out = k === 'all' ? [] : (R[k] || R.all).names.filter((n) => n !== x.createdBy && !joined(n) && !saidBy(x, n));
   const url = location.origin + location.pathname + '#/Topics/' + x.id, wa = t('tp_wa_t', (R[k] || R.all).name || t('appName'), x.title, x.replyBy ? t('tp_wa_by', fullDate(x.replyBy)) : '', url);
   return { room: R.r1 ? (R[k] || {}).name : '',
     buttons: [liveTopic(x) && canDo('Topics') ? h('button', { class: 'btn primary wide', onclick: () => talkedSheet(x) }, I('check'), ' ' + t('tk_done')) : null,
@@ -1456,7 +1464,7 @@ function topicExtras(x) {
     way: wayBlock(x), from: k === 'm0' ? [fromBlock(x), stepsBlock(x)] : null, up: upBtn('Topics', x),
     track: k === 'all' && (x.status !== 'closed') ? topicTrack(x) : null,
     prop: x.resolve && x.status !== 'decided' ? h('div', { class: 'block mark' }, h('h4', null, t('rs_prop')), h('div', { class: 'txt' }, x.resolve), x.status === 'sabha' ? h('div', { class: 'meta', style: 'margin-top:8px' }, t('rs_wait')) : null) : null,
-    said: liveTopic(x) && x.replyBy && names.length ? h('div', { class: 'block' }, h('h4', null, t('tp_said', said.length, names.length)), h('div', { class: 'meter' }, h('i', { style: 'width:' + Math.round(100 * said.length / names.length) + '%' })), left.length ? h('div', { class: 'meta', style: 'margin-top:8px' }, t('tp_wait', left.join(', '))) : null) : null };
+    said: liveTopic(x) && x.replyBy && (names.length || out.length) ? h('div', { class: 'block' }, h('h4', null, t('tp_said', said.length, names.length)), h('div', { class: 'meter' }, h('i', { style: 'width:' + Math.round(100 * said.length / (names.length || 1)) + '%' })), left.length ? h('div', { class: 'meta', style: 'margin-top:8px' }, t('tp_wait', left.join(', '))) : null, out.length ? h('div', { class: 'meta', style: 'margin-top:8px' }, t('tp_out', out.join(', '))) : null) : null };
 }
 const stepsOf = (x) => { try { const l = typeof x.todo === 'string' ? JSON.parse(x.todo || '[]') : x.todo; return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 const topTopics = () => D.Topics.filter((x) => x.room === 'm0' && liveTopic(x));
@@ -1548,6 +1556,7 @@ function kindForm(inputs, it) {
 function mustFill(type, o, inputs) {
   const m = [], need = (k, bad, msg) => { if (inputs[k] && bad) m.push([k, t(msg)]); }, day = today();
   if (type === 'Tasks') { need('owner', !o.owner, 'nd_owner'); need('dueDate', !o.dueDate, 'nd_due'); need('dueDate', o.dueDate && o.dueDate < day && o.status !== 'done', 'nd_past'); }
+  if (type === 'Ideas' || type === 'Projects') need('category', !o.category, 'nd_cat');
   if (type === 'Meetings') need('time', !o.time && o.date >= day, 'nd_time');
   if (type === 'Finance') { const fee = o.category === 'contributions' && o.type !== 'expense'; need('amount', o.amount && !(Number(o.amount) > 0) && o.category !== 'donations', 'nd_amount'); need('date', o.date > day, 'nd_future'); need('member', fee && !o.member, 'nd_member'); need('forMonth', fee && !o.forMonth, 'nd_month'); need('description', !fee && !o.description, 'nd_what'); }
   return m;
@@ -1924,13 +1933,13 @@ const FORMS = {
     ['description', t('description'), 'text'], ['member', t('member'), 'list', people()], ['forMonth', t('for_month'), 'month'], ['receipt', t('receipt'), 'text']].filter(Boolean), req: ['amount', 'date'] },
   Members: { title: 'qa_member', fields: () => [['name', t('name') + ' *', 'text'], ['nameEn', t('name_en'), 'text'], ['role', t('role'), 'sel', opts('role')], ['phone', t('phone'), 'tel'], ['whatsapp', t('whatsapp'), 'tel'], ['email', t('email'), 'email'],
     ['joinedDate', t('joined'), 'date'], ['status', t('status'), 'sel', opts('memberStatus')], ['notes', t('notes'), 'area']], req: ['name'], more: ['nameEn', 'whatsapp', 'joinedDate', 'status', 'notes'] },
-  Projects: { title: 'qa_project', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('projStatus')], ['budget', t('budget'), 'number'],
+  Projects: { title: 'qa_project', fields: (it) => [['title', t('title') + ' *', 'text'], ['category', t('category') + ' *', 'sel', (it.id && it.category ? [] : [['', t('cat_pick')]]).concat(opts('projCat'))], ['status', t('status'), 'sel', opts('projStatus')], ['budget', t('budget'), 'number'],
     ['owner', t('owner'), 'person'], ['startDate', t('start_date'), 'date'], ['targetDate', t('target_date'), 'date'], ['description', t('description'), 'area'], ['why', t('why'), 'area'], ['notes', t('notes'), 'area']], req: ['title'], more: ['status', 'budget', 'startDate', 'why', 'notes'] },
   Registration: { title: 'qa_reg', fields: () => [['date', t('date') + ' *', 'date'], ['title', t('title') + ' *', 'text'], ['org', t('org'), 'text'], ['status', t('status'), 'sel', opts('regStatus')], ['details', t('details'), 'area'], ['why', t('why'), 'area'], ['nextAction', t('next_action'), 'area']], req: ['date', 'title'] },
   Officers: { title: 'qa_officer', fields: () => [['name', t('name') + ' *', 'list', people()], ['position', t('position'), 'sel', opts('position')], ['fromDate', t('from_date') + ' *', 'date'], ['toDate', t('to_date'), 'date'], ['meetingRef', t('appointed_at'), 'text'], ['notes', t('notes'), 'area']], req: ['name', 'fromDate'] },
   Contacts: { title: 'qa_contact', fields: () => [['name', t('name') + ' *', 'text'], ['org', t('org'), 'text'], ['role', t('position'), 'text'], ['phone', t('phone'), 'tel'], ['email', t('email'), 'email'], ['lastContact', t('last_contact'), 'date'], ['stance', t('stance'), 'area'], ['notes', t('notes'), 'area']], req: ['name'] },
   Journey: { title: 'qa_journey', fields: () => [['date', t('j_date_hint') + ' *', 'text'], ['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('jCat')], ['body', t('j_body'), 'area'], ['why', t('j_why'), 'area'], ['result', t('j_result'), 'area'], ['public', t('j_visible'), 'sel', opts('jPublic')]], req: ['date', 'title'] },
-  Ideas: { title: 'qa_idea', fields: () => [['title', t('title') + ' *', 'text'], ['category', t('category'), 'sel', opts('projCat')], ['status', t('status'), 'sel', opts('ideaStatus')], ['proposedBy', t('proposed_by'), 'text'], ['date', t('date'), 'date'], ['estCost', t('budget'), 'number'], ['details', t('details'), 'area']], req: ['title'], more: ['status', 'proposedBy', 'date', 'estCost'] },
+  Ideas: { title: 'qa_idea', fields: (it) => [['title', t('title') + ' *', 'text'], ['category', t('category') + ' *', 'sel', (it.id && it.category ? [] : [['', t('cat_pick')]]).concat(opts('projCat'))], ['status', t('status'), 'sel', opts('ideaStatus')], ['proposedBy', t('proposed_by'), 'text'], ['date', t('date'), 'date'], ['estCost', t('budget'), 'number'], ['details', t('details'), 'area']], req: ['title'], more: ['status', 'proposedBy', 'date', 'estCost'] },
   Polls: { title: 'qa_poll', fields: () => [['question', t('question') + ' *', 'text'], ['options', t('options') + ' *', 'options'], ['closesOn', t('closes_on'), 'date'],
     ['topicId', t('related_topic'), 'sel', [['', '—']].concat(D.Topics.slice().sort(desc('date')).map((x) => [x.id, x.title]))]], req: ['question'] },
 };
@@ -2401,17 +2410,23 @@ function ideaToProject(x) {
   closeSheet();
   setTimeout(() => openForm('Projects', { title: x.title, category: x.category, status: 'planned', budget: x.estCost || '', description: x.details || '', notes: (x.proposedBy ? t('proposed_by') + ': ' + x.proposedBy + (x.date ? ' (' + x.date + ')' : '') : ''), _fromIdea: x.id }), 60);
 }
+/* New for a week. Those of others that this phone has not opened yet are called out on the first page. */
+const freshIdea = (x) => x.status === 'new' && String(x.at || '').slice(0, 10) >= plusDays(-7);
+const seenIdeas = () => { try { return JSON.parse(ls.get('hd_ideas_seen') || '[]'); } catch (e) { return []; } };
+const markIdeas = (l) => ls.set('hd_ideas_seen', JSON.stringify([...new Set(l.map((x) => x.id).concat(seenIdeas()))].slice(0, 80)));
+const newIdeas = () => { const s = seenIdeas(); return (D.Ideas || []).filter((x) => freshIdea(x) && x.proposedBy !== me() && !s.includes(x.id)).sort((x, y) => String(y.at).localeCompare(String(x.at))); };
 function ideaSheet(x) {
+  if (freshIdea(x)) markIdeas([x]);
   const canPromote = !D.basic && !['used', 'dropped'].includes(x.status), mayEdit = !D.basic || (x.proposedBy === me() && x.status === 'new');
   openSheet([h('h3', null, x.title), kv([[t('category'), L('projCat', x.category)], [t('status'), L('ideaStatus', x.status)], [t('proposed_by'), x.proposedBy], [t('date'), x.date ? prettyDate(x.date) : ''], [t('budget'), x.estCost ? cash(x.estCost) : '']]), para(t('details'), x.details), ideaPeople(x), canBack(x) ? h('button', { class: 'btn', style: 'width:100%;margin-top:12px', onclick: () => backIdea(x) }, I('check'), ' ' + t('id_back')) : null, joinIdea(x),
     canPromote ? h('button', { class: 'btn gold', style: 'width:100%;margin-top:14px', onclick: () => ideaToProject(x) }, I('flag'), ' ' + t('idea_to_project')) : null,
     h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: closeSheet }, t('close')), mayEdit ? h('button', { class: 'btn primary', onclick: () => { closeSheet(); setTimeout(() => openForm('Ideas', x), 60); } }, t('edit')) : null)].filter(Boolean));
 }
 function ideaCard(x) { return h('div', { class: 'card', 'data-id': x.id, onclick: () => pcOpen('Ideas', x, () => ideaSheet(x)) },
-  h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, [x.proposedBy, backers(x).length ? t('id_agree', backers(x).length) : ''].filter(Boolean).join(' · ')), words(x.details) ? h('div', { class: 'meta clamp' }, words(x.details)) : null), h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
+  h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), h('div', { class: 'meta' }, [x.proposedBy, backers(x).length ? t('id_agree', backers(x).length) : ''].filter(Boolean).join(' · ')), words(x.details) ? h('div', { class: 'meta clamp' }, words(x.details)) : null), freshIdea(x) ? h('span', { class: 'badge green' }, t('id_fresh')) : x.status === 'new' ? null : h('span', { class: 'badge ' + (ISTAT_C[x.status] || 'gray') }, L('ideaStatus', x.status)))); }
 function viewIdeas() {
   const all = H().Ideas, f = F.idea = F.idea || 'all';
-  const list = (f === 'all' ? all : all.filter((x) => x.category === f));
+  const list = (f === 'all' ? all : all.filter((x) => x.category === f)).slice().sort((x, y) => String(y.at || y.date || '').slice(0, 10).localeCompare(String(x.at || x.date || '').slice(0, 10)) || all.indexOf(y) - all.indexOf(x));   // the newest first
   const cats = Object.keys(LABELS.projCat).filter((c) => all.some((x) => x.category === c));
   return h('div', null, pageHead(t('ideas'), 'Ideas'), chips('idea', [['all', t('f_all'), all.length]].concat(cats.map((c) => [c, L('projCat', c), all.filter((x) => x.category === c).length]))), list.length ? list.map(ideaCard) : emptyBox());
 }
