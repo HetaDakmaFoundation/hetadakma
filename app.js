@@ -221,6 +221,19 @@ const MAIN_TABS = ['home', 'Tasks', 'Meetings', 'menu'];
 const TITLES = { Say: 'say', Decisions: 'decisions', Activity: 'recent', Speak: 'speak', Requests: 'requests', Devices: 'devices', Signups: 'signups', Constitution: 'constitution', Story: 'story', Projects: 'projects', Registration: 'registration', Officers: 'officers', Contacts: 'contacts', Ideas: 'ideas', Register: 'register', Voice: 'voice_notes', Fees: 'fees', Mine: 'my_t', Timeline: 'timeline', Tasks: 'tasks', Topics: 'topics_decisions', Meetings: 'meetings', Desk: 'dk_title', Till: 'tl_title', Pack: 'pk_title', Letters: 'lt_title', Spend: 'ex_t', Assets: 'as_t', Birthdays: 'bd2_t', Minutes: 'minutes_lib', Finance: 'finance', Members: 'members', Reports: 'reports', Settings: 'settings', Polls: 'polls', menu: 'menu', more: 'menu', search: 'search' };
 function tabFor(a) { if (a === 'Speak' || a === 'Voice') return 'home'; const ar = areaOf(a); if (ar && ['Tasks', 'Meetings'].includes(ar.k)) return ar.k; if (a === 'more') return 'menu'; if (MAIN_TABS.includes(a)) return a; if (a === 'Minutes' || a === 'ai' || a === 'Desk') return 'Meetings'; return 'menu'; }
 
+/* Two views (v2.17). The simple one shows four big buttons and keeps the rest behind one press; nothing is taken away.
+   The office holders begin with the full one. Anybody can change over, and the phone remembers. A computer has room for everything. */
+const simple = () => { if (!D || PCM) return false; const v = ls.get('hd_simple'); return v ? v === '1' : !(dkMay() || canDo('Finance')); };
+const viewSwitch = () => (PCM ? null : h('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:18px', onclick: () => { ls.set('hd_simple', simple() ? '0' : '1'); closeSheet(); go('#/home'); render(); window.scrollTo(0, 0); } }, I('eye'), t(simple() ? 'sv_full' : 'sv_simple')));
+/** the four things most people come for: [page, icon, name, a short line, how many wait] */
+function big4() {
+  const m = nextMeet(), k = myTasks().length, n = topicsForMe().length, v = pollsToVote().length;
+  return [['Tasks', 'tasks', t('my_tasks'), k ? t('sv_k', k) : t('sv_k0'), k], ['Meetings', 'meet', t('meetings'), m ? shortDate(m.date) + (m.time ? ' · ' + clock(m.time) : '') : t('sv_m0'), 0],
+    [n || !v ? 'Topics' : 'Polls', 'topics', t('sv_say'), n + v ? t('sv_n', n + v) : t('sv_n0'), n + v], ['Say', 'chat', t('say'), t('sv_s'), newConcerns().length]]
+    .map(([p, icon, label, sub, c]) => h('button', { type: 'button', onclick: () => { if (p === 'Tasks') F.tk = ''; go('#/' + p); } }, h('b', { class: 'ic' }, I(icon), c ? h('i', { 'aria-hidden': 'true' }, c) : null), h('span', null, label, h('small', null, sub))));
+}
+const SIMPLE_TABS = [['Meetings', 'Minutes', 'Decisions'], ['Topics', 'Polls']];   // the only pages that keep a row of names above them
+
 /* All sections, grouped – used by the menu, the home grid and the desktop sidebar. */
 function areaOf(a) { const k = a === 'ai' || a === 'Desk' ? 'Meetings' : a; return NAV().find((x) => x.items.some((i) => i[0] === k)) || null; }
 function shortName(k, label) { const s = 'm_' + k; return I18N.si[s] ? t(s) : t(label); }
@@ -280,7 +293,8 @@ function render() {
   const home = !V_KNOWN(r.a) || r.a === 'home', key = location.hash, keep = focusKey(), two = bs ? bs.a : PCM > 1 && r.a === 'Letters' ? r.a : '', same = two && two === PCL; PCL = two;
   document.body.classList.toggle('home-top', home);
   const main = h('main', { id: 'main', class: (home ? 'home' : '') + (two ? 'pc2' : '') + (lastKey !== key && !same ? ' enter' : '') }, view);
-  const area = !home && !r.b ? areaOf(r.a) : null, strip = area && !area.own && area.items.length > 1 && !PCM;
+  let area = !home && !r.b ? areaOf(r.a) : null; if (area && simple()) { const own = SIMPLE_TABS.find((l) => l.includes(r.a)); area = own ? Object.assign({}, area, { items: area.items.filter((i) => own.includes(i[0])) }) : null; }
+  const strip = area && !area.own && area.items.length > 1 && !PCM;
   if (strip) main.prepend(areaTabs(area, r.a));
   const rs = (root.querySelector('.rail') || {}).scrollTop, ps = same && lastKey === key && (root.querySelector('.sp-r') || {}).scrollTop;
   root.replaceChildren(h('a', { class: 'sr skip', href: '#main', onclick: (e) => { e.preventDefault(); main.tabIndex = -1; main.focus(); } }, t('skip')), sideRail(r.a), h('div', { class: 'shell' }, ...banners(), topBar(home), main), tabBar(tabFor(r.a)), nameMark(r) || '');
@@ -297,10 +311,10 @@ function topBar(home) {
     h('div', { class: 'brand' }, h('img', { src: 'icons/seal.webp', alt: '', width: 36, height: 36 }), h('span', null, t('brand'), h('small', null, 'HETA DAKMA FOUNDATION'))),
     PCM ? pcFind() : h('div', { class: 'crumb' }, h('button', { class: 'iconbtn', id: 'railBtn', type: 'button', 'aria-controls': 'rail', 'aria-expanded': String(railOpen()), 'aria-label': t(railOpen() ? 'rail_close' : 'rail_open'), title: t(railOpen() ? 'rail_close' : 'rail_open'), onclick: toggleRail }, I('more')), h('b', null, t('appName')), h('span', null, '·'), h('span', null, t('appSub'))),
     h('div', { class: 'acts' },
-      PCM ? null : h('button', { class: 'iconbtn', 'aria-label': t('search'), title: t('search') + ' (Ctrl+K)', onclick: lookup }, I('search')),
+      PCM || simple() ? null : h('button', { class: 'iconbtn', 'aria-label': t('search'), title: t('search') + ' (Ctrl+K)', onclick: lookup }, I('search')),
       h('button', { class: 'iconbtn bell' + (alertsUnread() ? ' unread' : ''), 'aria-label': t('alerts') + (alertsUnread() ? ' – ' + t('alerts_new') : ''), title: t('alerts'), onclick: alertsPanel }, I('bell')),
-      h('button', { class: 'iconbtn', lang: lang === 'en' ? 'si' : 'en', 'aria-label': lang === 'en' ? 'සිංහලට මාරු වන්න' : 'Switch to English', onclick: () => setLang(lang === 'en' ? 'si' : 'en') }, lang === 'en' ? 'සිං' : 'EN'),
-      h('button', { class: 'iconbtn', 'aria-label': t(dark ? 'to_day' : 'to_night'), title: t(dark ? 'to_day' : 'to_night'), onclick: () => setTheme(dark ? 'day' : 'night') }, I(dark ? 'sun' : 'moon')),
+      simple() ? null : h('button', { class: 'iconbtn', lang: lang === 'en' ? 'si' : 'en', 'aria-label': lang === 'en' ? 'සිංහලට මාරු වන්න' : 'Switch to English', onclick: () => setLang(lang === 'en' ? 'si' : 'en') }, lang === 'en' ? 'සිං' : 'EN'),
+      simple() ? null : h('button', { class: 'iconbtn', 'aria-label': t(dark ? 'to_day' : 'to_night'), title: t(dark ? 'to_day' : 'to_night'), onclick: () => setTheme(dark ? 'day' : 'night') }, I(dark ? 'sun' : 'moon')),
       h('button', { class: 'me', 'aria-label': t('profile'), title: me(), onclick: profilePanel }, initials(me()))));
 }
 function banners() {
@@ -316,7 +330,7 @@ function tabBar(active) {
   return h('nav', { class: 'tabbar', 'aria-label': t('nav_main') }, h('div', { class: 'in', style: '--tab:' + ({ home: 5.5, Tasks: 25.5, Meetings: 65.5 }[active] || 85.5) + '%' },
     tab('home', 'home', t('nav_home')), tab('Tasks', 'tasks', t('nav_tasks'), D && myTasks().length || null),
     h('button', { class: 'fab', 'aria-label': t('quick_add'), onclick: quickAdd }, I('plus')),
-    tab('Meetings', 'meet', t('nav_meetings'), upN || null), tab('menu', 'more', t('nav_menu'), D && pollsToVote().length || null, openMenu)));
+    tab('Meetings', 'meet', t('nav_meetings'), upN || null), tab('menu', 'more', t('nav_menu'), D && !simple() && pollsToVote().length || null, openMenu)));
 }
 /* Desktop / tablet sidebar (hidden on phones) */
 function sideRail(active) {
@@ -671,16 +685,18 @@ function draftsPanel() {
     h('button', { class: 'btn primary', style: 'margin-top:14px', onclick: () => { closeSheet(); setTimeout(quickAdd, 60); } }, I('plus'), t('new_entry'))]);
 }
 /* Find first, then every page once, in the area it belongs to. */
-function menuBody() {
+function menuBody(all) {
   const tile = (icon, label, fn, n, full) => h('button', { 'aria-label': (full || label) + (n ? ' · ' + n : ''), title: full && full !== label ? full : null, onclick: () => { closeSheet(); fn(); } }, h('b', { class: 'ic' }, I(icon), n ? h('i', null, n > 99 ? '99+' : n) : null), h('span', null, label));
   const g = (k) => () => go('#/' + k), late = (fn) => () => setTimeout(fn, 60);
+  const few = [['Mine', 'user', 'my_t'], ['Members', 'users', 'members'], ['Constitution', 'shield', 'constitution'], ['Settings', 'gear', 'settings']].filter((x) => !basicOut(x[0]));
+  const areas = () => NAV().filter((x) => !x.solo).map((x) => h('section', { class: 'area', 'aria-label': t(x.g) }, h('div', { class: 'menu-g' }, t(x.g)), h('div', { class: 'tiles2' },
+      x.own ? [tile('idcard', t('card'), late(cardPanel)), tile('edit', t('drafts'), late(draftsPanel), DRAFTS().length)] : null,
+      x.items.map(([k, icon, label, n]) => tile(icon, k === 'Fees' ? t('fees_s') : shortName(k, label), g(k), n, t(label))),
+      x.own ? tile('refresh', t('m_Refresh'), () => { toast(t('refreshing')); load(false, true); }, 0, t('refresh')) : null)));
   return [h('button', { class: 'person', onclick: () => { closeSheet(); setTimeout(profilePanel, 60); } }, h('span', { class: 'avatar' }, initials(me())), h('span', { class: 'who' }, me(), h('small', null, L('role', D.me.role))), I('chev')),
     h('button', { class: 'findbar', onclick: () => { closeSheet(); setTimeout(lookup, 60); } }, I('search'), h('span', null, t('find_all'))),
     NAV().filter((x) => x.solo).map((x) => h('button', { class: 'findbar saybar', 'aria-label': t(x.g) + (x.items[0][3] ? ' · ' + x.items[0][3] : ''), onclick: () => { closeSheet(); go('#/' + x.k); } }, I(x.icon), h('span', null, t(x.g)), x.items[0][3] ? h('b', null, x.items[0][3]) : I('chev'))),
-    NAV().filter((x) => !x.solo).map((x) => h('section', { class: 'area', 'aria-label': t(x.g) }, h('div', { class: 'menu-g' }, t(x.g)), h('div', { class: 'tiles2' },
-      x.own ? [tile('idcard', t('card'), late(cardPanel)), tile('edit', t('drafts'), late(draftsPanel), DRAFTS().length)] : null,
-      x.items.map(([k, icon, label, n]) => tile(icon, k === 'Fees' ? t('fees_s') : shortName(k, label), g(k), n, t(label))),
-      x.own ? tile('refresh', t('m_Refresh'), () => { toast(t('refreshing')); load(false, true); }, 0, t('refresh')) : null)))];
+    simple() ? [h('div', { class: 'tiles2 sv-few' }, few.map(([k, icon, label]) => tile(icon, shortName(k, label), g(k), 0, t(label)))), h('details', { class: 'more-f sv-all', open: all === true }, h('summary', null, t('sv_all'), I('chev')), areas())] : areas(), viewSwitch()];
 }
 /* All menu tiles share one height: the tallest one's, whichever group it is in (56 px or more; grows with larger text). */
 let tileRO = null;
@@ -691,7 +707,7 @@ function evenTiles(box) {
   if ('ResizeObserver' in window) { tileRO = new ResizeObserver(() => requestAnimationFrame(() => box.isConnected && fit())); tiles.forEach((b) => tileRO.observe(b.lastChild)); tileRO.observe(box); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => box.isConnected && fit());
 }
-function openMenu() { openSheet([h('h3', null, t('menu')), menuBody()]); }
+function openMenu(all) { openSheet([h('h3', null, t('menu')), menuBody(all)]); }
 const norm = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\u200b-\u200d]/g, '');
 function finderList() {
   const o = [], add = (k, label, title, text, fn, sub) => { if (title) o.push({ k, label, title, text: norm(title + ' ' + text.filter(Boolean).join(' ')), fn, sub }); };
@@ -987,15 +1003,19 @@ function viewHome() {
   const spot = meetNow ? h('button', { class: 'spot', onclick: () => go((dkMay() && !(meetNow.dk && meetNow.dk.s === 'done') ? '#/Desk/' : '#/Meetings/') + meetNow.id) }, I('meet'), h('span', null, h('small', null, t('meet_today')), meetNow.title + (meetNow.time ? ' · ' + clock(meetNow.time) : '')), I('chev'))
     : now.length || rows.late.length || rows.rest.length ? null : h('button', { class: 'spot', onclick: () => { F.tk = 'open'; go('#/Tasks'); } }, I('check'), h('span', null, t('today_clear')), I('chev'));
   // what must be done today, then what is wrong, then the meeting, then at most three more: the others wait behind one press
-  const some = rows.rest.length > 4 ? 3 : 4, more = rows.rest.slice(some), fold = more.length ? h('div', { class: 'calls', hidden: !F.hm }, more) : null;
+  const sv = simple(), some = rows.rest.length > 4 ? 3 : 4, more = rows.rest.slice(some), fold = more.length ? h('div', { class: 'calls', hidden: !F.hm }, more) : null;
   const wait = [rows.late.length ? h('div', { class: 'calls' }, rows.late) : null, rvHome(), rows.rest.length ? h('div', { class: 'calls' }, rows.rest.slice(0, some)) : null, fold,
     fold ? h('button', { class: 'btn hm-more', 'aria-expanded': String(!!F.hm), onclick: (e) => { F.hm = !F.hm; fold.hidden = !F.hm; e.currentTarget.setAttribute('aria-expanded', String(F.hm)); e.currentTarget.firstChild.textContent = F.hm ? t('hm_less') : t('hm_more', more.length); ls.set(KEY.filters, JSON.stringify(F)); } }, h('span', null, F.hm ? t('hm_less') : t('hm_more', more.length)), I('chev')) : null];
+  const today_ = now.length ? h('section', { class: 'hm-now' }, h('h3', null, t('hm_today')), now.slice(0, 4).map(taskCard), now.length > 4 ? h('button', { class: 'linkbtn', onclick: () => { F.tk = 'mine'; go('#/Tasks'); } }, t('hm_more', now.length - 4)) : null) : null;
+  // simple: the one thing that matters most, then the four buttons, all on the first screen; the others wait below them
+  const one = sv ? [meetNow ? spot : null, today_, ...rows.late, rvHome(), ...rows.rest, ...rows.calm].filter(Boolean) : [];
   return [
-    h('section', { class: 'hero' }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'eyebrow' }, lang === 'en' ? WEEK.en[wd.getDay()] + ' · ' + fullDate(today()) : prettyDate(today()) + ' · ' + WEEK.si[wd.getDay()]),
+    h('section', { class: 'hero' + (sv ? ' sv' : '') }, h('span', { class: 'crest', 'aria-hidden': 'true' }), h('div', { class: 'eyebrow' }, lang === 'en' ? WEEK.en[wd.getDay()] + ' · ' + fullDate(today()) : prettyDate(today()) + ' · ' + WEEK.si[wd.getDay()]),
       h('h1', null, greeting() + (first ? ', ' + first : '')), h('small', null, L('role', D.me.role) + '  ·  ' + t('appName'))),
-    h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tk = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tk = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
-    pcHome(h('div', { class: 'grid home-grid' },
-      h('div', { class: 'stack flat' }, spot, now.length ? h('section', { class: 'hm-now' }, h('h3', null, t('hm_today')), now.slice(0, 4).map(taskCard), now.length > 4 ? h('button', { class: 'linkbtn', onclick: () => { F.tk = 'mine'; go('#/Tasks'); } }, t('hm_more', now.length - 4)) : null) : null, wait,
+    sv ? h('div', { class: 'grid home-grid sv-home' }, h('div', { class: 'stack flat' }, one[0] || null, h('h2', { class: 'sec' }, t('sv_q')), h('div', { class: 'big4' }, big4()), one.length > 1 ? foldBox('svw', false, [t('sv_w'), h('b', { class: 'cnt' }, one.length - 1)], one.slice(1)) : null, h('button', { type: 'button', class: 'btn sv-more', onclick: () => openMenu(true) }, t('sv_all'), I('chev')))) : null,
+    sv ? null : h('div', { class: 'stats' }, stat('tasks', open.length, t('open_tasks'), () => { F.tk = 'open'; go('#/Tasks'); }), stat('clock', late.length, t('overdue'), () => { F.tk = 'late'; go('#/Tasks'); }, late.length ? 'late' : null), stat('wallet', cash(balance()), t('balance'), () => go('#/Finance'))),
+    sv ? null : pcHome(h('div', { class: 'grid home-grid' },
+      h('div', { class: 'stack flat' }, spot, today_, wait,
         micOn() && !PCM ? h('button', { class: 'btn speakbtn', onclick: () => go('#/Speak') }, I('mic'), t('speak')) : null,
         mine.length || !now.length || PCM > 1 ? [h('h2', { class: 'sec rest' }, h('div', null, t(now.length ? 'other_tasks' : 'my_tasks') + ' ', h('span', { class: 'cnt' }, '· ' + mine.length)), see(() => { F.tk = 'mine'; go('#/Tasks'); })),
         mine.length ? mine.slice(0, 3).map(taskCard) : emptyBox(t(now.length ? 'no_my_tasks' : 'hm_none'))] : null,
@@ -1307,7 +1327,7 @@ function pageHead(title, sheet, preset, extra) { return h('div', { class: 'pageh
 const reportBtn = (kind, p) => h('button', { class: 'pill-btn ghostish', onclick: () => openReport(kind, p || {}), title: t('report_btn_d') }, I('download'), t('report_btn'));
 
 function viewTasks() {
-  const all = D.Tasks, f = F.tk || (myTasks().length ? 'mine' : 'open');
+  const sv = simple(), all = D.Tasks, f = (!sv || ['mine', 'open', 'done'].includes(F.tk) ? F.tk : '') || (sv || myTasks().length ? 'mine' : 'open');
   const todo = all.filter((x) => x.status === 'todo' || !x.status), doing = all.filter((x) => x.status === 'doing'), done = all.filter((x) => x.status === 'done');
   const sets = { open: openTasks(), mine: myTasks(), late: openTasks().filter(isLate), done, today: openTasks().filter((x) => x.dueDate === today()), all };
   const pct = all.length ? Math.round((done.length / all.length) * 100) : 0;
@@ -1324,9 +1344,9 @@ function viewTasks() {
   } else { const list = (sets[f] || sets.open).slice().sort(byDue); body = list.length ? list.map(taskCard) : null; }
   return h('div', null, pageHead(t('tasks'), 'Tasks'),
     h('div', { class: 'grid' }, h('div', { class: 'stack flat' },
-      tabs([['mine', t('f_mine'), sets.mine.length], ['late', t('f_late'), sets.late.length], ['today', t('f_today'), sets.today.length], ['open', t('f_open'), sets.open.length], ['done', t('f_done'), done.length], ['all', t('f_all'), all.length]], f, (v) => { F.tk = v; render(); }),
+      tabs([['mine', t('f_mine'), sets.mine.length], ['late', t('f_late'), sets.late.length], ['today', t('f_today'), sets.today.length], ['open', t('f_open'), sets.open.length], ['done', t('f_done'), done.length], ['all', t('f_all'), all.length]].filter((x) => !sv || ['mine', 'open', 'done'].includes(x[0])), f, (v) => { F.tk = v; render(); }),
       body || (f === 'open' ? stateBox('', 'tasks', t('st_empty_t'), t('st_empty_d'), t('new_task'), () => openForm('Tasks')) : stateBox('', 'tasks', t('no_tasks_here'), '', t('see_open'), () => { F.tk = 'open'; render(); }))),
-    h('div', { class: 'stack lane' },
+    sv ? null : h('div', { class: 'stack lane' },
       h('section', null, h('h2', { class: 'sec' }, t('task_progress')), meter(done.length, all.length), h('div', { class: 'meta' }, t('st_todo') + ' ' + todo.length + ' · ' + t('st_doing') + ' ' + doing.length)),
       nextMeeting(true))));
 }
@@ -1421,6 +1441,8 @@ function topicRooms() {
     old.length ? [h('h2', { class: 'sec' }, t('tp_rest')), old.map(topicCard)] : null,
     k === 'all' && decisionsList().length ? item(t('decisions'), decisionsList().length + '', () => go('#/Decisions')) : null);
 }
+const linkTo = (type, id) => location.origin + location.pathname + '#/' + type + '/' + id;
+const waBtn = (label, tx) => h('a', { class: 'btn ghost wide', style: 'text-align:center', href: 'https://wa.me/?text=' + encodeURIComponent(tx), target: '_blank', rel: 'noopener' }, I('share'), ' ' + label);
 function topicExtras(x) {
   const R = ROOMS(), k = roomOf(x), names = (R[k] || R.all).names.filter((n) => n !== x.createdBy && (joined(n) || saidBy(x, n))), said = names.filter((n) => saidBy(x, n)), left = names.filter((n) => !said.includes(n));
   const url = location.origin + location.pathname + '#/Topics/' + x.id, wa = t('tp_wa_t', (R[k] || R.all).name || t('appName'), x.title, x.replyBy ? t('tp_wa_by', fullDate(x.replyBy)) : '', url);
@@ -1691,7 +1713,7 @@ function detailView(type, id) {
     const topic = x.topicId && findItem('Topics', x.topicId), done = x.status === 'done';
     head = [h('div', { class: 'row' }, statusBadge('taskStatus', x.status), x.priority === 'high' ? h('span', { class: 'badge red' }, L('priority', 'high')) : null, isLate(x) ? h('span', { class: 'badge red' }, t('overdue')) : null), h('h2', null, x.title),
       kv([[t('owner'), x.owner], [t('due'), prettyDate(x.dueDate)], [t('created_by'), who(x.createdBy)], [t('completed'), x.completedAt ? ago(x.completedAt) : '']])];
-    body = [h('div', { class: 'toolbar' }, h('button', { class: 'btn ' + (done ? 'ghost' : 'primary'), onclick: (e) => { e.currentTarget.disabled = true; finishTask(x); } }, done ? null : I('check'), done ? t('reopen') : t('mark_done')), editBtn),
+    body = [h('div', { class: 'toolbar' }, h('button', { class: 'btn ' + (done ? 'ghost' : 'primary'), onclick: (e) => { e.currentTarget.disabled = true; finishTask(x); } }, done ? null : I('check'), done ? t('reopen') : t('mark_done')), editBtn, done || D.basic || (topic && topic.room) ? null : waBtn(t('wa_send'), t('wa_task', x.title, x.owner || '–', x.dueDate ? fullDate(x.dueDate) : '–', linkTo('Tasks', x.id)))),
       (x.owner && !isUser(x.owner) && !done) ? (() => { const m = memberOf(x.owner), tel = ((m && (m.whatsapp || m.phone)) || '').replace(/[^0-9+]/g, '').replace(/^0/, '94').replace(/^\+/, '');
         const msg = t('remind_msg', x.owner.split(' ').slice(-2)[0], x.title, x.dueDate ? prettyDate(x.dueDate) : '-');
         return h('div', { class: 'block' }, h('h4', null, t('not_app_user')), h('div', { class: 'meta', style: 'margin:-4px 0 10px;font-size:12.5px' }, t('not_app_user_d')),
@@ -1709,14 +1731,14 @@ function detailView(type, id) {
     head = [h('div', { class: 'row' }, x.date >= today() ? h('span', { class: 'badge gold' }, t('upcoming')) : h('span', { class: 'badge gray' }, t('past')), x.minutes ? h('span', { class: 'badge ' + (x.minutesStatus === 'approved' ? 'green' : 'amber') }, L('minutesStatus', x.minutesStatus || 'draft')) : null), h('h2', null, x.title),
       kv([[t('date'), prettyDate(x.date)], [t('time'), clock(x.time)], [t('place'), x.place], [t('attendance'), x.attendance], [t('mk'), t(meetKind(x) === 'sabha' ? 'mk_sabha' : 'mk_op')]])];
     const soon = x.date >= today(), hasD = D.Topics.some((k) => k.meetingId === x.id), hasT = D.Tasks.some((k) => k.meetingId === x.id);
-    body = [soon ? rvPage(x) : null, h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF'), PCM > 1 && x.date >= today() ? h('button', { class: 'btn', onclick: () => addToCalendar(x) }, I('meet'), t('cal_add')) : null),
+    body = [soon ? rvPage(x) : null, h('div', { class: 'toolbar' }, dkMay() && (x.dk || x.minutesStatus !== 'approved') ? h('button', { class: 'btn wide ' + (x.date >= today() || x.dk ? 'primary' : ''), onclick: () => go('#/Desk/' + x.id) }, I('meet'), t(x.dk ? 'dk_go_' + x.dk.s : x.date >= today() ? 'dk_go' : 'dk_go_past')) : null, x.minutes ? h('button', { class: 'btn wide' + (dkMay() && x.dk ? '' : ' primary'), onclick: () => go('#/Minutes/' + x.id) }, I('book'), t('read') + ' · ' + t('minutes')) : null, D.basic || simple() ? null : h('button', { class: 'btn ghost wide', onclick: () => go('#/ai/' + x.id) }, I('spark'), t('ai_btn')), soon && !D.basic ? waBtn(t('wa_ask'), t('wa_meet', x.title, fullDate(x.date) + (x.time ? ', ' + clock(x.time) : ''), x.place ? '\n' + t('place') + ': ' + x.place : '', linkTo('Meetings', x.id))) : null, editBtn, h('button', { class: 'btn gold', onclick: () => openReport('minutes', { meetingId: x.id }) }, I('print'), ' PDF'), PCM > 1 && x.date >= today() ? h('button', { class: 'btn', onclick: () => addToCalendar(x) }, I('meet'), t('cal_add')) : null),
       block(t('agenda'), x.agenda), dkIs(x.minutes) ? h('div', { class: 'block' }, h('h4', null, t('minutes')), h('div', { class: 'dk-paper reader small' }, minutesDoc(x.minutes, 'h3'))) : block(t('minutes'), x.minutes),
       x.date >= today() && D.Topics.some((k) => k.status === 'sabha') ? h('div', { class: 'block' }, h('h4', null, t('rs_sabha')), D.Topics.filter((k) => k.status === 'sabha').map(topicCard)) : null,
       soon && !hasD ? null : linked(t('decisions'), D.Topics.filter((k) => k.meetingId === x.id), topicCard, '+', canDo('Topics') ? () => openForm('Topics', { meetingId: x.id, status: 'decided' }) : null),
       soon && !hasT ? null : linked(t('related_tasks'), D.Tasks.filter((k) => k.meetingId === x.id), taskCard, t('new_task_for'), canDo('Tasks') ? () => openForm('Tasks', { meetingId: x.id }) : null)];
   } else if (type === 'Polls') {
     head = [p_status(x), h('h2', null, x.question), kv([[t('created_by'), who(x.createdBy)], [t('closes_on'), prettyDate(x.closesOn)], [t('related_topic'), (findItem('Topics', x.topicId) || {}).title]])];
-    body = [pollBlock(x), D.basic ? null : h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
+    body = [pollBlock(x), D.basic ? null : h('div', { class: 'toolbar' }, x.status !== 'open' || (findItem('Topics', x.topicId) || {}).room ? null : waBtn(t('wa_ask'), t('wa_poll', x.question, x.closesOn ? fullDate(x.closesOn) : '–', linkTo('Polls', x.id))), h('button', { class: 'btn ghost', onclick: () => closePoll(x, x.status !== 'open') }, x.status === 'open' ? t('close_poll') : t('reopen_poll')), editBtn)];
   } else if (type === 'Finance') {
     const out = x.type === 'expense';
     head = [statusBadge('finType', x.type), fGift(x) ? h('h2', null, words(fDesc(x))) : h('h2', { style: 'color:' + (out ? 'var(--red)' : 'var(--green)') }, cash(x.amount, out ? '−' : '+')), HIDE && !fGift(x) ? h('button', { class: 'linkbtn', onclick: toggleHide }, I('eye'), t('show_amounts')) : null, fGift(x) ? null : h('div', { class: 't' }, words(fDesc(x))),
@@ -2001,14 +2023,19 @@ function drawForm(type, item) {
 function quickAdd() {
   if (D.basic) return openForm('Ideas');
   const run = (fn) => () => { closeSheet(); setTimeout(fn, 60); }, f = (type, preset) => run(() => openForm(type, preset));
+  const rows = [
+    [1, qaRow('tasks', t('qa_task'), t('qa_task_d'), f('Tasks'))],
+    canDo('Topics') ? [1, qaRow('topics', t('qa_topic'), t('qa_topic_d'), f('Topics'))] : null,
+    [0, qaRow('meet', t('qa_meeting'), t('qa_meeting_d'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' }))],
+    canDo('Finance') ? [0, qaRow('wallet', t('qa_in'), t('qa_in_d'), run(() => payForm('')))] : null,
+    [1, qaRow('file', t('qa_out'), t('qa_out_d'), run(() => exForm()))],
+    [1, qaRow('bulb', t('qa_idea'), t('qa_idea_d'), f('Ideas'))],
+    [0, qaRow('folder', t('qa_project'), t('qa_project_d'), f('Projects'))],
+    [0, qaRow('poll', t('qa_poll'), t('qa_poll_d'), f('Polls'))],
+    [0, qaRow('users', t('qa_member'), t('qa_member_d'), f('Members', { role: 'member', status: 'active' }))]];   // 1: among the first ones in the simple view
   openSheet([h('h3', null, t('quick_add')),
     micOn() ? [h('button', { class: 'qa-mic', onclick: run(() => go('#/Speak')) }, h('span', { class: 'ic' }, I('mic')), h('span', null, t('speak'), h('small', null, t('sp_help'))), I('chev')), h('div', { class: 'menu-g' }, t('qa_type'))] : null,
-    h('div', { class: 'qa-grid' },
-      qaRow('tasks', t('qa_task'), t('qa_task_d'), f('Tasks')), canDo('Topics') ? qaRow('topics', t('qa_topic'), t('qa_topic_d'), f('Topics')) : null,
-      qaRow('meet', t('qa_meeting'), t('qa_meeting_d'), f('Meetings', { title: lang === 'en' ? 'Monthly General Meeting' : 'මාසික මහා සභා රැස්වීම', time: '20:00', place: 'WhatsApp Voice Call' })),
-      canDo('Finance') ? qaRow('wallet', t('qa_in'), t('qa_in_d'), run(() => payForm(''))) : null, qaRow('file', t('qa_out'), t('qa_out_d'), run(() => exForm())),
-      qaRow('bulb', t('qa_idea'), t('qa_idea_d'), f('Ideas')), qaRow('folder', t('qa_project'), t('qa_project_d'), f('Projects')),
-      qaRow('poll', t('qa_poll'), t('qa_poll_d'), f('Polls')), qaRow('users', t('qa_member'), t('qa_member_d'), f('Members', { role: 'member', status: 'active' })))], 'bottom');
+    simple() ? [h('div', { class: 'qa-grid' }, rows.filter((x) => x && x[0]).map((x) => x[1])), h('details', { class: 'more-f sv-all' }, h('summary', null, t('sv_more'), I('chev')), h('div', { class: 'qa-grid' }, rows.filter((x) => x && !x[0]).map((x) => x[1])))] : h('div', { class: 'qa-grid' }, rows.map((x) => x && x[1]))], 'bottom');
 }
 
 /* ------------------------------------------------------------------ reports */
@@ -2463,7 +2490,7 @@ let VN = null;
 const vnInit = () => { if (!VN) VN = { step: 'idle', mode: ls.get('hd_vmode') || 'decisions', outLang: ls.get('hd_vout') || 'si', speechLang: ls.get('hd_vin') || 'mix', secs: 0, level: 0 }; return VN; };
 const vHist = () => { try { return JSON.parse(ls.get(VKEY) || '[]'); } catch (e) { return []; } };
 const VOUT = {
-  si: { dec: 'ගත් තීරණ', tasks: 'ඉදිරි කාර්ය', points: 'ප්‍රධාන කරුණු', sum: 'සාරාංශය', tr: 'කියූ දේ (පිටපත)', unclear: 'තහවුරු කරගත යුතු', by: 'භාරකරු', due: 'අවසන් දිනය', org: 'හෙට දැක්ම පදනම' },
+  si: { dec: 'ගත් තීරණ', tasks: 'ඉදිරි කාර්යයන්', points: 'ප්‍රධාන කරුණු', sum: 'සාරාංශය', tr: 'කියූ දේ (පිටපත)', unclear: 'තහවුරු කරගත යුතු', by: 'භාරකරු', due: 'අවසන් දිනය', org: 'හෙට දැක්ම පදනම' },
   en: { dec: 'Decisions', tasks: 'Action items', points: 'Key points', sum: 'Summary', tr: 'Transcript', unclear: 'To confirm', by: 'Owner', due: 'Due', org: 'Heta Dakma Foundation' },
 };
 function voiceText(r, mode, ol) {
@@ -2943,7 +2970,7 @@ function viewSettings() {
   return h('div', { style: 'max-width:760px' }, h('div', { class: 'pagehead' }, h('h1', null, t('settings'))),
     h('div', { class: 'block' }, h('h4', null, t('language')), langSwitch(true)),
     h('div', { class: 'block' }, h('h4', null, t('appearance')), tabs([['day', t('th_day')], ['night', t('th_night')], ['system', t('th_system')]], themePref(), setTheme)),
-    sizeBlock(), h('div', { class: 'block' }, h('h4', null, t('gd_t')), h('button', { type: 'button', class: 'btn ghost', style: 'width:100%', onclick: tour }, I('info'), ' ' + t('gd_again'))),
+    sizeBlock(), PCM ? null : h('div', { class: 'block' }, h('h4', null, t('sv_t')), h('div', { class: 'meta' }, t(simple() ? 'sv_d1' : 'sv_d0')), viewSwitch()), h('div', { class: 'block' }, h('h4', null, t('gd_t')), h('button', { type: 'button', class: 'btn ghost', style: 'width:100%', onclick: tour }, I('info'), ' ' + t('gd_again'))),
     pushBlock(), trashBlock(),
     D.settings.backup ? h('div', { class: 'block' }, h('h4', null, t('bk_t')), h('div', { class: 'meta' }, D.settings.backup === '-' ? t('bk_none') : t('bk_last', prettyDate(D.settings.backup)) + (Date.parse(D.today) - Date.parse(D.settings.backup) > 2 * 864e5 ? ' ⚠ ' + t('bk_old') : ' ✓')), h('div', { class: 'meta', style: 'margin-top:4px' }, t('bk_d'))) : null,
     h('div', { class: 'block' }, h('h4', null, 'AI'), h('div', { class: 'meta' }, D.settings.aiOn ? 'Gemini ✓' : t('ai_off'))),
@@ -3254,13 +3281,14 @@ function wkSheet() { tlSay(t('wk_t'), wkText(), '', async () => { if (!canDo('To
 /* ============================== the first day (v2.11): a few pages for someone who has just signed in ============================== */
 let tourOn = false;
 function tour() {
-  if (tourOn || sheetEl) return; tourOn = true; let i = 0; const r = (D.me || {}).role, runs = dkMay(), pic = (...c) => h('div', { class: 'tour-pic', 'aria-hidden': 'true' }, c), P = [
-    [t('gd_1'), t('gd_1d'), pic(h('img', { src: 'icons/logo-512.png', alt: '' }))],
-    [t('gd_2'), t('gd_2d'), pic(h('div', { class: 'approval waits' }, I('topics'), h('span', null, t('tp_need'), h('small', null, t('gd_2p'))), h('b', null, 2), I('chev')))],
-    [t('gd_3'), t('gd_3d'), pic(h('div', { class: 'ag-two', style: 'width:100%' }, h('div', { class: 'ag y on' }, I('like'), h('span', null, t('ag_y')), h('b', null, 4)), h('div', { class: 'ag n' }, I('unlike'), h('span', null, t('ag_n')))))],
-    D.basic ? [t('gd_4'), t('gd_4b'), pic(I('tasks'))] : r === 'treasurer' ? [t('tl_title'), t('gd_4t'), pic(I('wallet'))] : runs ? [t('gd_4r_t'), t('gd_4r'), pic(I('meet'))] : [t('gd_4'), t('gd_4c'), pic(I('tasks'))],
-    [t('gd_5'), t('gd_5d'), h('div', null, matchMedia('(min-width: 760px)').matches ? null : sizePick(), PUSH_OK && !pushOn() && Notification.permission !== 'denied' ? dkBtn(tDev('pn_on_t'), 'bell', enablePush, 'gold wide') : null)]];
-  const box = h('div', { class: 'tour' }), end = () => { ls.set('hd_tour', 'done'); tourOn = false; closeSheet(); }, draw = () => box.replaceChildren(...[P[i][2], h('h4', { class: 'tour-t' }, P[i][0]), h('p', null, PCM ? P[i][1].replace(t('gd_mid'), t('gd_side')) : P[i][1]), h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, P.map((_, k) => h('i', { class: k === i ? 'on' : null }))), h('div', { class: 'actions' }, i ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { i--; draw(); } }, t('back')) : h('button', { type: 'button', class: 'btn ghost', onclick: end }, t('gd_skip')), h('button', { type: 'button', class: 'btn primary', onclick: () => { if (i === P.length - 1) return end(); i++; draw(); } }, t(i === P.length - 1 ? 'gd_done' : 'gd_next')))].filter(Boolean));
+  if (tourOn || sheetEl) return; tourOn = true; let i = 0; const r = (D.me || {}).role, runs = dkMay(), m = rvNext(), n = topicsForMe().length, pic = (...c) => h('div', { class: 'tour-pic', 'aria-hidden': 'true' }, c);
+  const box = h('div', { class: 'tour' }), end = () => { ls.set('hd_tour', 'done'); tourOn = false; closeSheet(); }, next = () => { if (i === P.length - 1) return end(); i++; draw(); };
+  const say = (v, label) => h('button', { type: 'button', class: 'rv-b ' + v, onclick: async (e) => { const w = e.currentTarget.parentNode; w.classList.add('busy'); if (await rvSet(m, v)) next(); else w.classList.remove('busy'); } }, t(label));
+  const first = m ? h('div', { class: 'rv-card tour-do' }, h('b', null, t('rv_q')), h('small', null, m.title + ' · ' + shortDate(m.date) + (m.time ? ' · ' + clock(m.time) : '')), h('div', { class: 'rv' }, h('div', { class: 'two', role: 'group', 'aria-label': t('rv_q') }, say('y', 'rv_y'), say('n', 'rv_n')))) : n ? h('button', { type: 'button', class: 'btn primary', style: 'width:100%', onclick: () => { end(); go('#/Topics'); } }, t('gd_say')) : null;
+  const P = [[t('gd_1'), t(first ? 'gd_1a' : 'gd_1d'), first || pic(h('img', { src: 'icons/logo-512.png', alt: '' })), !!first],
+    r === 'treasurer' ? [t('tl_title'), t('gd_4t'), pic(I('wallet'))] : runs ? [t('gd_4r_t'), t('gd_4r'), pic(I('meet'))] : null,
+    [t('gd_5'), t('gd_5d'), h('div', null, matchMedia('(min-width: 760px)').matches ? null : sizePick(), PUSH_OK && !pushOn() && Notification.permission !== 'denied' ? dkBtn(tDev('pn_on_t'), 'bell', enablePush, 'gold wide') : null)]].filter(Boolean);
+  const draw = () => { const [head, text, what, doIt] = P[i], last = i === P.length - 1; box.replaceChildren(...[doIt ? null : what, h('h4', { class: 'tour-t' }, head), h('p', null, text), doIt ? what : null, h('div', { class: 'actions' }, i ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { i--; draw(); } }, t('back')) : null, h('button', { type: 'button', class: 'btn' + (doIt ? ' ghost' : ' primary'), onclick: next }, t(doIt ? 'gd_skip' : last ? 'gd_done' : 'gd_next')))].filter(Boolean)); };
   draw(); openSheet([h('h3', null, t('gd_t')), box]); if (sheetEl) sheetEl.addEventListener('close', () => { tourOn = false; ls.set('hd_tour', 'done'); });
 }
 const tourMaybe = () => { if (ls.get('hd_tour') === 'go' && D && !tourOn) setTimeout(() => { if (route().a === 'home' && !sheetEl && ls.get('hd_tour') === 'go') tour(); }, 900); };
