@@ -1,1 +1,1 @@
-self.APP_CONFIG={version:"2.21.0",feesMode:"voluntary",apiUrl:"https://script.google.com/macros/s/AKfycbyS41TSoC40_VoRbWIJB70FJEkkqBrTCIrr9TCxmhcDAFo5vzkzRZwV2wITB1r0hQ/exec",firebase:null,vapidKey:""};
+self.APP_CONFIG={version:"2.22.0",feesMode:"voluntary",apiUrl:"https://script.google.com/macros/s/AKfycbyS41TSoC40_VoRbWIJB70FJEkkqBrTCIrr9TCxmhcDAFo5vzkzRZwV2wITB1r0hQ/exec",firebase:null,vapidKey:""};
